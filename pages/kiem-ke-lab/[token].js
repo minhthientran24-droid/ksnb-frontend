@@ -507,7 +507,7 @@ export default function KiemKeLabPublicPage() {
           <span>Số lượng</span><span style={{ whiteSpace: "nowrap" }}>Date <span style={{ fontWeight: 500 }}>(không bắt buộc)</span></span>{lots.length > 1 ? <span /> : null}
         </div>
         {lots.map((x, i) => (
-          <div key={i} style={{ display: "grid", gridTemplateColumns: lots.length > 1 ? "1fr 1fr 40px" : "1fr 1fr", gap: 8, marginBottom: 10, alignItems: "center" }}>
+          <div key={i} style={{ display: "grid", gridTemplateColumns: lots.length > 1 ? "1fr 1fr 40px" : "1fr 1fr", gap: 8, alignItems: "center", marginBottom: i === lots.length - 1 ? 10 : 0, ...(i > 0 ? { marginTop: 7, paddingTop: 6, borderTop: "2px solid #CFE0F7" } : {}) }}>
             <input
               ref={i === 0 ? qtyRef : undefined} value={x.sl} onChange={(e) => upd(i, { sl: e.target.value })} disabled={done}
               onKeyDown={(e) => { if (e.key === "Enter" && onEnter && !done) onEnter(); }}
