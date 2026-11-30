@@ -44,7 +44,7 @@ const VI_TRI_GOI_Y = [
 const fmtNum = (n) => (n === null || n === undefined ? "-" : Number(n).toLocaleString("vi-VN", { maximumFractionDigits: 3 }));
 const fmtDate = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ""); return m ? `${m[3]}/${m[2]}/${m[1]}` : (d || ""); };
 // Chốt 26/11 — mỗi sản phẩm có thể có NHIỀU date (HSD): mỗi dòng = 1 cặp "số lượng + date". Gom các dòng người kiểm nhập: bỏ dòng trống hoàn toàn.
-const LOT0 = () => [{ sl: "", date: "", note: "" }];
+const LOT0 = () => [{ sl: "", date: "", note: "", loc: "" }];
 function collectLots(lots) {
   const lo = [];
   for (const x of lots) {
@@ -55,17 +55,18 @@ function collectLots(lots) {
     if (sraw === "") return { error: "Có dòng đã chọn date hoặc ghi chú nhưng chưa nhập số lượng." };
     const n = Number(sraw.replace(",", "."));
     if (!Number.isFinite(n) || n < 0) return { error: "Số lượng phải là số ≥ 0." };
-    lo.push({ so_luong: n, date: d, ghi_chu: note });
+    lo.push({ so_luong: n, date: d, ghi_chu: note, vi_tri: (x.loc || "").trim() }); // vị trí không tính để xác định dòng trống
   }
   return { lo, total: Math.round(lo.reduce((a, x) => a + x.so_luong, 0) * 1000) / 1000 };
 }
 // Mỗi dòng date -> 1 dòng chữ "5 × 31/12/2027 — ghi chú" (chỉ hiện khi sản phẩm có ít nhất 1 dòng có date hoặc ghi chú)
 const lotLines = (it) => {
   const lo = it.lo || [];
-  if (!lo.some((x) => x.date || x.note)) return [];
-  return lo.map((x) => `${fmtNum(x.sl)} × ${x.date ? fmtDate(x.date) : "không rõ date"}${x.note ? ` — ${x.note}` : ""}`);
+  if (!lo.some((x) => x.date || x.note || x.loc)) return [];
+  return lo.map((x) => `${fmtNum(x.sl)} × ${x.date ? fmtDate(x.date) : "không rõ date"}${x.loc ? ` · 📍 ${x.loc}` : ""}${x.note ? ` — ${x.note}` : ""}`);
 };
 const coNoteLo = (it) => (it.lo || []).some((x) => x.note);
+const coLocLo = (it) => (it.lo || []).some((x) => x.loc);
 
 // Chốt 26/11 — chọn date bằng 3 "bánh xe" cuộn kiểu iPhone (Ngày / Tháng / Năm): nền chọn xanh dương rất nhạt, chữ mờ dần + nghiêng dần
 // theo khoảng cách tới dòng giữa; Ngày và Tháng cuộn vòng (31 -> 1, tháng 12 -> tháng 1), Năm cuộn thẳng.
@@ -119,6 +120,35 @@ function Wheel({ items, index, onIndex, loop }) {
               >{it}</div>
             );
           })}
+        </div>
+      </div>
+    </div>
+  );
+}
+// Popup chọn / nhập vị trí kiểm kê cho 1 dòng — chọn gợi ý (bấm là xong) hoặc tự gõ; gõ tới đâu lưu tới đó
+function LocSheet({ value, onChange, onClose }) {
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(8,16,32,0.4)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, boxSizing: "border-box" }} onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 360, background: "#fff", borderRadius: 16, padding: 14, boxSizing: "border-box", boxShadow: "0 12px 40px rgba(15,40,80,0.3)" }}>
+        <div style={{ marginBottom: 8 }}><b style={{ fontSize: 15, color: "#16365C" }}>📍 Vị trí kiểm kê</b><span style={{ fontSize: 12.5, color: "#667085" }}> · không bắt buộc</span></div>
+        <input
+          value={value} onChange={(e) => onChange(e.target.value)} maxLength={200} autoComplete="off" placeholder="Nhập vị trí hoặc chọn bên dưới..."
+          style={{ ...inputStyle, fontSize: 16, marginBottom: 8 }}
+        />
+        <div style={{ maxHeight: "36dvh", overflowY: "auto", border: "1.5px solid #E1E8F3", borderRadius: 10 }}>
+          {VI_TRI_GOI_Y.map((g) => {
+            const on = value.trim().toLowerCase() === g.toLowerCase();
+            return (
+              <button
+                key={g} type="button" onClick={() => { onChange(on ? "" : g); onClose(); }}
+                style={{ display: "block", width: "100%", textAlign: "left", padding: "11px 12px", fontSize: 15, border: "none", borderBottom: "1px solid #EEF2F8", background: on ? "#E8F1FD" : "#fff", color: on ? "#1F6FD6" : "#16365C", fontWeight: on ? 700 : 500, cursor: "pointer" }}
+              >{on ? "✓ " : ""}{g}</button>
+            );
+          })}
+        </div>
+        <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+          <button type="button" style={{ ...btnGhost, flex: 1, padding: "9px 4px", fontSize: 13, color: "#C0392B", borderColor: "#F0C4C0" }} onClick={() => { onChange(""); onClose(); }}>Xoá vị trí</button>
+          <button type="button" style={{ ...btnPrimary, flex: 2, padding: "9px 4px", fontSize: 14 }} onClick={onClose}>✓ Xong</button>
         </div>
       </div>
     </div>
@@ -192,8 +222,7 @@ export default function KiemKeLabPublicPage() {
   const [datePick, setDatePick] = useState(null); // chỉ số dòng đang chọn date (mở bảng 3 bánh xe) | null
   const [lots, setLots] = useState(LOT0); // các dòng "số lượng + date" đang nhập (chốt 26/11)
   const [notePick, setNotePick] = useState(null); // chỉ số dòng date đang nhập ghi chú (mở popup) | null
-  const [viTri, setViTri] = useState("");
-  const [viTriOpen, setViTriOpen] = useState(false); // mở danh sách gợi ý vị trí
+  const [locPick, setLocPick] = useState(null); // chỉ số dòng đang chọn vị trí (mở popup) | null
   const ADD0 = { ma_hang: "", ten_hang: "", don_vi: "", phan_loai: "", ghi_chu: "" };
   const [addForm, setAddForm] = useState(ADD0); // form thêm sản phẩm ngoài danh sách (vị trí dùng chung state viTri)
   const [ghiDe, setGhiDe] = useState(false);
@@ -415,8 +444,6 @@ export default function KiemKeLabPublicPage() {
       .then((it) => {
         setItem(it);
         setLots(LOT0()); // lần kiểm mới: nhập số đếm thêm, hệ thống cộng dồn vào số đã kiểm trước đó
-        setViTri("");
-        setViTriOpen(false);
         setGhiDe(false);
         setView("detail");
       })
@@ -454,7 +481,7 @@ export default function KiemKeLabPublicPage() {
     setSaving(true);
     setErr("");
     try {
-      const r = await saveKiemKeLabPublicItem(token, item.id, col.lo, "", ghiDe, viTri);
+      const r = await saveKiemKeLabPublicItem(token, item.id, col.lo, "", ghiDe, "");
       setPhieu(r.phieu);
       setToast(`✅ Đã lưu: ${item.ten_hang || item.ma_hang} — ${item.da_kiem && !ghiDe ? `+${fmtNum(n)}, tổng đã kiểm ${fmtNum(r.item.sl_kiem)}` : fmtNum(r.item.sl_kiem)} ${item.don_vi || ""}${col.lo.length > 1 || col.lo[0].date ? ` (${col.lo.length} date)` : ""}`);
       setItem(null);
@@ -495,55 +522,26 @@ export default function KiemKeLabPublicPage() {
               <button type="button" disabled={done} onClick={() => setLots((ls) => ls.filter((_, j) => j !== i))} aria-label="Bỏ dòng này"
                 style={{ height: 40, width: 40, border: "1.5px solid #F0C4C0", borderRadius: 10, background: "#fff", color: "#C0392B", fontSize: 16, cursor: "pointer", padding: 0 }}>✕</button>
             ) : null}
-            <button
-              type="button" disabled={done} onClick={() => setNotePick(i)} aria-label="Ghi chú cho dòng này"
-              style={{ gridColumn: "1 / -1", textAlign: "left", padding: "7px 10px", border: "1.5px solid #E1E8F3", borderRadius: 10, background: x.note ? "#FFF8E6" : "#F8FAFD", color: x.note ? "#6B4700" : "#98A2B3", fontSize: 13.5, fontWeight: x.note ? 600 : 500, cursor: "pointer", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
-            >📝 {x.note ? x.note : "Ghi chú (không bắt buộc)"}</button>
+            <div style={{ gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              <button
+                type="button" disabled={done} onClick={() => setLocPick(i)} aria-label="Vị trí kiểm kê của dòng này"
+                style={{ textAlign: "left", padding: "7px 10px", border: "1.5px solid #E1E8F3", borderRadius: 10, background: x.loc ? "#EAF2FC" : "#F8FAFD", color: x.loc ? "#1F4E79" : "#98A2B3", fontSize: 13.5, fontWeight: x.loc ? 600 : 500, cursor: "pointer", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}
+              >📍 {x.loc ? x.loc : "Vị trí"}</button>
+              <button
+                type="button" disabled={done} onClick={() => setNotePick(i)} aria-label="Ghi chú cho dòng này"
+                style={{ textAlign: "left", padding: "7px 10px", border: "1.5px solid #E1E8F3", borderRadius: 10, background: x.note ? "#FFF8E6" : "#F8FAFD", color: x.note ? "#6B4700" : "#98A2B3", fontSize: 13.5, fontWeight: x.note ? 600 : 500, cursor: "pointer", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}
+              >📝 {x.note ? x.note : "Ghi chú"}</button>
+            </div>
           </div>
         ))}
         <button
-          type="button" disabled={done} onClick={() => setLots((ls) => [...ls, { sl: "", date: "", note: "" }])}
+          type="button" disabled={done} onClick={() => setLots((ls) => [...ls, { sl: "", date: "", note: "", loc: ls[ls.length - 1]?.loc || "" }])} /* dòng mới lấy sẵn vị trí của dòng trước cho nhanh */
           style={{ width: "100%", padding: "11px 10px", border: "1.5px dashed #1F6FD6", borderRadius: 10, background: "#F4F8FE", color: "#1F6FD6", fontSize: 15, fontWeight: 700, cursor: "pointer" }}
         >＋ Thêm số lượng / date khác</button>
+        <div style={{ marginTop: 6, fontSize: 12, color: "#98A2B3" }}>Date, vị trí, ghi chú đều không bắt buộc.</div>
         {!col.error && col.lo.length > 1 && (
           <div style={{ marginTop: 8, fontSize: 14, fontWeight: 700, color: "#16365C" }}>Tổng {col.lo.length} dòng: {fmtNum(col.total)}{item?.don_vi && view === "detail" ? ` ${item.don_vi}` : ""}</div>
         )}
-      </>
-    );
-  }
-
-  function renderViTri() {
-    return (
-      <>
-                    <label style={lbl}>Vị trí kiểm kê <span style={{ fontWeight: 500, color: "#667085" }}>(không bắt buộc)</span></label>
-                    <div style={{ position: "relative", marginBottom: 14 }}>
-                      <input
-                        value={viTri} onChange={(e) => setViTri(e.target.value)} onFocus={() => setViTriOpen(false)} disabled={done} maxLength={200}
-                        placeholder="Nhập hoặc chọn vị trí..." autoComplete="off" style={{ ...inputStyle, fontSize: 16, paddingRight: 54 }}
-                      />
-                      <button
-                        type="button" disabled={done} aria-label="Chọn vị trí gợi ý" onClick={() => setViTriOpen((o) => !o)}
-                        style={{ position: "absolute", right: 6, top: 6, bottom: 6, width: 40, border: "none", borderRadius: 8, background: viTriOpen ? "#CFE3FB" : "#E8F1FD", color: "#1F6FD6", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ transform: viTriOpen ? "rotate(180deg)" : "none", transition: "transform .15s" }}><path d="M5 8l5 5 5-5" /></svg>
-                      </button>
-                      {viTriOpen && (
-                        <>
-                          <div style={{ position: "fixed", inset: 0, zIndex: 19 }} onClick={() => setViTriOpen(false)} />
-                          <div style={{ position: "absolute", left: 0, right: 0, top: "calc(100% + 4px)", zIndex: 20, background: "#fff", border: "1.5px solid #C5D0E0", borderRadius: 10, boxShadow: "0 10px 24px rgba(15,40,80,0.18)", maxHeight: 280, overflowY: "auto" }}>
-                            {VI_TRI_GOI_Y.map((g) => {
-                              const on = viTri.trim().toLowerCase() === g.toLowerCase();
-                              return (
-                                <button
-                                  key={g} type="button" onClick={() => { setViTri(on ? "" : g); setViTriOpen(false); }}
-                                  style={{ display: "block", width: "100%", textAlign: "left", padding: "12px 14px", fontSize: 15, border: "none", borderBottom: "1px solid #EEF2F8", background: on ? "#E8F1FD" : "#fff", color: on ? "#1F6FD6" : "#16365C", fontWeight: on ? 700 : 500, cursor: "pointer" }}
-                                >{on ? "✓ " : ""}{g}</button>
-                              );
-                            })}
-                          </div>
-                        </>
-                      )}
-                    </div>
       </>
     );
   }
@@ -553,8 +551,6 @@ export default function KiemKeLabPublicPage() {
     setToast("");
     setAddForm(ADD0);
     setLots(LOT0());
-    setViTri("");
-    setViTriOpen(false);
     setResult(null);
     setView("add");
   }
@@ -564,11 +560,11 @@ export default function KiemKeLabPublicPage() {
     const col = collectLots(lots);
     if (col.error) { setErr(col.error); return; }
     const n = col.lo.length ? col.total : null;
-    if (![f.ma_hang, f.ten_hang, f.don_vi, f.phan_loai, f.ghi_chu, viTri].some((x) => x.trim()) && n === null) { setErr("Nhập ít nhất 1 thông tin để lưu."); return; }
+    if (![f.ma_hang, f.ten_hang, f.don_vi, f.phan_loai, f.ghi_chu].some((x) => x.trim()) && n === null) { setErr("Nhập ít nhất 1 thông tin để lưu."); return; }
     setSaving(true);
     setErr("");
     try {
-      const r = await themKiemKeLabNgoaiDs(token, { ma_hang: f.ma_hang, ten_hang: f.ten_hang, don_vi: f.don_vi, so_luong: n, lo: col.lo, phan_loai: f.phan_loai, vi_tri: viTri, ghi_chu: f.ghi_chu });
+      const r = await themKiemKeLabNgoaiDs(token, { ma_hang: f.ma_hang, ten_hang: f.ten_hang, don_vi: f.don_vi, so_luong: n, lo: col.lo, phan_loai: f.phan_loai, vi_tri: "", ghi_chu: f.ghi_chu });
       setPhieu(r.phieu);
       setToast(`✅ Đã thêm ngoài danh sách: ${r.item.ten_hang || r.item.ma_hang || "(sản phẩm)"}${n !== null ? ` — ${fmtNum(n)} ${r.item.don_vi || ""}` : ""}`);
       setView("search");
@@ -737,7 +733,7 @@ export default function KiemKeLabPublicPage() {
                           <div style={{ fontSize: 12, color: "#667085" }}>{it.ma_hang}{it.da_kiem ? ` · ${fmtTime(it.kiem_at)}` : ""}{it.da_kiem && it.kiem_by ? ` · ${it.kiem_by}` : ""}{it.ngoai_ds ? " · Ngoài danh sách" : ""}</div>
                           <div style={{ fontSize: 14, fontWeight: 600, color: "#16365C" }}>{it.ten_hang || (it.ngoai_ds ? "(chưa nhập tên)" : "(không có tên)")}</div>
                           {lotLines(it).map((t, k) => <div key={k} style={{ fontSize: 12, color: "#3E5C2A", marginTop: 2, wordBreak: "break-word" }}>📅 {t}</div>)}
-                          {it.vi_tri && <div style={{ fontSize: 12, color: "#1F4E79", marginTop: 2, wordBreak: "break-word" }}>📍 {it.vi_tri}</div>}
+                          {it.vi_tri && !coLocLo(it) && <div style={{ fontSize: 12, color: "#1F4E79", marginTop: 2, wordBreak: "break-word" }}>📍 {it.vi_tri}</div>}
                           {it.ghi_chu && !coNoteLo(it) && <div style={{ fontSize: 12, color: "#8A5A00", marginTop: 2, wordBreak: "break-word" }}>📝 {it.ghi_chu}</div>}
                         </div>
                         {it.da_kiem ? (
@@ -778,7 +774,6 @@ export default function KiemKeLabPublicPage() {
                 <div style={{ marginBottom: 14 }}>{renderLots()}</div>
                 <label style={lbl}>Phân loại hàng</label>
                 <input value={addForm.phan_loai} onChange={(e) => setAddForm({ ...addForm, phan_loai: e.target.value })} maxLength={100} autoComplete="off" style={{ ...inputStyle, marginBottom: 12 }} />
-                {renderViTri()}
                 {err && <div style={errStyle}>{err}</div>}
                 <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
                   <button style={{ ...btnGhost, flex: 1, padding: "13px 10px", fontSize: 15 }} onClick={backToSearch}>← Quay lại</button>
@@ -812,12 +807,11 @@ export default function KiemKeLabPublicPage() {
                     <div style={{ fontSize: 22, fontWeight: 800 }}>{fmtNum(item.sl_kiem)} <span style={{ fontSize: 13, fontWeight: 600 }}>{item.don_vi}</span></div>
                     {lotLines(item).map((t, k) => <div key={k} style={{ fontSize: 13, marginTop: 2 }}>📅 {t}</div>)}
                     {item.kiem_by && <div style={{ fontSize: 13, marginTop: 2 }}>Người kiểm: {item.kiem_by}</div>}
-                    {item.vi_tri && <div style={{ fontSize: 13, marginTop: 2 }}>📍 {item.vi_tri}</div>}
+                    {item.vi_tri && !coLocLo(item) && <div style={{ fontSize: 13, marginTop: 2 }}>📍 {item.vi_tri}</div>}
                     {item.ghi_chu && !coNoteLo(item) && <div style={{ fontSize: 13, marginTop: 2 }}>📝 {item.ghi_chu}</div>}
                     <div style={{ fontSize: 12.5, marginTop: 4 }}>Nhập số lượng kiểm <b>thêm</b> lần này — hệ thống sẽ <b>cộng dồn</b> vào số trên.</div>
                   </div>
                 )}
-                {renderViTri()}
                 <label style={lbl}>{item.da_kiem && !ghiDe ? "Số lượng kiểm thêm lần này" : "Số lượng kiểm kê"}{item.don_vi ? ` (${item.don_vi})` : ""} <span style={{ fontWeight: 500, color: "#667085" }}>và date (HSD)</span></label>
                 {renderLots(doSave)}
                 {item.da_kiem && !done && (() => {
@@ -845,6 +839,13 @@ export default function KiemKeLabPublicPage() {
           </>
         )}
       </div>
+
+      {locPick !== null && lots[locPick] && (
+        <LocSheet
+          value={lots[locPick].loc || ""}
+          onChange={(v) => setLots((ls) => ls.map((x, j) => (j === locPick ? { ...x, loc: v } : x)))} onClose={() => setLocPick(null)}
+        />
+      )}
 
       {notePick !== null && lots[notePick] && (
         <NoteSheet
