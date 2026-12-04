@@ -25,7 +25,7 @@ const NAV_ITEMS = [
   // (allowed_menus) quyết định hoàn toàn, giống hệt các menu "bản thật"
   // khác trong danh sách này.
   { href: "/theo-doi-chu-de-v2", icon: "🎯", label: "Theo dõi chủ đề" },
-  { href: "/theo-doi-xknk", icon: "📦", label: "Theo dõi XK-NK" },
+  { href: "/theo-doi-xknk", icon: "📦", label: "Theo dõi XK-NK", superOnly: true }, // chốt 04/12: chỉ super_admin thấy
   // Chốt 26/10 — menu thử nghiệm CHỈ super_admin: giao dịch Nhập khác / Xuất khác kéo từ EHO
   { href: "/xknk-eho", icon: "🧾", label: "Xuất Khác - Nhập Khác EHO", hideForRoles: ["editor", "editor_base", "viewer"] },
   { href: "/de-xuat-kiem-ke", icon: "📮", label: "Đề xuất kiểm kê", hideForRoles: ["editor_base", "viewer"] },
@@ -109,6 +109,7 @@ export default function Sidebar() {
   // super_admin: luôn thấy hết. Đã tải xong danh sách động: theo đúng danh
   // sách đó. Chưa tải xong: tạm theo hideForRoles hardcode (không chớp menu).
   function isVisible(item) {
+    if (item.superOnly) return myRole === "super_admin"; // khoá cứng: không phụ thuộc phân quyền động
     if (myRole === "super_admin") return true;
     if (myRole === "lab") return item.href === "/nhan-hang-lab" || item.href === "/quan-ly-tk"; // user LAB: menu Nhận hàng Long Châu LAB + Quản lý TK (đổi mật khẩu) (chốt 18/11)
     if (myRole === "admin_lab") return ["/lab-house", "/nhan-hang-lab", "/quan-ly-tk"].includes(item.href); // Admin Lab: LAB HOUSE + Nhận hàng LAB + Quản lý TK (chốt 20/11)

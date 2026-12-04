@@ -285,6 +285,11 @@ export default function TheoDoiXknkPage() {
   const { can, ready: permReady } = useAllowedKeys();
   const [tab, setTab] = useState("can_ton");
 
+  // Chốt 04/12 — menu chỉ super_admin: vào thẳng link thì đẩy về trang chủ.
+  useEffect(() => {
+    if (me && me.role !== "super_admin") window.location.replace("/");
+  }, []);
+
   // Chốt 01/09 — tự chuyển tab đầu tiên còn quyền nếu tab đang mở bị gỡ quyền.
   useEffect(() => {
     if (!permReady || can(`/theo-doi-xknk::${tab}`)) return;
