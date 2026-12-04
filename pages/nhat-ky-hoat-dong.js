@@ -479,6 +479,7 @@ function DayTable({ days, loading, onPick }) {
           <th style={{ ...thStyle, textAlign: "left" }}>Ngày</th>
           <th style={thStyle}>Thứ</th>
           <th style={thStyle}>Trạng thái</th>
+          <th style={thStyle} title="Ước tính; màn hình mở lên không thao tác tính tối đa 30 giây">Thời gian sử dụng</th>
         </tr>
       </thead>
       <tbody>
@@ -501,6 +502,9 @@ function DayTable({ days, loading, onPick }) {
                   ✗ Không đăng nhập
                 </span>
               )}
+            </td>
+            <td className="num" style={{ ...tdStyle, whiteSpace: "nowrap", fontWeight: d.co_dang_nhap ? 700 : 400, color: d.co_dang_nhap ? "var(--navy-800)" : "var(--text-400)" }}>
+              {d.co_dang_nhap ? fmtDur(d.usage_seconds) : "—"}
             </td>
           </tr>
         ))}
