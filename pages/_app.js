@@ -7,8 +7,17 @@ import "../styles/globals.css";
 export default function App({ Component, pageProps }) {
   const router = useRouter();
   // Nhật ký hoạt động: ghi mỗi lần user mở 1 trang/menu (backend tự bỏ qua trang không phải menu + trùng trong 3 giây).
+  // Chốt 04/12: chỉ ghi khi user THẬT SỰ nhìn thấy màn hình. Tab mở ngầm (trình duyệt khôi phục nhiều tab cùng lúc, tab cũ tự tải lại) thì đợi tới khi user
+  // chuyển sang tab đó mới ghi — tránh log "mở menu" hàng loạt trong cùng 1-2 giây không phải do user chủ động.
   useEffect(() => {
-    if (router.isReady) logMenuView(router.pathname);
+    if (!router.isReady) return undefined;
+    const path = router.pathname;
+    if (typeof document === "undefined" || document.visibilityState === "visible") { logMenuView(path); return undefined; }
+    const onVis = () => {
+      if (document.visibilityState === "visible") { document.removeEventListener("visibilitychange", onVis); logMenuView(path); }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
   }, [router.isReady, router.pathname]);
 
   // Đăng ký service worker để web đủ điều kiện "Cài đặt như app" trên

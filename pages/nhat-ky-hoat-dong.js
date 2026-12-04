@@ -7,6 +7,16 @@ import { useAllowedKeys } from "../lib/permissions";
 // Chốt 17/11: Nhật ký hoạt động CHỈ super_admin truy cập (trước đây cả admin).
 const ADMIN_ROLES = ["super_admin"];
 
+// Thời gian dùng web (giây) -> "12 phút 30 giây" / "1 giờ 05 phút"
+function fmtDur(sec) {
+  if (sec === null || sec === undefined) return "—";
+  const s = Math.round(sec);
+  if (s < 60) return `${s} giây`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} phút${s % 60 ? ` ${String(s % 60).padStart(2, "0")} giây` : ""}`;
+  return `${Math.floor(m / 60)} giờ ${String(m % 60).padStart(2, "0")} phút`;
+}
+
 function formatDateVn(iso) {
   if (!iso) return "";
   const [y, m, d] = iso.split("-");
@@ -246,7 +256,7 @@ function UserDayModal({ user, date: initialDate, onClose }) {
           <div>
             <div style={{ fontSize: 15, fontWeight: 800, color: "var(--text-900)" }}>{user.full_name || "(đã xoá)"}</div>
             <div style={{ fontSize: 11.5, color: "var(--text-400)" }}>
-              {user.email}{data && !loading ? ` · ${data.total} lượt` : ""}
+              {user.email}{data && !loading ? ` · ${data.total} lượt · ⏱ ${fmtDur(data.usage?.total_seconds)}` : ""}
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -268,6 +278,12 @@ function UserDayModal({ user, date: initialDate, onClose }) {
           {data && !error && data.total === 0 && <div style={{ fontSize: 12.5, color: "var(--text-600)" }}>Không có hoạt động nào trong ngày {formatDateVn(date)}.</div>}
           {data && !error && data.total > 0 && (
             <>
+              <div style={{ background: "#EEF5FF", border: "1px solid #CFE0F7", borderRadius: 8, padding: "8px 12px", marginBottom: 14, fontSize: 12.5 }}>
+                ⏱ Thời gian sử dụng web trong ngày: <b style={{ color: "var(--navy-800)", fontSize: 14 }}>{fmtDur(data.usage?.total_seconds)}</b>
+                <div style={{ fontSize: 11, color: "var(--text-400)", marginTop: 2 }}>
+                  Ước tính từ các thao tác user chủ động mở/làm. Màn hình mở lên mà không thao tác gì tính tối đa 30 giây.
+                </div>
+              </div>
               <div style={{ fontSize: 12.5, fontWeight: 800, color: "var(--text-900)", marginBottom: 6 }}>Tính năng đã dùng (theo giờ dùng đầu tiên)</div>
               <table style={{ fontSize: 12, width: "100%", marginBottom: 18 }}>
                 <thead>
@@ -317,6 +333,28 @@ function UserDayModal({ user, date: initialDate, onClose }) {
                 </tbody>
               </table>
               </div>
+
+              {data.usage?.by_screen?.length > 0 && (
+                <>
+                  <div style={{ fontSize: 12.5, fontWeight: 800, color: "var(--text-900)", margin: "18px 0 6px" }}>Thời gian sử dụng theo màn hình</div>
+                  <table style={{ fontSize: 12, width: "100%" }}>
+                    <thead>
+                      <tr>
+                        <th style={{ ...thStyle, textAlign: "left" }}>Màn hình</th>
+                        <th style={thStyle}>Thời gian</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.usage.by_screen.map((b) => (
+                        <tr key={b.label}>
+                          <td style={{ ...tdStyle, textAlign: "left" }}>{b.label}</td>
+                          <td className="num" style={{ ...tdStyle, whiteSpace: "nowrap", fontWeight: 700 }}>{fmtDur(b.seconds)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
+              )}
             </>
           )}
         </div>
@@ -390,6 +428,7 @@ function TheoNgayTab() {
                     <th style={{ ...thStyle, textAlign: "left" }}>Người dùng</th>
                     <th style={thStyle}>Khu vực</th>
                     <th style={thStyle}>Tổng lượt</th>
+                    <th style={thStyle} title="Ước tính; màn hình mở lên không thao tác tính tối đa 30 giây">Thời gian dùng web</th>
                     {actions.map((a) => (
                       <th key={a.key} style={thStyle}>{a.label}</th>
                     ))}
@@ -410,6 +449,7 @@ function TheoNgayTab() {
                       </td>
                       <td className="num" style={tdStyle}>{u.khu_vuc || "—"}</td>
                       <td className="num" style={{ ...tdStyle, fontWeight: 800, color: "var(--navy-800)" }}>{u.total}</td>
+                      <td className="num" style={{ ...tdStyle, whiteSpace: "nowrap" }}>{fmtDur(u.usage_seconds)}</td>
                       {actions.map((a) => (
                         <td key={a.key} className="num" style={tdStyle}>{u.actions?.[a.key] || 0}</td>
                       ))}
