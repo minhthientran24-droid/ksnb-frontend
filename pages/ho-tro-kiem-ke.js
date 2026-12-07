@@ -37,6 +37,7 @@ export default function HoTroKiemKePage() {
   const [result, setResult] = useState(null); // { filename, blob } | null
   const [error, setError] = useState("");
   const fileInputRef = useRef(null);
+  const [allShopsTl, setAllShopsTl] = useState(false); // tick "Xử lý toàn bộ shop trong file" (chốt 07/12)
   const me = getUser();
   // Tải lên kết quả kiểm kê thanh lý: mọi role được dùng, trừ viewer.
   const canUploadKetQua = me?.role && me.role !== "viewer";
@@ -211,7 +212,7 @@ export default function HoTroKiemKePage() {
     setResult(null);
     setError("");
     try {
-      const { blob, filename } = await checkKiemKeCanDate(file);
+      const { blob, filename } = await checkKiemKeCanDate(file, allShopsTl);
       setResult({ filename, blob });
     } catch (err) {
       setError(err.message || "Xử lý thất bại");
@@ -276,6 +277,13 @@ export default function HoTroKiemKePage() {
                   Chọn file tồn kho (TonKhoProductItem*.csv) từ máy tính — hệ thống kiểm tra kỳ kiểm kê cận
                   date cho toàn bộ hàng trong kho thanh lý (060), rồi trả file kết quả để tải về ngay.
                 </p>
+                <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12.5, marginBottom: 12, cursor: "pointer", lineHeight: 1.5 }}>
+                  <input type="checkbox" checked={allShopsTl} onChange={(e) => setAllShopsTl(e.target.checked)} disabled={processing} style={{ marginTop: 3 }} />
+                  <span>
+                    <b>Xử lý toàn bộ shop trong file</b> — file tồn kho có nhiều shop thì xử lý tất cả cùng lúc, trả về 1 file gồm mọi sản phẩm
+                    (cột <b>Mã Kho</b> cho biết sản phẩm của shop nào). Không tick: file chỉ được có 1 shop.
+                  </span>
+                </label>
                 <input ref={fileInputRef} type="file" accept=".csv" style={{ display: "none" }} onChange={handleTonKhoUpload} />
                 <button className="upload-btn" onClick={() => fileInputRef.current?.click()} disabled={processing}>
                   📤 Tải lên file tồn kho
