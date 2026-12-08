@@ -147,7 +147,7 @@ function llvStatusText(r, soNgayKiem) {
 // "Shop được chia - Chuẩn bị kiểm kê" (có nút Dời lịch) và "Đang kiểm" (chỉ
 // xem, có thêm cột Số ngày kiểm + cảnh báo trễ hạn, mặc định sắp theo số
 // ngày giảm dần — vẫn bấm đổi cột/chiều sắp được như mọi cột khác).
-function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpenReschedule, showHuy, onOpenHuy, emptyText, showSoNgayKiem, showTicket, showNgayChot, compactDate, showDsTl, dsTlNgay, dsTlBusy, onDownloadDsTl }) {
+function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpenReschedule, showHuy, onOpenHuy, emptyText, showSoNgayKiem, showTicket, showNgayChot, compactDate, showDsTl, dsTlData, dsTlBusy, onDownloadDsTl }) {
   const sort = useLlvSort(showSoNgayKiem ? "so_ngay_kiem" : null, "desc");
   const [xnkShop, setXnkShop] = useState(null); // popup Xuất khác - Nhập khác của shop (từ Ngày kiểm tới Ngày chốt)
 
@@ -277,12 +277,14 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
                       {showDsTl && (() => {
                         // Chốt 08/12 — tải danh sách thanh lý của shop từ file DS Thanh Lý tổng có ngày tham chiếu = ngày kiểm kê (xem "Tải lên dữ liệu")
                         const ngay = String(r.ngay_kiem || "").slice(0, 10);
-                        const coData = !dsTlNgay || dsTlNgay.includes(ngay);
+                        const maShop = String(r.ma_shop || "").trim().padStart(5, "0");
+                        const coFile = !dsTlData || (dsTlData.ngay || []).includes(ngay);
+                        const coData = !dsTlData || (coFile && (dsTlData.shops?.[ngay] || []).includes(maShop)); // shop không có hàng trong file -> nút mờ
                         const busy = dsTlBusy === r.ma_shop;
                         return (
                           <button
                             className="fbtn" disabled={busy || !coData} style={{ marginRight: showHuy ? 6 : 0 }}
-                            title={coData ? "Tải danh sách hàng thanh lý của shop (theo template) — dữ liệu ngày kiểm kê" : `Chưa có file DS Thanh Lý tổng cho ngày kiểm ${ngay.split("-").reverse().join("/")} — admin upload ở menu "Tải lên dữ liệu"`}
+                            title={coData ? "Tải danh sách hàng thanh lý của shop (theo template) — dữ liệu ngày kiểm kê" : coFile ? `Shop ${maShop} không có hàng thanh lý trong file DS Thanh Lý tổng ngày ${ngay.split("-").reverse().join("/")}` : `Chưa có file DS Thanh Lý tổng cho ngày kiểm ${ngay.split("-").reverse().join("/")} — admin upload ở menu "Tải lên dữ liệu"`}
                             onClick={() => onDownloadDsTl(r)}
                           >
                             {busy ? "Đang tải..." : "📥 Tải DS Thanh Lý"}
@@ -327,10 +329,10 @@ export default function TheoDoiKiemKePage() {
   const [rows, setRows] = useState([]);
   const [shopHomNay, setShopHomNay] = useState(null); // { date, rows }
   const [dangKiemData, setDangKiemData] = useState(null); // { date, rows }
-  const [dsTlNgay, setDsTlNgay] = useState(null); // các ngày tham chiếu đã có file DS Thanh Lý tổng (null = chưa tải xong)
+  const [dsTlData, setDsTlData] = useState(null); // { ngay: [các ngày đã có file DS Thanh Lý tổng], shops: {ngày: [mã shop có hàng]} } (null = chưa tải xong)
   const [dsTlBusy, setDsTlBusy] = useState(null); // mã shop đang tải DS Thanh Lý
   useEffect(() => {
-    if (loai === "dang_kiem") getDsThanhLyTongNgay().then((r) => setDsTlNgay(r.ngay || [])).catch(() => setDsTlNgay(null));
+    if (loai === "dang_kiem" || loai === "shop_chia_hom_nay") getDsThanhLyTongNgay().then((r) => setDsTlData({ ngay: r.ngay || [], shops: r.shops || {} })).catch(() => setDsTlData(null));
   }, [loai]);
   async function handleDownloadDsTl(r) {
     setDsTlBusy(r.ma_shop);
@@ -860,6 +862,10 @@ export default function TheoDoiKiemKePage() {
           showDoiLich
           canReschedule={canReschedule}
           onOpenReschedule={openReschedule}
+          showDsTl
+          dsTlData={dsTlData}
+          dsTlBusy={dsTlBusy}
+          onDownloadDsTl={handleDownloadDsTl}
           emptyText="Chưa có shop nào được chia lịch hôm nay."
         />
       )}
@@ -873,7 +879,7 @@ export default function TheoDoiKiemKePage() {
           showHuy={isAdmin}
           onOpenHuy={openHuy}
           showDsTl
-          dsTlNgay={dsTlNgay}
+          dsTlData={dsTlData}
           dsTlBusy={dsTlBusy}
           onDownloadDsTl={handleDownloadDsTl}
           showSoNgayKiem
