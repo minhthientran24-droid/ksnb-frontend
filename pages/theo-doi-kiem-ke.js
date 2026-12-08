@@ -283,7 +283,8 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
                         const busy = dsTlBusy === r.ma_shop;
                         return (
                           <button
-                            className="fbtn" disabled={busy || !coData} style={{ marginRight: showHuy ? 6 : 0 }}
+                            className="fbtn" disabled={busy || !coData}
+                            style={{ marginRight: showHuy ? 6 : 0, ...(!coData ? { opacity: 0.3, cursor: "not-allowed", background: "#F1F3F6", color: "#9AA3B2", borderColor: "#E1E5EB", filter: "grayscale(1)" } : {}) }} // không có data -> mờ hẳn
                             title={coData ? "Tải danh sách hàng thanh lý của shop (theo template) — dữ liệu ngày kiểm kê" : coFile ? `Shop ${maShop} không có hàng thanh lý trong file DS Thanh Lý tổng ngày ${ngay.split("-").reverse().join("/")}` : `Chưa có file DS Thanh Lý tổng cho ngày kiểm ${ngay.split("-").reverse().join("/")} — admin upload ở menu "Tải lên dữ liệu"`}
                             onClick={() => onDownloadDsTl(r)}
                           >
