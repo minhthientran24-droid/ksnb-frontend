@@ -8,6 +8,7 @@ import {
   listPendingUploads, uploadPendingFile, deletePendingUpload, uploadKiemKeThangReport, getUser,
   getLuyKeStatus, uploadLuyKe, getXknkCanTonMonths, uploadXknkCanTon, downloadReferenceFilesTemplate,
   downloadDanhSachShopTemplate, downloadKiemKeThangTemplate, getTruyThuStatus, uploadTruyThu, downloadTruyThuTemplate,
+  uploadDsThanhLyTong, getDsThanhLyTongStatus, deleteDsThanhLyTong,
 } from "../lib/api";
 import { llv2BridgeLogin, llv2UploadDanhSach, llv2DownloadDanhSachUrl } from "../lib/llv2Api";
 
@@ -736,6 +737,8 @@ export default function TaiLenDuLieuPage() {
         </div>
       </div>
 
+      <DsThanhLyTongCard visible={can("/tai-len-du-lieu::ds-thanh-ly-tong")} />
+
       <div className="placeholder-box">
         Mục <strong>"Đã kiểm"</strong> / <strong>"Đang kiểm"</strong> (Theo dõi kiểm kê hàng ngày)
         không upload thủ công ở đây — dữ liệu đồng bộ <strong>tự động mỗi ngày lúc 23h</strong>
@@ -764,6 +767,97 @@ function downloadBase64Xlsx(base64, filename) {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+// DS Thanh Lý TỔNG (chốt 08/12) — file tồn kho thanh lý của rất nhiều shop (sheet "Ton kho", Mã shop = 5 ký tự đầu của "Mã Kho"). Chọn NGÀY THAM CHIẾU:
+// chỉ khi ngày tham chiếu = ngày kiểm kê (theo lịch) của shop thì nút "Tải DS Thanh Lý" ở tab "Đang kiểm" (Theo dõi kiểm kê) mới có data.
+function DsThanhLyTongCard({ visible }) {
+  const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const [ngay, setNgay] = useState(todayIso());
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null); // { ok, text }
+  const [files, setFiles] = useState([]);
+  const inputRef = useRef(null);
+
+  function reload() {
+    getDsThanhLyTongStatus().then((r) => setFiles(r.files || [])).catch(() => {});
+  }
+  useEffect(() => { reload(); }, []);
+
+  async function onPick(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const dmy = ngay.split("-").reverse().join("/");
+    const co = files.find((f) => f.ngay === ngay);
+    if (co && !confirm(`Đã có file DS Thanh Lý tổng của ngày ${dmy} (${co.filename}). Upload file mới sẽ GHI ĐÈ file đó. Tiếp tục?`)) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await uploadDsThanhLyTong(file, ngay);
+      setMsg({ ok: true, text: `✅ Đã lưu cho ngày tham chiếu ${dmy}: ${r.so_dong.toLocaleString("vi-VN")} dòng của ${r.so_shop.toLocaleString("vi-VN")} shop.` });
+      reload();
+    } catch (err) {
+      setMsg({ ok: false, text: "❌ " + (err.message || "Upload thất bại") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onDelete(f) {
+    if (!confirm(`Xoá file DS Thanh Lý tổng của ngày ${f.ngay.split("-").reverse().join("/")}?`)) return;
+    try { await deleteDsThanhLyTong(f.ngay); reload(); } catch (err) { alert(err.message || "Xoá thất bại"); }
+  }
+
+  return (
+    <div className="card" style={{ display: visible ? undefined : "none" }}>
+      <div className="card-head">
+        <h3>DS Thanh Lý tổng (nhiều shop)</h3>
+        <span className="note">{files.length > 0 ? `${files.length} ngày đã có data` : "Chưa có dữ liệu"}</span>
+      </div>
+      <div className="card-body" style={{ padding: "16px 20px" }}>
+        <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
+          File tồn kho thanh lý của rất nhiều shop (sheet <strong>"Ton kho"</strong>, shop xác định bằng <strong>5 ký tự đầu của Mã Kho</strong>). Chọn <strong>ngày tham chiếu</strong> —
+          khi ngày tham chiếu <strong>= ngày kiểm kê</strong> của shop thì nút <strong>"Tải DS Thanh Lý"</strong> ở tab <strong>Đang kiểm</strong> (Theo dõi kiểm kê) mới tải được danh sách
+          của shop đó. Mỗi ngày tham chiếu 1 file, upload lại cùng ngày sẽ ghi đè.
+        </p>
+        <div style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap" }}>
+          <div>
+            <label style={labelStyle}>Ngày tham chiếu dữ liệu</label>
+            <input type="date" value={ngay} onChange={(e) => e.target.value && setNgay(e.target.value)} disabled={busy} style={selectStyle} />
+          </div>
+          <div>
+            <input ref={inputRef} type="file" accept=".xlsx" onChange={onPick} disabled={busy} style={{ display: "none" }} />
+            <button type="button" className="upload-btn" disabled={busy} onClick={() => inputRef.current?.click()}>
+              📤 {busy ? "Đang xử lý..." : "Tải lên file DS Thanh Lý tổng"}
+            </button>
+          </div>
+          {busy && <span style={{ fontSize: 12.5, color: "var(--text-400)" }}>Đang xử lý (file lớn, có thể mất chút thời gian)...</span>}
+        </div>
+        {msg && <div className={msg.ok ? undefined : "placeholder-box"} style={msg.ok ? successBoxStyle : { marginTop: 14, borderColor: "var(--danger)", color: "var(--danger)" }}>{msg.text}</div>}
+        {files.length > 0 && (
+          <table style={{ marginTop: 16 }}>
+            <thead>
+              <tr><th>Ngày tham chiếu</th><th>File</th><th>Số dòng</th><th>Số shop</th><th>Up lần gần nhất</th><th>Người up</th><th></th></tr>
+            </thead>
+            <tbody>
+              {files.map((f) => (
+                <tr key={f.ngay}>
+                  <td>{f.ngay.split("-").reverse().join("/")}</td>
+                  <td style={{ textAlign: "left" }}>{f.filename || "-"}</td>
+                  <td>{f.so_dong?.toLocaleString("vi-VN")}</td>
+                  <td>{f.so_shop?.toLocaleString("vi-VN")}</td>
+                  <td>{f.uploaded_at ? new Date(f.uploaded_at).toLocaleString("vi-VN") : "-"}</td>
+                  <td>{f.uploaded_by || "-"}</td>
+                  <td><button style={deleteBtnStyle} onClick={() => onDelete(f)}>Xoá</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function DanhSachShopUploadBar() {

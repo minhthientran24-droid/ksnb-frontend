@@ -3,7 +3,7 @@ import { useRouter } from "next/router";
 import Layout from "../components/Layout";
 import {
   getKiemKePeriods, listKiemKe, deleteKiemKeRow,
-  getShopChiaHomNay, getDangKiem, doiLichShopChiaHomNay, huyDangKiem, getUser,
+  getShopChiaHomNay, getDangKiem, doiLichShopChiaHomNay, huyDangKiem, getUser, getDsThanhLyTongNgay, downloadDsThanhLyShop,
   downloadKetQuaKiemKeGuiMail, getKetQuaKiemKeGuiMailMonths,
   downloadKetQuaKiemKeGuiMailVaccine, getKetQuaKiemKeGuiMailVaccineMonths,
   downloadLcnbThanhLyHni, downloadLcnbThanhLyHcm, getLcnbThanhLyMonths,
@@ -147,7 +147,7 @@ function llvStatusText(r, soNgayKiem) {
 // "Shop được chia - Chuẩn bị kiểm kê" (có nút Dời lịch) và "Đang kiểm" (chỉ
 // xem, có thêm cột Số ngày kiểm + cảnh báo trễ hạn, mặc định sắp theo số
 // ngày giảm dần — vẫn bấm đổi cột/chiều sắp được như mọi cột khác).
-function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpenReschedule, showHuy, onOpenHuy, emptyText, showSoNgayKiem, showTicket, showNgayChot, compactDate }) {
+function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpenReschedule, showHuy, onOpenHuy, emptyText, showSoNgayKiem, showTicket, showNgayChot, compactDate, showDsTl, dsTlNgay, dsTlBusy, onDownloadDsTl }) {
   const sort = useLlvSort(showSoNgayKiem ? "so_ngay_kiem" : null, "desc");
   const [xnkShop, setXnkShop] = useState(null); // popup Xuất khác - Nhập khác của shop (từ Ngày kiểm tới Ngày chốt)
 
@@ -192,7 +192,7 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
     trang_thai: (r) => llvStatusText(r, showSoNgayKiem ? r._soNgayKiem : null),
   });
 
-  const colCount = 7 + (showNgayChot ? 2 : 0) + (showSoNgayKiem ? 1 : 0) + (showTicket ? 1 : 0) + (showDoiLich ? 1 : 0) + (showHuy ? 1 : 0);
+  const colCount = 7 + (showNgayChot ? 2 : 0) + (showSoNgayKiem ? 1 : 0) + (showTicket ? 1 : 0) + (showDoiLich ? 1 : 0) + ((showHuy || showDsTl) ? 1 : 0);
 
   return (
     <div className="card">
@@ -219,7 +219,7 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
               {showSoNgayKiem && <LlvSortTh label="Số ngày kiểm" sortKey="so_ngay_kiem" sortState={sort.state} onSort={sort.onSort} filter={fb("so_ngay_kiem")} />}
               <LlvSortTh label="Hình thức" sortKey="hinh_thuc" sortState={sort.state} onSort={sort.onSort} filter={fb("hinh_thuc")} />
               <LlvSortTh label="Trạng thái" sortKey="trang_thai" sortState={sort.state} onSort={sort.onSort} filter={fb("trang_thai")} />
-              {showTicket && <th style={{ whiteSpace: "nowrap", position: "relative", paddingLeft: 24, paddingRight: 24 }}>Ticket thông báo<span style={{ position: "absolute", right: 3, top: 0, bottom: 0, display: "inline-flex", alignItems: "center" }}>{fb("ticket")}</span></th>}{showDoiLich && <th></th>}{showHuy && <th></th>}
+              {showTicket && <th style={{ whiteSpace: "nowrap", position: "relative", paddingLeft: 24, paddingRight: 24 }}>Ticket thông báo<span style={{ position: "absolute", right: 3, top: 0, bottom: 0, display: "inline-flex", alignItems: "center" }}>{fb("ticket")}</span></th>}{showDoiLich && <th></th>}{(showHuy || showDsTl) && <th></th>}
             </tr>
           </thead>
           <tbody>
@@ -272,9 +272,24 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
                       )}
                     </td>
                   )}
-                  {showHuy && (
-                    <td>
-                      <button className="fbtn" style={{ color: "var(--danger)", borderColor: "var(--danger)" }} onClick={() => onOpenHuy(r)}>Hủy</button>
+                  {(showHuy || showDsTl) && (
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {showDsTl && (() => {
+                        // Chốt 08/12 — tải danh sách thanh lý của shop từ file DS Thanh Lý tổng có ngày tham chiếu = ngày kiểm kê (xem "Tải lên dữ liệu")
+                        const ngay = String(r.ngay_kiem || "").slice(0, 10);
+                        const coData = !dsTlNgay || dsTlNgay.includes(ngay);
+                        const busy = dsTlBusy === r.ma_shop;
+                        return (
+                          <button
+                            className="fbtn" disabled={busy || !coData} style={{ marginRight: showHuy ? 6 : 0 }}
+                            title={coData ? "Tải danh sách hàng thanh lý của shop (theo template) — dữ liệu ngày kiểm kê" : `Chưa có file DS Thanh Lý tổng cho ngày kiểm ${ngay.split("-").reverse().join("/")} — admin upload ở menu "Tải lên dữ liệu"`}
+                            onClick={() => onDownloadDsTl(r)}
+                          >
+                            {busy ? "Đang tải..." : "📥 Tải DS Thanh Lý"}
+                          </button>
+                        );
+                      })()}
+                      {showHuy && <button className="fbtn" style={{ color: "var(--danger)", borderColor: "var(--danger)" }} onClick={() => onOpenHuy(r)}>Hủy</button>}
                     </td>
                   )}
                 </tr>
@@ -312,6 +327,21 @@ export default function TheoDoiKiemKePage() {
   const [rows, setRows] = useState([]);
   const [shopHomNay, setShopHomNay] = useState(null); // { date, rows }
   const [dangKiemData, setDangKiemData] = useState(null); // { date, rows }
+  const [dsTlNgay, setDsTlNgay] = useState(null); // các ngày tham chiếu đã có file DS Thanh Lý tổng (null = chưa tải xong)
+  const [dsTlBusy, setDsTlBusy] = useState(null); // mã shop đang tải DS Thanh Lý
+  useEffect(() => {
+    if (loai === "dang_kiem") getDsThanhLyTongNgay().then((r) => setDsTlNgay(r.ngay || [])).catch(() => setDsTlNgay(null));
+  }, [loai]);
+  async function handleDownloadDsTl(r) {
+    setDsTlBusy(r.ma_shop);
+    try {
+      await downloadDsThanhLyShop({ maShop: r.ma_shop, tenShop: r.ten_shop, ksnb: r.ksnb, ngayKiem: r.ngay_kiem });
+    } catch (err) {
+      alert(err.message || "Tải DS Thanh Lý thất bại");
+    } finally {
+      setDsTlBusy(null);
+    }
+  }
   const [error, setError] = useState("");
   // Sort bấm-vào-tiêu-đề bảng "Đã kiểm" (chốt 27/08 lần 10) — mặc định
   // vẫn là Ước tính truy thu tăng dần (giữ nguyên hành vi lần 9).
@@ -842,6 +872,10 @@ export default function TheoDoiKiemKePage() {
           showDoiLich={false}
           showHuy={isAdmin}
           onOpenHuy={openHuy}
+          showDsTl
+          dsTlNgay={dsTlNgay}
+          dsTlBusy={dsTlBusy}
+          onDownloadDsTl={handleDownloadDsTl}
           showSoNgayKiem
           showNgayChot
           compactDate
