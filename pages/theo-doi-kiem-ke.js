@@ -147,7 +147,7 @@ function llvStatusText(r, soNgayKiem) {
 // "Shop được chia - Chuẩn bị kiểm kê" (có nút Dời lịch) và "Đang kiểm" (chỉ
 // xem, có thêm cột Số ngày kiểm + cảnh báo trễ hạn, mặc định sắp theo số
 // ngày giảm dần — vẫn bấm đổi cột/chiều sắp được như mọi cột khác).
-function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpenReschedule, showHuy, onOpenHuy, emptyText, showSoNgayKiem, showTicket, showNgayChot, compactDate, showDsTl, dsTlData, dsTlBusy, onDownloadDsTl }) {
+function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpenReschedule, showHuy, onOpenHuy, emptyText, showSoNgayKiem, showTicket, showNgayChot, compactDate, showDsTl, dsTlData, dsTlBusy, onDownloadDsTl, showKetQua, onOpenKetQua }) {
   const sort = useLlvSort(showSoNgayKiem ? "so_ngay_kiem" : null, "desc");
   const [xnkShop, setXnkShop] = useState(null); // popup Xuất khác - Nhập khác của shop (từ Ngày kiểm tới Ngày chốt)
 
@@ -192,7 +192,7 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
     trang_thai: (r) => llvStatusText(r, showSoNgayKiem ? r._soNgayKiem : null),
   });
 
-  const colCount = 7 + (showNgayChot ? 2 : 0) + (showSoNgayKiem ? 1 : 0) + (showTicket ? 1 : 0) + (showDoiLich ? 1 : 0) + ((showHuy || showDsTl) ? 1 : 0);
+  const colCount = 7 + (showNgayChot ? 2 : 0) + (showSoNgayKiem ? 1 : 0) + (showTicket ? 1 : 0) + (showDoiLich ? 1 : 0) + ((showHuy || showDsTl || showKetQua) ? 1 : 0);
 
   return (
     <div className="card">
@@ -219,7 +219,7 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
               {showSoNgayKiem && <LlvSortTh label="Số ngày kiểm" sortKey="so_ngay_kiem" sortState={sort.state} onSort={sort.onSort} filter={fb("so_ngay_kiem")} />}
               <LlvSortTh label="Hình thức" sortKey="hinh_thuc" sortState={sort.state} onSort={sort.onSort} filter={fb("hinh_thuc")} />
               <LlvSortTh label="Trạng thái" sortKey="trang_thai" sortState={sort.state} onSort={sort.onSort} filter={fb("trang_thai")} />
-              {showTicket && <th style={{ whiteSpace: "nowrap", position: "relative", paddingLeft: 24, paddingRight: 24 }}>Ticket thông báo<span style={{ position: "absolute", right: 3, top: 0, bottom: 0, display: "inline-flex", alignItems: "center" }}>{fb("ticket")}</span></th>}{showDoiLich && <th></th>}{(showHuy || showDsTl) && <th></th>}
+              {showTicket && <th style={{ whiteSpace: "nowrap", position: "relative", paddingLeft: 24, paddingRight: 24 }}>Ticket thông báo<span style={{ position: "absolute", right: 3, top: 0, bottom: 0, display: "inline-flex", alignItems: "center" }}>{fb("ticket")}</span></th>}{showDoiLich && <th></th>}{(showHuy || showDsTl || showKetQua) && <th></th>}
             </tr>
           </thead>
           <tbody>
@@ -272,7 +272,7 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
                       )}
                     </td>
                   )}
-                  {(showHuy || showDsTl) && (
+                  {(showHuy || showDsTl || showKetQua) && (
                     <td style={{ whiteSpace: "nowrap" }}>
                       {showDsTl && (() => {
                         // Chốt 08/12 — tải danh sách thanh lý của shop từ file DS Thanh Lý tổng có ngày tham chiếu = ngày kiểm kê (xem "Tải lên dữ liệu")
@@ -292,6 +292,10 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
                           </button>
                         );
                       })()}
+                      {showKetQua && (
+                        // Chốt 09/12 — nút "Kết quả kiểm kê" kế bên nút Hủy: popup bảng kết quả kiểm kê của shop (nội dung sẽ làm sau)
+                        <button className="fbtn" style={{ marginRight: showHuy ? 6 : 0 }} title="Xem kết quả kiểm kê của shop" onClick={() => onOpenKetQua(r)}>📊 Kết quả kiểm kê</button>
+                      )}
                       {showHuy && <button className="fbtn" style={{ color: "var(--danger)", borderColor: "var(--danger)" }} onClick={() => onOpenHuy(r)}>Hủy</button>}
                     </td>
                   )}
@@ -363,6 +367,7 @@ export default function TheoDoiKiemKePage() {
   // Dời lịch tự phục vụ (chỉ ở tab Shop được chia hôm nay) — popup + tự nạp
   // lại danh sách sau khi có shop thay thế
   const [rescheduling, setRescheduling] = useState(null); // row đang dời
+  const [ketQuaShop, setKetQuaShop] = useState(null); // row shop đang xem popup "Kết quả kiểm kê" (tab Đang kiểm)
   const [rescheduleForm, setRescheduleForm] = useState({ ngay_can_kiem: "", ly_do: "" });
   const [rescheduleBusy, setRescheduleBusy] = useState(false);
   const [rescheduleMsg, setRescheduleMsg] = useState("");
@@ -883,11 +888,27 @@ export default function TheoDoiKiemKePage() {
           dsTlData={dsTlData}
           dsTlBusy={dsTlBusy}
           onDownloadDsTl={handleDownloadDsTl}
+          showKetQua
+          onOpenKetQua={setKetQuaShop}
           showSoNgayKiem
           showNgayChot
           compactDate
           emptyText="Không có shop nào đang trong kỳ kiểm."
         />
+      )}
+
+      {ketQuaShop && (
+        <Modal
+          title={`Kết quả kiểm kê — shop ${ketQuaShop.ma_shop}`}
+          subtitle={`${ketQuaShop.ten_shop || ""}${ketQuaShop.ngay_kiem ? ` · Ngày kiểm: ${ketQuaShop.ngay_kiem}` : ""}${ketQuaShop.ksnb ? ` · KSNB: ${ketQuaShop.ksnb}` : ""}`}
+          onClose={() => setKetQuaShop(null)}
+        >
+          {/* Nội dung bảng kết quả kiểm kê sẽ bổ sung sau (chốt 09/12) */}
+          <div className="placeholder-box">Bảng kết quả kiểm kê của shop — chức năng đang được phát triển.</div>
+          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
+            <button className="fbtn" onClick={() => setKetQuaShop(null)}>Đóng</button>
+          </div>
+        </Modal>
       )}
 
       {rescheduling && (
