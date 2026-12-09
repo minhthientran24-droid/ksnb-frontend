@@ -52,8 +52,6 @@ const ADMIN_ITEMS = [
 const LEGACY_ITEMS = [
   { href: "/theo-doi-chu-de", icon: "☰", label: "Theo dõi chủ đề Ver1", hideForRoles: ["admin", "editor", "editor_base", "viewer"] },
   { href: "/ghi-nhan-case", icon: "📝", label: "Ghi nhận case vi phạm Ver1", hideForRoles: ["admin", "editor", "editor_base", "viewer"] },
-  // Chốt 09/12 — bản sao lưu "Theo dõi kiểm kê" (pages/theo-doi-kiem-ke-old.js), chỉ super_admin thấy.
-  { href: "/theo-doi-kiem-ke-old", icon: "▦", label: "Theo dõi kiểm kê Ver.old", hideForRoles: ["admin", "editor", "editor_base", "viewer"], superOnly: true },
 ];
 // Chốt 26/10 — menu RIÊNG của Guest Account, đứng DƯỚI CÙNG. Guest chỉ thấy đúng mục này; super_admin thấy mọi mục;
 // role khác chỉ thấy khi super_admin tick quyền "/tra-cuu-truy-thu" (mặc định ẩn).
@@ -105,9 +103,8 @@ export default function Sidebar() {
     localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
   }
 
-  // khớp đúng ranh giới đoạn đường dẫn: "/theo-doi-kiem-ke-old" KHÔNG làm sáng menu "/theo-doi-kiem-ke" (trước đây dùng startsWith thuần)
   const isActive = (href) =>
-    href === "/" ? router.pathname === "/" : (router.pathname === href || router.pathname.startsWith(href + "/"));
+    href === "/" ? router.pathname === "/" : router.pathname.startsWith(href);
 
   // super_admin: luôn thấy hết. Đã tải xong danh sách động: theo đúng danh
   // sách đó. Chưa tải xong: tạm theo hideForRoles hardcode (không chớp menu).
