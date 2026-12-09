@@ -771,7 +771,7 @@ function downloadBase64Xlsx(base64, filename) {
   URL.revokeObjectURL(url);
 }
 
-// Tải lên kết quả kiểm kê Ver T12 (chốt 09/12) — upload file "Data kiểm kê - Trước xử lý" (mỗi dòng cột A là 1 dòng CSV 15 cột), hệ thống TÁCH CỘT thành
+// Tải lên kết quả kiểm kê Ver T12 (chốt 09/12) — upload file "Data kiểm kê - Trước xử lý" (mỗi dòng cột A là 1 dòng CSV, nhiều cột), hệ thống TÁCH CỘT thành
 // "Data kiểm kê - Sau xử lý" (cột ngày là ngày thật, cột tiền là số) và LƯU LẠI trên server để dùng ở các bước sau; tải được file Sau xử lý về.
 function KetQuaKiemKeT12Card({ visible }) {
   const [busy, setBusy] = useState(false);
@@ -815,7 +815,7 @@ function KetQuaKiemKeT12Card({ visible }) {
       </div>
       <div className="card-body" style={{ padding: "16px 20px" }}>
         <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
-          Tải lên file <strong>"Data kiểm kê - Trước xử lý"</strong> (.xlsx, mỗi dòng ở cột A là 1 dòng CSV gồm 15 cột). Hệ thống <strong>tách cột</strong> thành file
+          Tải lên file <strong>"Data kiểm kê - Trước xử lý"</strong> (.xlsx, mỗi dòng ở cột A là 1 dòng CSV, hiện 16 cột — cột ngày và cột số nhận theo tiêu đề). Hệ thống <strong>tách cột</strong> thành file
           <strong> "Data kiểm kê - Sau xử lý"</strong> (cột ngày là ngày thật, các cột tiền là số) và <strong>lưu lại</strong> để dùng cho các bước sau. Mỗi lần tải lên thay dữ liệu đang dùng
           (bản cũ vẫn được giữ lịch sử trên server).
         </p>
