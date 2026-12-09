@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Layout from "../components/Layout";
 import ColumnMultiFilter from "../components/ColumnMultiFilter";
 import FilterHeaderTh from "../components/FilterHeaderTh";
+import AllshopTab from "../components/AllshopTab";
 import { getUser, xknkEhoFilters, xknkEhoRows, xknkEhoExportStart, xknkEhoExportStatus, xknkEhoExportDownload } from "../lib/api";
 
 // Menu "Đồng bộ EHO" (đổi tên 09/12 từ "Xuất Khác - Nhập Khác EHO"; có 2 tab: "Xuất Khác - Nhập Khác EHO" và "Theo dõi Kiểm kê All shop") (chốt 26/10; mở cho admin 27/10) — admin + super_admin. Toàn bộ giao dịch Nhập khác / Xuất khác kéo từ EHO
@@ -26,7 +27,7 @@ const STATUS_COLOR = { "Hoàn tất": ["#E6F6E1", "#2f6b1a"], "Đã hủy": ["#F
 
 export default function XknkEhoPage() {
   const [checked, setChecked] = useState(false);
-  const [tab, setTab] = useState("xknk"); // "xknk" = Xuất Khác - Nhập Khác EHO | "all_shop" = Theo dõi Kiểm kê All shop (chốt 09/12 — tab mới, rule sẽ setup sau)
+  const [tab, setTab] = useState("xknk"); // "xknk" = Xuất Khác - Nhập Khác EHO | "all_shop" = Theo dõi Kiểm kê All shop (chốt 09/12 — dữ liệu phiếu từ 01/12 đồng bộ cùng nút "Đồng bộ dữ liệu EHO" ở Trang chủ, rule theo dõi sẽ setup sau)
 
   // ---- Xem dữ liệu ----
   const [opts, setOpts] = useState({ loai_yeu_cau: [], trang_thai: [], loai_phieu: [], shop: [], kho: [], don_vi: [], nguoi_tao: [] });
@@ -161,14 +162,7 @@ export default function XknkEhoPage() {
         <div className={`month-tab ${tab === "all_shop" ? "active" : ""}`} onClick={() => setTab("all_shop")}>📋 Theo dõi Kiểm kê All shop</div>
       </div>
 
-      {tab === "all_shop" && (
-        <div className="card">
-          <div className="card-head"><h3>Theo dõi Kiểm kê All shop</h3></div>
-          <div className="card-body">
-            <div className="placeholder-box" style={{ textAlign: "center", color: "var(--text-400)" }}>Tab này đang được phát triển.</div>
-          </div>
-        </div>
-      )}
+      {tab === "all_shop" && <AllshopTab />}
 
       {/* ------- Dữ liệu ------- */}
       {tab === "xknk" && (
