@@ -525,7 +525,7 @@ function drawKetQuaImage(canvas, row, d, logos = {}) {
   ctx.strokeStyle = d.tongChenhLech < 0 ? NEG : d.tongChenhLech > 0 ? POS : "#C5CEDC"; ctx.lineWidth = 3; rr(71.5, 986.5, 1857, 162, 36); ctx.stroke();
   text("TỔNG CHÊNH LỆCH KIỂM KÊ", 115, 1028, { size: 23, bold: true, color: GRAY });
   text(d.tongChenhLech == null ? "-" : `${fmtVnd(d.tongChenhLech)} đ`, 115, 1087, { size: 62, bold: true, color: d.tongChenhLech < 0 ? NEG : d.tongChenhLech > 0 ? POS : DARK });
-  text("Truy thu tạm tính, chưa bao gồm lũy kế.", 935, 1090, { size: 31, color: DARK });
+  text("Giá trị kiểm kê tạm tính đến thời điểm hiện tại, chưa bao gồm lũy kế", 1895, 1090, { size: 30, color: DARK, align: "right" });
 }
 
 // Thu nhỏ ảnh lớn xuống đúng kích thước hiển thị theo từng bước /2 (mượt, không răng cưa như để trình duyệt tự co)
@@ -627,7 +627,6 @@ function KetQuaImage({ row }) {
             {soLieu.co_thang ? `Shop ${row.ma_shop} không có trong data "Tải lên kết quả kiểm kê Ver T12" tháng ${String(row.ngay_kiem || "").slice(5, 7)}/${String(row.ngay_kiem || "").slice(0, 4)}` : `Chưa có data "Tải lên kết quả kiểm kê Ver T12" cho tháng ${String(row.ngay_kiem || "").slice(5, 7)}/${String(row.ngay_kiem || "").slice(0, 4)}`} — các ô số hiện "-".
           </div>
         )}
-        Bấm “Copy ảnh” rồi dán (Ctrl+V) vào Zalo / Outlook / Word...
       </div>
     </div>
   );
