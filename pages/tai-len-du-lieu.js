@@ -9,7 +9,7 @@ import {
   getLuyKeStatus, uploadLuyKe, getXknkCanTonMonths, uploadXknkCanTon, downloadReferenceFilesTemplate,
   downloadDanhSachShopTemplate, downloadKiemKeThangTemplate, getTruyThuStatus, uploadTruyThu, downloadTruyThuTemplate,
   uploadDsThanhLyTong, getDsThanhLyTongStatus, deleteDsThanhLyTong,
-  uploadKetQuaKiemKeT12, getKetQuaKiemKeT12Status, downloadKetQuaKiemKeT12,
+  uploadKetQuaKiemKeT12, getKetQuaKiemKeT12Status, downloadKetQuaKiemKeT12, deleteKetQuaKiemKeT12,
 } from "../lib/api";
 import { llv2BridgeLogin, llv2UploadDanhSach, llv2DownloadDanhSachUrl } from "../lib/llv2Api";
 
@@ -771,17 +771,20 @@ function downloadBase64Xlsx(base64, filename) {
   URL.revokeObjectURL(url);
 }
 
-// Tải lên kết quả kiểm kê Ver T12 (chốt 09/12) — upload file "Data kiểm kê - Trước xử lý" (mỗi dòng cột A là 1 dòng CSV, nhiều cột), hệ thống TÁCH CỘT thành
-// "Data kiểm kê - Sau xử lý" (cột ngày là ngày thật, cột tiền là số) và LƯU LẠI trên server để dùng ở các bước sau; tải được file Sau xử lý về.
+// Tải lên kết quả kiểm kê Ver T12 (chốt 09/12) — upload file "Data kiểm kê - Trước xử lý" (mỗi dòng cột A là 1 dòng CSV), hệ thống TÁCH CỘT thành "Data kiểm kê - Sau xử lý"
+// (cột ngày là ngày thật, cột tiền là số) và LƯU LẠI trên server THEO KỲ (THÁNG) để dùng ở các bước sau: mỗi tháng 1 bộ dữ liệu riêng (mỗi dòng ở bảng = 1 tháng),
+// up lại đúng tháng đó thì thay, các tháng khác giữ nguyên; có nút xoá dữ liệu từng tháng.
 function KetQuaKiemKeT12Card({ visible }) {
+  const [period, setPeriod] = useState({ month: CURRENT_MONTH, year: CURRENT_YEAR });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // { ok, text }
-  const [info, setInfo] = useState(null);
+  const [months, setMonths] = useState([]);
   const inputRef = useRef(null);
   const dmy = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "-");
+  const thangLabel = (t) => `${t.slice(5, 7)}/${t.slice(0, 4)}`;
 
   function reload() {
-    getKetQuaKiemKeT12Status().then((r) => setInfo(r.info || null)).catch(() => {});
+    getKetQuaKiemKeT12Status().then((r) => setMonths(r.months || [])).catch(() => {});
   }
   useEffect(() => { reload(); }, []);
 
@@ -789,12 +792,14 @@ function KetQuaKiemKeT12Card({ visible }) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (info && !confirm(`Đã có dữ liệu (${info.filename}, ${info.so_dong} dòng). Upload file mới sẽ thay dữ liệu đang dùng bằng dữ liệu của file này (bản cũ vẫn được lưu lịch sử trên server). Tiếp tục?`)) return;
+    const thang = `${period.year}-${period.month}`;
+    const co = months.find((m) => m.thang === thang);
+    if (co && !confirm(`Kỳ ${thangLabel(thang)} đã có dữ liệu (${co.filename}, ${co.so_dong} dòng). Upload file này sẽ THAY dữ liệu của kỳ ${thangLabel(thang)} (các tháng khác không đổi). Tiếp tục?`)) return;
     setBusy(true);
     setMsg(null);
     try {
-      const r = await uploadKetQuaKiemKeT12(file);
-      setMsg({ ok: true, text: `✅ Đã tách cột và lưu: ${r.so_dong.toLocaleString("vi-VN")} dòng của ${r.so_shop.toLocaleString("vi-VN")} shop, dữ liệu đến ngày ${dmy(r.du_lieu_den_ngay)}.` });
+      const r = await uploadKetQuaKiemKeT12(file, thang);
+      setMsg({ ok: true, text: `✅ Đã tách cột và lưu cho kỳ ${thangLabel(r.thang)}: ${r.so_dong.toLocaleString("vi-VN")} dòng của ${r.so_shop.toLocaleString("vi-VN")} shop, dữ liệu đến ngày ${dmy(r.du_lieu_den_ngay)}.` });
       reload();
     } catch (err) {
       setMsg({ ok: false, text: "❌ " + (err.message || "Upload thất bại") });
@@ -803,46 +808,73 @@ function KetQuaKiemKeT12Card({ visible }) {
     }
   }
 
-  async function onDownload() {
-    try { await downloadKetQuaKiemKeT12(); } catch (err) { alert(err.message || "Tải file thất bại"); }
+  async function onDownload(m) {
+    try { await downloadKetQuaKiemKeT12(m.thang); } catch (err) { alert(err.message || "Tải file thất bại"); }
+  }
+
+  async function onDelete(m) {
+    if (!confirm(`Xoá toàn bộ dữ liệu kết quả kiểm kê Ver T12 của kỳ ${thangLabel(m.thang)} (${m.filename}, ${m.so_dong} dòng)? Không khôi phục được. Các tháng khác không bị ảnh hưởng.`)) return;
+    try { await deleteKetQuaKiemKeT12(m.thang); setMsg({ ok: true, text: `✅ Đã xoá dữ liệu kỳ ${thangLabel(m.thang)}.` }); reload(); } catch (err) { alert(err.message || "Xoá thất bại"); }
   }
 
   return (
     <div className="card" style={{ display: visible ? undefined : "none" }}>
       <div className="card-head">
         <h3>Tải lên kết quả kiểm kê Ver T12</h3>
-        <span className="note">{info ? `Đã có dữ liệu — ${info.so_dong} dòng` : "Chưa có dữ liệu"}</span>
+        <span className="note">{months.length > 0 ? `${months.length} tháng đã có data` : "Chưa có dữ liệu"}</span>
       </div>
       <div className="card-body" style={{ padding: "16px 20px" }}>
         <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
-          Tải lên file <strong>"Data kiểm kê - Trước xử lý"</strong> (.xlsx, mỗi dòng ở cột A là 1 dòng CSV, hiện 16 cột — cột ngày và cột số nhận theo tiêu đề). Hệ thống <strong>tách cột</strong> thành file
-          <strong> "Data kiểm kê - Sau xử lý"</strong> (cột ngày là ngày thật, các cột tiền là số) và <strong>lưu lại</strong> để dùng cho các bước sau. Mỗi lần tải lên thay dữ liệu đang dùng
-          (bản cũ vẫn được giữ lịch sử trên server).
+          Chọn <strong>kỳ (tháng) của data</strong>, rồi tải lên file <strong>"Data kiểm kê - Trước xử lý"</strong> (.xlsx, mỗi dòng ở cột A là 1 dòng CSV, hiện 16 cột — cột ngày và cột số nhận theo tiêu đề).
+          Hệ thống <strong>tách cột</strong> thành <strong>"Data kiểm kê - Sau xử lý"</strong> và <strong>lưu lại</strong> để dùng cho các bước sau. Mỗi tháng 1 bộ dữ liệu riêng — up cho tháng nào
+          sẽ <strong>thay dữ liệu của ĐÚNG tháng đó</strong>, các tháng khác giữ nguyên.
         </p>
-        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-          <input ref={inputRef} type="file" accept=".xlsx" onChange={onPick} disabled={busy} style={{ display: "none" }} />
-          <button type="button" className="upload-btn" disabled={busy} onClick={() => inputRef.current?.click()}>
-            📤 {busy ? "Đang xử lý..." : "Tải lên file Trước xử lý"}
-          </button>
-          {info && <button type="button" className="fbtn" onClick={onDownload}>📥 Tải file Sau xử lý</button>}
+        <div style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap" }}>
+          <div>
+            <label style={labelStyle}>Kỳ — Tháng</label>
+            <select value={period.month} onChange={(e) => setPeriod({ ...period, month: e.target.value })} disabled={busy} style={selectStyle}>
+              {MONTH_OPTIONS.map((m) => <option key={m} value={m}>Tháng {m}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={labelStyle}>Năm</label>
+            <select value={period.year} onChange={(e) => setPeriod({ ...period, year: Number(e.target.value) })} disabled={busy} style={selectStyle}>
+              {YEAR_OPTIONS.map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+          </div>
+          <div>
+            <input ref={inputRef} type="file" accept=".xlsx" onChange={onPick} disabled={busy} style={{ display: "none" }} />
+            <button type="button" className="upload-btn" disabled={busy} onClick={() => inputRef.current?.click()}>
+              📤 {busy ? "Đang xử lý..." : "Tải lên file Trước xử lý"}
+            </button>
+          </div>
         </div>
         {msg && <div className={msg.ok ? undefined : "placeholder-box"} style={msg.ok ? successBoxStyle : { marginTop: 14, borderColor: "var(--danger)", color: "var(--danger)" }}>{msg.text}</div>}
-        {info && (
-          <table style={{ marginTop: 16 }}>
+        {months.length > 0 && (
+          <div style={{ marginTop: 16, overflowX: "auto" }}>
+          <table>
             <thead>
-              <tr><th>File đã tải lên</th><th>Số dòng</th><th>Số shop</th><th>Dữ liệu đến ngày</th><th>Up lần gần nhất</th><th>Người up</th></tr>
+              <tr><th>Kỳ (tháng)</th><th>File đã tải lên</th><th>Số dòng</th><th>Số shop</th><th>Dữ liệu đến ngày</th><th>Up lần gần nhất</th><th>Người up</th><th></th></tr>
             </thead>
             <tbody>
-              <tr>
-                <td style={{ textAlign: "left" }}>{info.filename || "-"}</td>
-                <td>{info.so_dong?.toLocaleString("vi-VN")}</td>
-                <td>{info.so_shop?.toLocaleString("vi-VN")}</td>
-                <td>{dmy(info.du_lieu_den_ngay)}</td>
-                <td>{info.uploaded_at ? new Date(info.uploaded_at).toLocaleString("vi-VN") : "-"}</td>
-                <td>{info.uploaded_by || "-"}</td>
-              </tr>
+              {months.map((m) => (
+                <tr key={m.thang}>
+                  <td style={{ fontWeight: 700 }}>{thangLabel(m.thang)}</td>
+                  <td style={{ textAlign: "left" }}>{m.filename || "-"}</td>
+                  <td>{m.so_dong?.toLocaleString("vi-VN")}</td>
+                  <td>{m.so_shop?.toLocaleString("vi-VN")}</td>
+                  <td>{dmy(m.du_lieu_den_ngay)}</td>
+                  <td>{m.uploaded_at ? new Date(m.uploaded_at).toLocaleString("vi-VN") : "-"}</td>
+                  <td>{m.uploaded_by || "-"}</td>
+                  <td style={{ whiteSpace: "nowrap" }}>
+                    <button className="fbtn" style={{ marginRight: 6 }} onClick={() => onDownload(m)}>📥 Tải file</button>
+                    <button style={deleteBtnStyle} onClick={() => onDelete(m)}>Xoá</button>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </div>
