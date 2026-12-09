@@ -333,7 +333,7 @@ function fmtVnd(n) {
   return n < 0 ? `−${a}` : a;
 }
 
-function drawKetQuaImage(canvas, row, d) {
+function drawKetQuaImage(canvas, row, d, logos = {}) {
   // Vẽ theo mẫu thiết kế "Slide_Kiem_ke_Shop_81738" (chốt 09/12) trên khung 2000 x 1200 (tọa độ thiết kế = điểm ảnh của ảnh xuất ra).
   const W = 2000, H = 1200;
   canvas.width = W;
@@ -363,27 +363,22 @@ function drawKetQuaImage(canvas, row, d) {
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, W, H);
 
-  // --- logo Nhà thuốc Long Châu (trái)
+  // --- logo Nhà thuốc Long Châu (trái): chữ logo CHÍNH THỨC lấy từ theme công ty (public/kqkk), đặt trên khối xanh
   ctx.fillStyle = NAVY;
   rr(70, 45, 285, 115, 14); ctx.fill();
-  text("NHÀ THUỐC", 212, 76, { size: 33, bold: true, color: "#fff", align: "center" });
-  text("LONG CHÂU", 212, 119, { size: 45, bold: true, color: "#fff", align: "center" });
+  if (logos.lc) {
+    const w = 218, h = w * logos.lc.naturalHeight / logos.lc.naturalWidth;
+    ctx.drawImage(logos.lc, 70 + (285 - w) / 2, 45 + (115 - h) / 2, w, h);
+  }
 
   // --- tiêu đề
   text("THÔNG BÁO KẾT QUẢ KIỂM KÊ SHOP", 1000, 103, { size: 56, bold: true, color: TITLE, align: "center" });
 
-  // --- logo FPT Retail (phải): 3 khối xiên + chữ
-  const slant = (x, y, w, h, s, color) => {
-    ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = 8; ctx.lineJoin = "round";
-    ctx.beginPath();
-    ctx.moveTo(x + s, y); ctx.lineTo(x + w + s, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath();
-    ctx.fill(); ctx.stroke();
-  };
-  slant(1768, 66, 42, 58, 18, "#1B5CD6");   // xanh dương
-  slant(1822, 40, 52, 82, 16, "#EC7A2E");   // cam (cao hơn)
-  slant(1884, 62, 42, 58, 16, "#58B046");   // xanh lá
-  text("FPT Retail", 1846, 156, { size: 33, bold: true, color: "#1F4390", align: "center" });
-  text("®", 1924, 108, { size: 14, color: "#1F4390", align: "center" });
+  // --- logo FPT Retail (phải): ảnh logo CHÍNH THỨC từ theme công ty, giữ nguyên tỉ lệ
+  if (logos.fpt) {
+    const h = 120, w = h * logos.fpt.naturalWidth / logos.fpt.naturalHeight;
+    ctx.drawImage(logos.fpt, 1930 - w, 40, w, h);
+  }
 
   // --- thẻ thông tin: SHOP | KỲ DỮ LIỆU | KSNB PHỤ TRÁCH
   ctx.save();
@@ -437,9 +432,23 @@ function KetQuaImage({ row }) {
   const [state, setState] = useState(""); // "" | "ok" | "err" | "tai"
   const [errText, setErrText] = useState("");
 
+  const [logos, setLogos] = useState(null); // null = đang tải logo
   useEffect(() => {
-    if (canvasRef.current) drawKetQuaImage(canvasRef.current, row, KQ_DEMO);
-  }, [row.ma_shop, row.ten_shop, row.ksnb]);
+    const load = (src) => new Promise((resolve) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = () => resolve(null);
+      im.src = src;
+    });
+    let alive = true;
+    Promise.all([load("/kqkk/logo-nha-thuoc-long-chau-trang.png"), load("/kqkk/logo-fpt-retail.png")]).then(([lc, fpt]) => {
+      if (alive) setLogos({ lc, fpt });
+    });
+    return () => { alive = false; };
+  }, []);
+  useEffect(() => {
+    if (logos && canvasRef.current) drawKetQuaImage(canvasRef.current, row, KQ_DEMO, logos);
+  }, [logos, row.ma_shop, row.ten_shop, row.ksnb]);
 
   function toBlob() {
     return new Promise((resolve) => canvasRef.current.toBlob(resolve, "image/png"));
