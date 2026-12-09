@@ -352,7 +352,7 @@ function drawKetQuaImage(canvas, row, d, logos = {}) {
   const ctx = canvas.getContext("2d");
   const FONT = "Lato, 'Segoe UI', Calibri, Arial, sans-serif";
   const f = (bold, size) => `${bold ? "bold " : ""}${size}px ${FONT}`;
-  const NAVY = "#153B85", TITLE = "#1B3F8F", NEG = "#E8365F", POS = "#1A6FD1", DARK = "#1A1F36", GRAY = "#5B6B85", LINE = "#D6DEEC";
+  const NAVY = "#153B85", TITLE = "#1B3F8F", NEG = "#E8365F", POS = NAVY, DARK = "#1A1F36", GRAY = "#5B6B85", LINE = "#D6DEEC";
 
   const rr = (x, y, w, h, r) => {
     ctx.beginPath();
