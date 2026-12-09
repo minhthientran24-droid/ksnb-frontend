@@ -7,7 +7,7 @@ import {
   downloadKetQuaKiemKeGuiMail, getKetQuaKiemKeGuiMailMonths,
   downloadKetQuaKiemKeGuiMailVaccine, getKetQuaKiemKeGuiMailVaccineMonths,
   downloadLcnbThanhLyHni, downloadLcnbThanhLyHcm, getLcnbThanhLyMonths,
-  exportDaKiemExcel,
+  exportDaKiemExcel, getKetQuaKiemKeShopT12,
 } from "../lib/api";
 import XuatNhapKhacModal from "../components/XuatNhapKhacModal";
 import { useAllowedKeys } from "../lib/permissions";
@@ -378,7 +378,23 @@ function fmtRange(a, b) {
 //  • Kỳ dữ liệu HIỆN LÀ GIÁ TRỊ TẠM (KY_DU_LIEU_TAM) — chưa dùng data "Tải lên kết quả kiểm kê Ver T12"; sẽ nối vào sau (chốt 09/12)
 //  • Dòng Tổng = từ ngày sớm nhất đến ngày muộn nhất của các dòng trên
 const KY_DU_LIEU_TAM = { tu: "2026-12-01", den: "2026-12-08" };
-function buildKetQuaData(row, base) {
+// soLieu = kết quả /ket-qua-kiem-ke-t12/shop (data "Tải lên kết quả kiểm kê Ver T12" của THÁNG KIỂM KÊ):
+//  Cắt liều:     allshop = "Allshop - Cắt liều"; tự động Cân tồn = "Tự động Cân Tồn - Cắt liều"; thanh lý = 0; Tổng = "Tổng cắt liều (tính)"
+//  Non cắt liều: allshop = "Allshop - Non cắt liều"; tự động Cân tồn = "Tự động Cân Tồn - Non cắt liều"; thanh lý = "Kiểm kê thanh lý"; Tổng = "Tổng non cắt liều"
+//  Cột "Tổng" để trống (chờ mô tả). Shop/tháng chưa có data -> các ô số hiện "-".
+function buildKetQuaData(row, base, soLieu) {
+  const sl = soLieu && soLieu.co_du_lieu ? soLieu.so_lieu : null;
+  const v = (k) => (sl && sl[k] != null ? sl[k] : null);
+  const so = [
+    { cat: v("allshop_cat"), non: v("allshop_non") },
+    { cat: v("tu_dong_cat"), non: v("tu_dong_non") },
+    { cat: sl ? 0 : null, non: v("thanh_ly") },
+  ];
+  base = {
+    ...base,
+    dong: base.dong.map((r, i) => ({ ...r, ...so[i] })),
+    tong: { ...base.tong, cat: v("tong_cat"), non: v("tong_non") },
+  };
   const ky = { co_du_lieu: true, ...KY_DU_LIEU_TAM };
   const kiem = String(row.ngay_kiem || "").slice(0, 10);
   const chot = String(row.ngay_chot_kiem_ke || "").slice(0, 10);
@@ -397,6 +413,7 @@ function buildKetQuaData(row, base) {
 }
 
 function fmtVnd(n) {
+  if (n == null || Number.isNaN(n)) return "-";
   const a = Math.abs(Math.round(n)).toLocaleString("vi-VN");
   return n < 0 ? `−${a}` : a;
 }
@@ -499,17 +516,18 @@ function drawKetQuaImage(canvas, row, d, logos = {}) {
   text("Tổng", 1900, headY, { size: 30, bold: true, color: "#fff", align: "right" });
 
   const rows = [
-    ...d.dong.map((r) => ({ ...r, tong: r.cat + r.non })),
-    { ...d.tong, tong: d.tong.cat + d.tong.non, bold: true, hl: true },
+    ...d.dong,
+    { ...d.tong, bold: true, hl: true },
   ];
   const RH = 115;
   rows.forEach((r, i) => {
     const y0 = 488 + i * RH, cy = y0 + RH / 2 + 2;
-    if (r.hl) { ctx.fillStyle = r.tong < 0 ? "#FDE8EC" : r.tong > 0 ? "#E6F2FD" : "#F1F4F9"; ctx.fillRect(X0, y0, X1 - X0, RH); }
+    if (r.hl) { const sum = (r.cat || 0) + (r.non || 0); ctx.fillStyle = sum < 0 ? "#FDE8EC" : sum > 0 ? "#E6F2FD" : "#F1F4F9"; ctx.fillRect(X0, y0, X1 - X0, RH); }
     ctx.fillStyle = LINE; ctx.fillRect(X0, y0 + RH - 2, X1 - X0, 3);
     text(r.loai, 100, cy, { size: 33, bold: true });
     text(r.ngay, 851, cy, { size: 32, bold: !!r.bold, align: "center" });
-    [[r.cat, 1300], [r.non, 1600], [r.tong, 1900]].forEach(([v, x]) => {
+    // Cột "Tổng" tạm để TRỐNG (chốt 09/12 — chờ anh Thiện mô tả cách lấy)
+    [[r.cat, 1300], [r.non, 1600]].forEach(([v, x]) => {
       text(fmtVnd(v), x, cy, { size: 32, bold: true, color: v < 0 ? NEG : v > 0 ? POS : DARK, align: "right" });
     });
   });
@@ -550,6 +568,15 @@ function KetQuaImage({ row }) {
 
   const [mau, setMau] = useState("am"); // demo: "am" | "duong"
   const [logos, setLogos] = useState(null); // null = đang tải logo
+  const [soLieu, setSoLieu] = useState(undefined); // số liệu shop từ data T12 của tháng kiểm kê (undefined = đang tải)
+  useEffect(() => {
+    let alive = true;
+    setSoLieu(undefined);
+    getKetQuaKiemKeShopT12(String(row.ngay_kiem || "").slice(0, 7), row.ma_shop)
+      .then((r) => { if (alive) setSoLieu(r); })
+      .catch(() => { if (alive) setSoLieu({ co_du_lieu: false, co_thang: false }); });
+    return () => { alive = false; };
+  }, [row.ma_shop, row.ngay_kiem]);
 
   useEffect(() => {
     const load = (src) => new Promise((resolve) => {
@@ -565,11 +592,11 @@ function KetQuaImage({ row }) {
     return () => { alive = false; };
   }, []);
   useEffect(() => {
-    if (!logos || !canvasRef.current) return;
+    if (!logos || soLieu === undefined || !canvasRef.current) return;
     if (!masterRef.current) masterRef.current = document.createElement("canvas");
-    drawKetQuaImage(masterRef.current, row, buildKetQuaData(row, mau === "duong" ? KQ_DEMO_DUONG : KQ_DEMO), logos);
+    drawKetQuaImage(masterRef.current, row, buildKetQuaData(row, mau === "duong" ? KQ_DEMO_DUONG : KQ_DEMO, soLieu), logos);
     renderPreview(masterRef.current, canvasRef.current);
-  }, [logos, mau, row.ma_shop, row.ten_shop, row.ksnb, row.ngay_kiem, row.ngay_chot_kiem_ke]);
+  }, [logos, soLieu, mau, row.ma_shop, row.ten_shop, row.ksnb, row.ngay_kiem, row.ngay_chot_kiem_ke]);
 
   function toBlob() {
     return new Promise((resolve) => masterRef.current.toBlob(resolve, "image/png"));
@@ -611,7 +638,12 @@ function KetQuaImage({ row }) {
       </div>
       {state === "err" && <div style={{ marginTop: 8, fontSize: 12, color: "var(--danger)" }}>{errText}</div>}
       <div style={{ marginTop: 8, fontSize: 11.5, color: "var(--text-400)" }}>
-        Bản demo — số liệu trong ảnh là số mẫu; mã shop, tên shop và KSNB lấy theo shop đang chọn. Bấm “Copy ảnh” rồi dán (Ctrl+V) vào Zalo / Outlook / Word...
+        {soLieu && !soLieu.co_du_lieu && (
+          <div style={{ color: "var(--danger)", marginBottom: 4 }}>
+            {soLieu.co_thang ? `Shop ${row.ma_shop} không có trong data "Tải lên kết quả kiểm kê Ver T12" tháng ${String(row.ngay_kiem || "").slice(5, 7)}/${String(row.ngay_kiem || "").slice(0, 4)}` : `Chưa có data "Tải lên kết quả kiểm kê Ver T12" cho tháng ${String(row.ngay_kiem || "").slice(5, 7)}/${String(row.ngay_kiem || "").slice(0, 4)}`} — các ô số hiện "-".
+          </div>
+        )}
+        Bản demo — bảng lấy số thật từ data Ver T12 (cột Tổng đang để trống); kỳ dữ liệu và khung “Tổng chênh lệch” bên dưới vẫn là số mẫu; mã shop, tên shop và KSNB lấy theo shop đang chọn. Bấm “Copy ảnh” rồi dán (Ctrl+V) vào Zalo / Outlook / Word...
       </div>
     </div>
   );
