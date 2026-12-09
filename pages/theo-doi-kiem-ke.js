@@ -670,7 +670,7 @@ export default function TheoDoiKiemKePage() {
   const [error, setError] = useState("");
   // Sort bấm-vào-tiêu-đề bảng "Đã kiểm" (chốt 27/08 lần 10) — mặc định
   // vẫn là Ước tính truy thu tăng dần (giữ nguyên hành vi lần 9).
-  const [sortKey, setSortKey] = useState("uoc_tinh_truy_thu");
+  const [sortKey, setSortKey] = useState("vung");
   const [sortDir, setSortDir] = useState("asc");
   const me = getUser();
   const isAdmin = ["admin", "super_admin"].includes(me?.role);
@@ -960,21 +960,20 @@ export default function TheoDoiKiemKePage() {
   // (mặc định Ước tính truy thu tăng dần). Xuất Excel dùng đúng displayRows nên cũng theo bộ lọc cột.
   const searchedRows = rows;
   const dkMcf = useMultiColFilters();
-  const moneyDef = (key, get) => ({ key, get: (r) => fmtMoney(get(r)), rank: (r) => get(r) || 0, desc: true });
+  // Chốt 09/12 — tab "Đã kiểm" bỏ rule cũ của các cột số (trước đây tổng hợp từ màn hình gửi mail BCKS); hiện để TRỐNG, chờ đấu rule mới.
+  const moneyDef = (key) => ({ key, get: () => "", rank: () => 0, desc: true });
+  const DK_CLEARED_KEYS = ["gia_tri_non_cl", "can_ton_non_cl", "gia_tri_cat_lieu", "can_ton_cat_lieu", "kiem_ke_vx", "kiem_ke_vtyt", "kiem_ke_vpkm", "luy_ke", "uoc_tinh_truy_thu", "truy_thu_thanh_ly"];
   const dkDefs = [
     { key: "vung", get: (r) => r.vung || "-" },
     { key: "ten_shop", get: (r) => `${r.ma_shop || ""}${r.ten_shop ? ` - ${r.ten_shop}` : ""}${r.so_ngay_gui_tre ? ` - gửi trễ ${r.so_ngay_gui_tre} ngày` : ""}` || "-", menu: 380 },
     { key: "ngay_kiem_ke", get: (r) => fmtNgayThang(r.ngay_kiem_ke) || "-", rank: (r) => r.ngay_kiem_ke || "", desc: true },
     { key: "ngay_chot_kiem_ke", get: (r) => fmtNgayThang(r.ngay_chot_kiem_ke) || "-", rank: (r) => r.ngay_chot_kiem_ke || "", desc: true },
-    { key: "ngay_gui", get: (r) => fmtNgayThang(r.ngay_gui) || "-", rank: (r) => r.ngay_gui || "", desc: true },
-    moneyDef("gia_tri_non_cl", (r) => r.gia_tri_non_cl), moneyDef("can_ton_non_cl", (r) => r.can_ton_non_cl),
-    moneyDef("gia_tri_cat_lieu", (r) => r.gia_tri_cat_lieu), moneyDef("can_ton_cat_lieu", (r) => r.can_ton_cat_lieu),
-    moneyDef("kiem_ke_vx", (r) => r.kiem_ke_vx), moneyDef("kiem_ke_vtyt", (r) => r.kiem_ke_vtyt), moneyDef("kiem_ke_vpkm", (r) => r.kiem_ke_vpkm),
-    moneyDef("luy_ke", (r) => r.luy_ke), moneyDef("uoc_tinh_truy_thu", (r) => tinhUocTinhTruyThu(r)), moneyDef("truy_thu_thanh_ly", (r) => r.truy_thu_thanh_ly),
+    ...DK_CLEARED_KEYS.map((k) => moneyDef(k)),
     { key: "nv_kiem_ke", get: (r) => r.nv_kiem_ke || "-" },
   ];
   function dkFilterBtn(key) { return dkMcf.button(dkDefs, searchedRows, key); }
-  const displayRows = sortDaKiemRows(dkMcf.filterRows(dkDefs, searchedRows), sortKey, sortDir);
+  const filteredRows = dkMcf.filterRows(dkDefs, searchedRows);
+  const displayRows = DK_CLEARED_KEYS.includes(sortKey) ? filteredRows : sortDaKiemRows(filteredRows, sortKey, sortDir); // cột số đã clear -> không sắp xếp theo giá trị ẩn
   // Đổi kỳ / nhóm / tab thì bỏ lọc cột (giá trị và cột khác nhau)
   useEffect(() => { dkMcf.clear(); }, [period, nhom, loai]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -985,9 +984,8 @@ export default function TheoDoiKiemKePage() {
 
   async function handleExportDaKiem() {
     const numCols = nhom === "long_chau"
-      ? [["Kiểm kê Non CL", (r) => r.gia_tri_non_cl], ["Cân tồn Non CL", (r) => r.can_ton_non_cl],
-         ["Kiểm kê Cắt liều", (r) => r.gia_tri_cat_lieu], ["Cân tồn Cắt liều", (r) => r.can_ton_cat_lieu]]
-      : [["Kiểm kê VX", (r) => r.kiem_ke_vx], ["Kiểm kê VTYT", (r) => r.kiem_ke_vtyt], ["Kiểm kê VPKM", (r) => r.kiem_ke_vpkm]];
+      ? [["Kiểm kê Non CL", () => ""], ["Cân tồn Non CL", () => ""], ["Kiểm kê Cắt liều", () => ""], ["Cân tồn Cắt liều", () => ""]] // rule cũ đã clear (chốt 09/12)
+      : [["Kiểm kê VX", () => ""], ["Kiểm kê VTYT", () => ""], ["Kiểm kê VPKM", () => ""]];
     const cols = [
       ["Vùng", (r) => r.vung, "text"],
       ["Mã shop", (r) => r.ma_shop, "text"],
@@ -995,11 +993,10 @@ export default function TheoDoiKiemKePage() {
       ["Số ngày gửi trễ", (r) => r.so_ngay_gui_tre || "", "text"],
       ["Ngày kiểm kê", (r) => r.ngay_kiem_ke, "text"],
       ...(isAdmin ? [["Ngày chốt kiểm kê", (r) => r.ngay_chot_kiem_ke, "text"]] : []),
-      ["Ngày gửi báo cáo", (r) => r.ngay_gui, "text"],
       ...numCols.map(([label, get]) => [label, get, "number"]),
-      ["Lũy Kế", (r) => r.luy_ke, "number"],
-      ["Ước tính truy thu", (r) => tinhUocTinhTruyThu(r), "number"],
-      ["Truy thu thanh lý", (r) => r.truy_thu_thanh_ly, "number"],
+      ["Lũy Kế", () => "", "number"],
+      ["Ước tính truy thu", () => "", "number"],
+      ["Truy thu thanh lý", () => "", "number"],
       ["NV kiểm kê", (r) => r.nv_kiem_ke, "text"],
     ];
     setExportBusy(true);
@@ -1364,7 +1361,6 @@ export default function TheoDoiKiemKePage() {
                   {sortTh("Tên shop", "ten_shop")}
                   {sortTh("Ngày kiểm kê", "ngay_kiem_ke")}
                   {isAdmin && sortTh(["Ngày chốt", "kiểm kê"], "ngay_chot_kiem_ke")}
-                  {sortTh(["Ngày gửi", "báo cáo"], "ngay_gui")}
                   {nhom === "long_chau" ? (
                     <>
                       {sortTh(["Kiểm kê", "Non CL"], "gia_tri_non_cl")}
@@ -1396,24 +1392,23 @@ export default function TheoDoiKiemKePage() {
                     </td>
                     <td title={r.ngay_kiem_ke || ""}>{fmtNgayThang(r.ngay_kiem_ke)}</td>
                     {isAdmin && <td title={r.ngay_chot_kiem_ke || ""}>{fmtNgayThang(r.ngay_chot_kiem_ke)}</td>}
-                    <td title={r.ngay_gui || ""}>{fmtNgayThang(r.ngay_gui)}</td>
                     {nhom === "long_chau" ? (
                       <>
-                        <td className="num" style={moneyStyle(r.gia_tri_non_cl)}>{fmtMoney(r.gia_tri_non_cl)}</td>
-                        <td className="num" style={moneyStyle(r.can_ton_non_cl)}>{fmtMoney(r.can_ton_non_cl)}</td>
-                        <td className="num" style={moneyStyle(r.gia_tri_cat_lieu)}>{fmtMoney(r.gia_tri_cat_lieu)}</td>
-                        <td className="num" style={moneyStyle(r.can_ton_cat_lieu)}>{fmtMoney(r.can_ton_cat_lieu)}</td>
+                        <td className="num" />
+                        <td className="num" />
+                        <td className="num" />
+                        <td className="num" />
                       </>
                     ) : (
                       <>
-                        <td className="num" style={moneyStyle(r.kiem_ke_vx)}>{fmtMoney(r.kiem_ke_vx)}</td>
-                        <td className="num" style={moneyStyle(r.kiem_ke_vtyt)}>{fmtMoney(r.kiem_ke_vtyt)}</td>
-                        <td className="num" style={moneyStyle(r.kiem_ke_vpkm)}>{fmtMoney(r.kiem_ke_vpkm)}</td>
+                        <td className="num" />
+                        <td className="num" />
+                        <td className="num" />
                       </>
                     )}
-                    <td className="num" style={moneyStyle(r.luy_ke)}>{fmtMoney(r.luy_ke)}</td>
-                    <td className="num" style={moneyStyle(tinhUocTinhTruyThu(r))}>{fmtMoney(tinhUocTinhTruyThu(r))}</td>
-                    <td className="num" style={moneyStyle(r.truy_thu_thanh_ly)}>{fmtMoney(r.truy_thu_thanh_ly)}</td>
+                    <td className="num" />
+                    <td className="num" />
+                    <td className="num" />
                     <td>{r.nv_kiem_ke || "-"}</td>
                     {isAdmin && (
                       <td>
@@ -1430,7 +1425,7 @@ export default function TheoDoiKiemKePage() {
                   </tr>
                 ))}
                 {displayRows.length === 0 && (
-                  <tr><td colSpan={(nhom === "long_chau" ? 12 : 11) + (isAdmin ? 2 : 0)} style={{ textAlign: "center", color: "var(--text-400)" }}>
+                  <tr><td colSpan={(nhom === "long_chau" ? 11 : 10) + (isAdmin ? 2 : 0)} style={{ textAlign: "center", color: "var(--text-400)" }}>
                     {dkMcf.active ? "Không tìm thấy shop nào khớp" : "Không có shop nào trong tháng này"}
                   </td></tr>
                 )}
