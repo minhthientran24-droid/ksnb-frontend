@@ -983,8 +983,11 @@ export default function TheoDoiKiemKePage() {
     const k = ["gia_tri_non_cl", "can_ton_non_cl", "gia_tri_cat_lieu", "can_ton_cat_lieu", "luy_ke", "truy_thu_thanh_ly"];
     if (nhom === "long_chau" && k.some((x) => out[x] != null)) {
       const n = (x) => out[x] ?? 0;
-      out.uoc_tinh_truy_thu = n("luy_ke") + n("gia_tri_non_cl") + n("can_ton_non_cl") + n("truy_thu_thanh_ly") + Math.min(0, n("gia_tri_cat_lieu") + n("can_ton_cat_lieu"));
+      // "Tổng giá trị kiểm kê" (chốt 09/12) = Kiểm kê Non CL + Cân tồn Non CL + Truy thu thanh lý + (Kiểm kê Cắt liều + Cân tồn Cắt liều, chỉ tính khi < 0)
+      out.tong_gia_tri_kk = n("gia_tri_non_cl") + n("can_ton_non_cl") + n("truy_thu_thanh_ly") + Math.min(0, n("gia_tri_cat_lieu") + n("can_ton_cat_lieu"));
+      out.uoc_tinh_truy_thu = out.tong_gia_tri_kk + n("luy_ke");
     } else {
+      out.tong_gia_tri_kk = null;
       out.uoc_tinh_truy_thu = null;
     }
     return out;
@@ -994,7 +997,7 @@ export default function TheoDoiKiemKePage() {
   // Chốt 09/12 — tab "Đã kiểm" bỏ rule cũ của các cột số (trước đây tổng hợp từ màn hình gửi mail BCKS); hiện để TRỐNG, chờ đấu rule mới.
   const moneyDef = (key) => ({ key, get: (r) => (r[key] == null ? "" : fmtMoney(r[key])), rank: (r) => r[key] || 0, desc: true });
   const DK_CLEARED_KEYS = ["kiem_ke_vx", "kiem_ke_vtyt", "kiem_ke_vpkm"]; // chưa có rule -> để trống
-  const DK_MONEY_KEYS = ["gia_tri_non_cl", "can_ton_non_cl", "gia_tri_cat_lieu", "can_ton_cat_lieu", "luy_ke", "truy_thu_thanh_ly", "uoc_tinh_truy_thu"];
+  const DK_MONEY_KEYS = ["gia_tri_non_cl", "can_ton_non_cl", "gia_tri_cat_lieu", "can_ton_cat_lieu", "luy_ke", "truy_thu_thanh_ly", "tong_gia_tri_kk", "uoc_tinh_truy_thu"];
   const dkDefs = [
     { key: "vung", get: (r) => r.vung || "-" },
     { key: "ten_shop", get: (r) => `${r.ma_shop || ""}${r.ten_shop ? ` - ${r.ten_shop}` : ""}${r.so_ngay_gui_tre ? ` - gửi trễ ${r.so_ngay_gui_tre} ngày` : ""}` || "-", menu: 380 },
@@ -1006,7 +1009,7 @@ export default function TheoDoiKiemKePage() {
   function dkFilterBtn(key) { return dkMcf.button(dkDefs, searchedRows, key); }
   const filteredRows = dkMcf.filterRows(dkDefs, searchedRows);
   const displayRows = DK_CLEARED_KEYS.includes(sortKey) ? filteredRows
-    : sortKey === "uoc_tinh_truy_thu" ? [...filteredRows].sort((a, b) => ((a.uoc_tinh_truy_thu || 0) - (b.uoc_tinh_truy_thu || 0)) * (sortDir === "desc" ? -1 : 1)) // theo giá trị mới (không dùng công thức cũ trong lib/daKiem)
+    : (sortKey === "uoc_tinh_truy_thu" || sortKey === "tong_gia_tri_kk") ? [...filteredRows].sort((a, b) => ((a[sortKey] || 0) - (b[sortKey] || 0)) * (sortDir === "desc" ? -1 : 1)) // theo giá trị mới (không dùng công thức cũ trong lib/daKiem)
     : sortDaKiemRows(filteredRows, sortKey, sortDir); // cột số đã clear -> không sắp xếp theo giá trị ẩn
   // Đổi kỳ / nhóm / tab thì bỏ lọc cột (giá trị và cột khác nhau)
   useEffect(() => { dkMcf.clear(); }, [period, nhom, loai]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1030,6 +1033,7 @@ export default function TheoDoiKiemKePage() {
       ...(isAdmin ? [["Ngày chốt kiểm kê", (r) => r.ngay_chot_kiem_ke, "text"]] : []),
       ...numCols.map(([label, get]) => [label, get, "number"]),
       ["Truy thu thanh lý", (r) => r.truy_thu_thanh_ly, "number"],
+      ["Tổng giá trị kiểm kê", (r) => r.tong_gia_tri_kk, "number"],
       ["Lũy Kế", (r) => r.luy_ke, "number"],
       ["Ước tính truy thu", (r) => r.uoc_tinh_truy_thu, "number"],
       ["NV kiểm kê", (r) => r.nv_kiem_ke, "text"],
@@ -1416,6 +1420,7 @@ export default function TheoDoiKiemKePage() {
                     </>
                   )}
                   {sortTh(["Truy thu", "thanh lý"], "truy_thu_thanh_ly")}
+                  {sortTh(["Tổng giá trị", "kiểm kê"], "tong_gia_tri_kk")}
                   {sortTh("Lũy Kế", "luy_ke")}
                   {sortTh(["Ước tính", "truy thu"], "uoc_tinh_truy_thu")}
                   {sortTh("NV kiểm kê", "nv_kiem_ke")}
@@ -1448,6 +1453,7 @@ export default function TheoDoiKiemKePage() {
                       </>
                     )}
                     {mc(r.truy_thu_thanh_ly)}
+                    {mc(r.tong_gia_tri_kk)}
                     {mc(r.luy_ke)}
                     {mc(r.uoc_tinh_truy_thu)}
                     <td>{r.nv_kiem_ke || "-"}</td>
@@ -1479,7 +1485,7 @@ export default function TheoDoiKiemKePage() {
                   </tr>
                 ))}
                 {displayRows.length === 0 && (
-                  <tr><td colSpan={(nhom === "long_chau" ? 12 : 10) + (isAdmin ? 2 : 0)} style={{ textAlign: "center", color: "var(--text-400)" }}>
+                  <tr><td colSpan={(nhom === "long_chau" ? 13 : 11) + (isAdmin ? 2 : 0)} style={{ textAlign: "center", color: "var(--text-400)" }}>
                     {dkMcf.active ? "Không tìm thấy shop nào khớp" : "Không có shop nào trong tháng này"}
                   </td></tr>
                 )}
