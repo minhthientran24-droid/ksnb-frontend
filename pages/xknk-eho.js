@@ -4,7 +4,7 @@ import ColumnMultiFilter from "../components/ColumnMultiFilter";
 import FilterHeaderTh from "../components/FilterHeaderTh";
 import { getUser, xknkEhoFilters, xknkEhoRows, xknkEhoExportStart, xknkEhoExportStatus, xknkEhoExportDownload } from "../lib/api";
 
-// Menu "Xuất Khác - Nhập Khác EHO" (chốt 26/10; mở cho admin 27/10) — admin + super_admin. Toàn bộ giao dịch Nhập khác / Xuất khác kéo từ EHO
+// Menu "Đồng bộ EHO" (đổi tên 09/12 từ "Xuất Khác - Nhập Khác EHO"; có 2 tab: "Xuất Khác - Nhập Khác EHO" và "Theo dõi Kiểm kê All shop") (chốt 26/10; mở cho admin 27/10) — admin + super_admin. Toàn bộ giao dịch Nhập khác / Xuất khác kéo từ EHO
 // về theo tháng. Việc ĐỒNG BỘ làm chung ở nút "Đồng bộ dữ liệu EHO" ở Trang chủ (components/EhoSyncModal.js, chốt 27/10) — trang này chỉ xem/lọc/xuất Excel.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -26,6 +26,7 @@ const STATUS_COLOR = { "Hoàn tất": ["#E6F6E1", "#2f6b1a"], "Đã hủy": ["#F
 
 export default function XknkEhoPage() {
   const [checked, setChecked] = useState(false);
+  const [tab, setTab] = useState("xknk"); // "xknk" = Xuất Khác - Nhập Khác EHO | "all_shop" = Theo dõi Kiểm kê All shop (chốt 09/12 — tab mới, rule sẽ setup sau)
 
   // ---- Xem dữ liệu ----
   const [opts, setOpts] = useState({ loai_yeu_cau: [], trang_thai: [], loai_phieu: [], shop: [], kho: [], don_vi: [], nguoi_tao: [] });
@@ -147,15 +148,30 @@ export default function XknkEhoPage() {
   for (let p = Math.max(1, page - 2); p <= Math.min(totalPages, page + 2); p++) pageNums.push(p);
 
   return (
-    <Layout crumb="Xuất Khác - Nhập Khác EHO">
+    <Layout crumb="Đồng bộ EHO">
       <div className="page-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
         <div>
-          <h1>🧾 Xuất Khác - Nhập Khác EHO</h1>
-          <p>Toàn bộ giao dịch Nhập khác / Xuất khác kéo từ EHO về (menu thử nghiệm — Admin và Super Admin). Đồng bộ dữ liệu: nút "Đồng bộ dữ liệu EHO" ở Trang chủ.</p>
+          <h1>🔄 Đồng bộ EHO</h1>
+          <p>Dữ liệu kéo từ EHO về (Admin và Super Admin). Đồng bộ dữ liệu: nút "Đồng bộ dữ liệu EHO" ở Trang chủ.</p>
         </div>
       </div>
 
+      <div className="month-tabs">
+        <div className={`month-tab ${tab === "xknk" ? "active" : ""}`} onClick={() => setTab("xknk")}>🧾 Xuất Khác - Nhập Khác EHO</div>
+        <div className={`month-tab ${tab === "all_shop" ? "active" : ""}`} onClick={() => setTab("all_shop")}>📋 Theo dõi Kiểm kê All shop</div>
+      </div>
+
+      {tab === "all_shop" && (
+        <div className="card">
+          <div className="card-head"><h3>Theo dõi Kiểm kê All shop</h3></div>
+          <div className="card-body">
+            <div className="placeholder-box" style={{ textAlign: "center", color: "var(--text-400)" }}>Tab này đang được phát triển.</div>
+          </div>
+        </div>
+      )}
+
       {/* ------- Dữ liệu ------- */}
+      {tab === "xknk" && (
       <div className="card">
         <div className="card-head" style={{ flexWrap: "wrap", gap: 10 }}>
           <h3>Dữ liệu</h3>
@@ -254,6 +270,7 @@ export default function XknkEhoPage() {
           </>)}
         </div>
       </div>
+      )}
     </Layout>
   );
 }
