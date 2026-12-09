@@ -50,6 +50,28 @@ const statusLabel = (code) => STATUS_LABELS[code] || code || "—";
 // — TRỪ đi các ngày Chủ nhật rơi vào khoảng đó (chốt 07/09): KSNB không
 // tính Chủ nhật vào số ngày kiểm, nên mỗi Chủ nhật vướng trong khoảng
 // (Ngày kiểm, Hôm nay] bị loại trừ 1 ngày khỏi kết quả.
+// Chốt 09/12 — quy tắc xem "Kết quả kiểm kê": shop CHƯA có Ngày chốt kiểm kê thì không xem được; Ngày chốt = ngày D thì
+// từ 10:00 ngày D+1 (giờ Việt Nam) mới xem được. Chưa tới hạn -> nút mờ.
+function ketQuaMoLuc(ngayChot) {
+  const d = String(ngayChot || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
+  const t = new Date(d + "T00:00:00Z");
+  t.setUTCDate(t.getUTCDate() + 1);
+  return t.toISOString().slice(0, 10) + " 10:00:00"; // chuỗi "YYYY-MM-DD HH:MM:SS" (giờ VN) để so sánh trực tiếp
+}
+function nowVn() {
+  return new Date().toLocaleString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }); // "YYYY-MM-DD HH:MM:SS"
+}
+function ketQuaStatus(r) {
+  const moLuc = ketQuaMoLuc(r.ngay_chot_kiem_ke);
+  if (!moLuc) return { ok: false, title: "Shop chưa có Ngày chốt kiểm kê — chưa xem được kết quả kiểm kê" };
+  if (nowVn() < moLuc) {
+    const [ng, gio] = moLuc.split(" ");
+    return { ok: false, title: `Ngày chốt kiểm kê ${String(r.ngay_chot_kiem_ke).slice(0, 10).split("-").reverse().join("/")} — xem được kết quả từ ${gio.slice(0, 5)} ngày ${ng.split("-").reverse().join("/")}` };
+  }
+  return { ok: true, title: "Xem kết quả kiểm kê của shop" };
+}
+
 function daysBetween(todayStr, dateStr) {
   if (!todayStr || !dateStr) return null;
   const a = new Date(`${todayStr}T00:00:00`);
@@ -158,6 +180,12 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
   }
   // Lọc theo cột (chốt 27/10): nút lọc tick nhiều giá trị ở đầu mỗi cột (xem lib/useMultiColFilters.js)
   const mcf = useMultiColFilters();
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!showKetQua) return undefined;
+    const id = setInterval(() => setTick((v) => v + 1), 60000); // cập nhật mỗi phút để nút "Kết quả kiểm kê" tự sáng khi tới 10h D+1
+    return () => clearInterval(id);
+  }, [showKetQua]);
   const numRank = (v) => (v == null ? -1 : v);
   const colDefs = [
     { key: "vung", get: (r) => r.vung || "-" },
@@ -284,10 +312,17 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
                           </button>
                         );
                       })()}
-                      {showKetQua && (
-                        // Chốt 09/12 — nút "Kết quả kiểm kê" kế bên nút Hủy: popup bảng kết quả kiểm kê của shop (nội dung sẽ làm sau)
-                        <button className="fbtn" style={{ marginRight: showHuy ? 6 : 0 }} title="Xem kết quả kiểm kê của shop" onClick={() => onOpenKetQua(r)}>📊 Kết quả kiểm kê</button>
-                      )}
+                      {showKetQua && (() => {
+                        // Chốt 09/12 — nút "Kết quả kiểm kê" kế bên nút Hủy; chưa có ngày chốt / chưa tới 10h D+1 thì mờ + không bấm được
+                        const kq = ketQuaStatus(r);
+                        return (
+                          <button
+                            className="fbtn" disabled={!kq.ok} title={kq.title}
+                            style={{ marginRight: showHuy ? 6 : 0, ...(!kq.ok ? { opacity: 0.3, cursor: "not-allowed", background: "#F1F3F6", color: "#9AA3B2", borderColor: "#E1E5EB", filter: "grayscale(1)" } : {}) }}
+                            onClick={() => onOpenKetQua(r)}
+                          >📊 Kết quả kiểm kê</button>
+                        );
+                      })()}
                       {showHuy && <button className="fbtn" style={{ color: "var(--danger)", borderColor: "var(--danger)" }} onClick={() => onOpenHuy(r)}>Hủy</button>}
                     </td>
                   )}
