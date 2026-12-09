@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import Layout from "../components/Layout";
 import {
@@ -20,10 +20,10 @@ function normName(s) {
     .replace(/đ/g, "d").replace(/\s+/g, " ");
 }
 
-function Modal({ title, subtitle, onClose, children }) {
+function Modal({ title, subtitle, onClose, children, wide }) {
   return (
     <div className="llv-modal-overlay" onClick={onClose}>
-      <div className="llv-modal-card" onClick={(e) => e.stopPropagation()}>
+      <div className="llv-modal-card" style={wide ? { maxWidth: 820 } : undefined} onClick={(e) => e.stopPropagation()}>
         <div className="llv-modal-head">
           <div>
             <h3>{title}</h3>
@@ -309,6 +309,151 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
             )}
           </tbody>
         </table>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Popup "Kết quả kiểm kê" (chốt 09/12) — ẢNH tổng hợp kết quả kiểm kê của shop, vẽ bằng canvas để COPY ra ứng dụng khác (nút ở góc ảnh).
+// HIỆN LÀ BẢN DEMO: mã shop, tên shop, KSNB lấy theo dòng đang bấm; các số liệu / kỳ dữ liệu là SỐ MẪU cố định (sẽ nối dữ liệu thật sau).
+// ---------------------------------------------------------------------------------------------------------------------
+const KQ_DEMO = {
+  kyTu: "01/12/2026", kyDen: "08/12/2026", truyThu: -5008946,
+  dong: [
+    { loai: "Kiểm kê allshop", ngay: "05/12 – 07/12", cat: -1302295, non: -3075707 },
+    { loai: "Kiểm kê tự động - Cân Tồn", ngay: "02/12 – 08/12", cat: 0, non: 253958 },
+    { loai: "Kiểm kê thanh lý", ngay: "07/12", cat: 0, non: -884902 },
+  ],
+  tong: { loai: "Tổng chênh lệch kiểm kê", ngay: "02/12 – 08/12", cat: -1302295, non: -3706651 },
+};
+
+function fmtVnd(n) {
+  const a = Math.abs(Math.round(n)).toLocaleString("vi-VN");
+  return n < 0 ? `−${a}` : a;
+}
+
+function drawKetQuaImage(canvas, row, d) {
+  const S = 2; // vẽ gấp đôi độ phân giải cho nét khi dán sang ứng dụng khác
+  const W = 780, H = 292;
+  canvas.width = W * S;
+  canvas.height = H * S;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(S, S);
+  const FONT = "Calibri, 'Segoe UI', Arial, sans-serif";
+  const f = (bold, size = 16) => `${bold ? "bold " : ""}${size}px ${FONT}`;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = "middle";
+  const RED = "#C00000", BLACK = "#000";
+
+  // vẽ 1 dòng gồm nhiều đoạn chữ [{t, bold, color}]
+  const line = (segs, x, y) => {
+    let cx = x;
+    for (const sg of segs) {
+      ctx.font = f(sg.bold);
+      ctx.fillStyle = sg.color || BLACK;
+      ctx.textAlign = "left";
+      ctx.fillText(sg.t, cx, y);
+      cx += ctx.measureText(sg.t).width;
+    }
+  };
+  const X0 = 24;
+  line([{ t: `Shop ${row.ma_shop}, ${row.ten_shop || ""}` }], X0, 30);
+  line([{ t: `Kỳ dữ liệu: từ ${d.kyTu} đến ${d.kyDen}. Truy thu tạm tính - chưa bao gồm lũy kế: ` }, { t: fmtVnd(d.truyThu), bold: true, color: d.truyThu < 0 ? RED : BLACK }, { t: " đ" }], X0, 58);
+  line([{ t: "KSNB phụ trách kiểm kê: " }, { t: row.ksnb || "-", bold: true }], X0, 86);
+
+  // bảng
+  const cols = [{ w: 220, label: "Loại kiểm kê" }, { w: 150, label: "Ngày phát sinh" }, { w: 120, label: "Cắt liều" }, { w: 130, label: "Non cắt liều" }, { w: 110, label: "Tổng" }];
+  const tw = cols.reduce((a, c) => a + c.w, 0);
+  const RH = 30, Y0 = 118;
+  const rows = [
+    ...d.dong.map((r) => ({ ...r, tong: r.cat + r.non })),
+    { ...d.tong, tong: d.tong.cat + d.tong.non, bold: true },
+  ];
+  ctx.strokeStyle = BLACK;
+  ctx.lineWidth = 1;
+  // khung + kẻ
+  const totalRows = rows.length + 1;
+  ctx.strokeRect(X0 + 0.5, Y0 + 0.5, tw, RH * totalRows);
+  for (let r = 1; r < totalRows; r++) {
+    ctx.beginPath(); ctx.moveTo(X0, Y0 + RH * r + 0.5); ctx.lineTo(X0 + tw, Y0 + RH * r + 0.5); ctx.stroke();
+  }
+  let cx = X0;
+  for (let c = 0; c < cols.length - 1; c++) {
+    cx += cols[c].w;
+    ctx.beginPath(); ctx.moveTo(cx + 0.5, Y0); ctx.lineTo(cx + 0.5, Y0 + RH * totalRows); ctx.stroke();
+  }
+  // tiêu đề cột (đậm, canh giữa)
+  cx = X0;
+  cols.forEach((c) => {
+    ctx.font = f(true); ctx.fillStyle = BLACK; ctx.textAlign = "center";
+    ctx.fillText(c.label, cx + c.w / 2, Y0 + RH / 2 + 1);
+    cx += c.w;
+  });
+  // dòng dữ liệu
+  rows.forEach((r, i) => {
+    const y = Y0 + RH * (i + 1) + RH / 2 + 1;
+    let x = X0;
+    const cells = [r.loai, r.ngay, fmtVnd(r.cat), fmtVnd(r.non), fmtVnd(r.tong)];
+    cells.forEach((txt, c) => {
+      ctx.font = f(!!r.bold); ctx.textBaseline = "middle";
+      const neg = c === 4 && r.tong < 0 && r.bold; // ô Tổng của dòng tổng: đỏ đậm
+      ctx.fillStyle = neg ? RED : BLACK;
+      if (c === 0) { ctx.textAlign = "left"; ctx.fillText(txt, x + 6, y); }
+      else { ctx.textAlign = "right"; ctx.fillText(txt, x + cols[c].w - 8, y); }
+      x += cols[c].w;
+    });
+  });
+}
+
+function KetQuaImage({ row }) {
+  const canvasRef = useRef(null);
+  const [state, setState] = useState(""); // "" | "ok" | "err" | "tai"
+  const [errText, setErrText] = useState("");
+
+  useEffect(() => {
+    if (canvasRef.current) drawKetQuaImage(canvasRef.current, row, KQ_DEMO);
+  }, [row.ma_shop, row.ten_shop, row.ksnb]);
+
+  function toBlob() {
+    return new Promise((resolve) => canvasRef.current.toBlob(resolve, "image/png"));
+  }
+  async function copyImage() {
+    setState(""); setErrText("");
+    try {
+      const blob = await toBlob();
+      if (!navigator.clipboard || typeof ClipboardItem === "undefined") throw new Error("Trình duyệt chưa hỗ trợ copy ảnh — dùng nút Tải ảnh.");
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      setState("ok");
+      setTimeout(() => setState(""), 2200);
+    } catch (err) {
+      setErrText(`Trình duyệt không cho copy ảnh vào bộ nhớ tạm (${err.message || err.name || "lỗi không rõ"}). Hãy bấm "Tải ảnh" rồi gửi file, hoặc mở web bằng Chrome/Edge qua https và thử lại.`);
+      setState("err");
+    }
+  }
+  async function downloadImage() {
+    const blob = await toBlob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `Ket qua kiem ke - shop ${row.ma_shop}.png`;
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div>
+      <div style={{ position: "relative", border: "1px solid var(--border)", borderRadius: 8, background: "#fff", overflow: "hidden" }}>
+        <canvas ref={canvasRef} style={{ display: "block", width: "100%", height: "auto" }} />
+        <div style={{ position: "absolute", top: 8, right: 8, display: "flex", gap: 6 }}>
+          <button className="fbtn" style={{ background: "rgba(255,255,255,0.95)", fontWeight: 700 }} onClick={copyImage} title="Copy ảnh để dán sang ứng dụng khác">
+            {state === "ok" ? "✅ Đã copy" : "📋 Copy ảnh"}
+          </button>
+          <button className="fbtn" style={{ background: "rgba(255,255,255,0.95)" }} onClick={downloadImage} title="Tải ảnh PNG về máy">⬇ Tải ảnh</button>
+        </div>
+      </div>
+      {state === "err" && <div style={{ marginTop: 8, fontSize: 12, color: "var(--danger)" }}>{errText}</div>}
+      <div style={{ marginTop: 8, fontSize: 11.5, color: "var(--text-400)" }}>
+        Bản demo — số liệu trong ảnh là số mẫu; mã shop, tên shop và KSNB lấy theo shop đang chọn. Bấm “Copy ảnh” rồi dán (Ctrl+V) vào Zalo / Outlook / Word...
       </div>
     </div>
   );
@@ -902,9 +1047,9 @@ export default function TheoDoiKiemKePage() {
           title={`Kết quả kiểm kê — shop ${ketQuaShop.ma_shop}`}
           subtitle={`${ketQuaShop.ten_shop || ""}${ketQuaShop.ngay_kiem ? ` · Ngày kiểm: ${ketQuaShop.ngay_kiem}` : ""}${ketQuaShop.ksnb ? ` · KSNB: ${ketQuaShop.ksnb}` : ""}`}
           onClose={() => setKetQuaShop(null)}
+          wide
         >
-          {/* Nội dung bảng kết quả kiểm kê sẽ bổ sung sau (chốt 09/12) */}
-          <div className="placeholder-box">Bảng kết quả kiểm kê của shop — chức năng đang được phát triển.</div>
+          <KetQuaImage row={ketQuaShop} />
           <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
             <button className="fbtn" onClick={() => setKetQuaShop(null)}>Đóng</button>
           </div>
