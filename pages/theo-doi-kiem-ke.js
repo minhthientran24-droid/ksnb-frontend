@@ -328,6 +328,17 @@ const KQ_DEMO = {
   tong: { loai: "Tổng chênh lệch kiểm kê", ngay: "02/12 – 08/12", cat: -1302295, non: -3706651 },
 };
 
+// Mẫu GIÁ TRỊ DƯƠNG (demo) — để xem ảnh khi kết quả kiểm kê dư (màu xanh dương nhạt)
+const KQ_DEMO_DUONG = {
+  kyTu: "01/12/2026", kyDen: "08/12/2026", truyThu: 2345678,
+  dong: [
+    { loai: "Kiểm kê allshop", ngay: "05/12 – 07/12", cat: 820500, non: 1250300 },
+    { loai: "Kiểm kê tự động - Cân Tồn", ngay: "02/12 – 08/12", cat: 0, non: 253958 },
+    { loai: "Kiểm kê thanh lý", ngay: "07/12", cat: 0, non: 20920 },
+  ],
+  tong: { loai: "Tổng chênh lệch kiểm kê", ngay: "02/12 – 08/12", cat: 820500, non: 1525178 },
+};
+
 function fmtVnd(n) {
   const a = Math.abs(Math.round(n)).toLocaleString("vi-VN");
   return n < 0 ? `−${a}` : a;
@@ -341,7 +352,7 @@ function drawKetQuaImage(canvas, row, d, logos = {}) {
   const ctx = canvas.getContext("2d");
   const FONT = "Lato, 'Segoe UI', Calibri, Arial, sans-serif";
   const f = (bold, size) => `${bold ? "bold " : ""}${size}px ${FONT}`;
-  const NAVY = "#153B85", TITLE = "#1B3F8F", RED = "#E02F2F", DARK = "#1A1F36", GRAY = "#5B6B85", LINE = "#D6DEEC";
+  const NAVY = "#153B85", TITLE = "#1B3F8F", NEG = "#E8365F", POS = "#3D9BE9", DARK = "#1A1F36", GRAY = "#5B6B85", LINE = "#D6DEEC";
 
   const rr = (x, y, w, h, r) => {
     ctx.beginPath();
@@ -367,8 +378,12 @@ function drawKetQuaImage(canvas, row, d, logos = {}) {
   ctx.fillStyle = NAVY;
   rr(70, 45, 285, 115, 14); ctx.fill();
   if (logos.lc) {
-    const w = 218, h = w * logos.lc.naturalHeight / logos.lc.naturalWidth;
-    ctx.drawImage(logos.lc, 70 + (285 - w) / 2, 45 + (115 - h) / 2, w, h);
+    // Logo gốc 560 x 181: dòng "NHÀ THUỐC" (x 0-448, y 0-74) và "LONG CHÂU" (x 0-560, y 91-181), gốc canh trái -> canh GIỮA từng dòng
+    const k = 218 / 560;
+    const l1w = 448 * k, l1h = 74 * k, l2w = 560 * k, l2h = 90 * k, gap = 12 * k;
+    const top = 45 + (115 - (l1h + gap + l2h)) / 2, cx = 70 + 285 / 2;
+    ctx.drawImage(logos.lc, 0, 0, 448, 74, cx - l1w / 2, top, l1w, l1h);
+    ctx.drawImage(logos.lc, 0, 91, 560, 90, cx - l2w / 2, top + l1h + gap, l2w, l2h);
   }
 
   // --- tiêu đề
@@ -410,20 +425,20 @@ function drawKetQuaImage(canvas, row, d, logos = {}) {
   const RH = 115;
   rows.forEach((r, i) => {
     const y0 = 488 + i * RH, cy = y0 + RH / 2 + 2;
-    if (r.hl) { ctx.fillStyle = "#FDE8E8"; ctx.fillRect(X0, y0, X1 - X0, RH); }
+    if (r.hl) { ctx.fillStyle = r.tong < 0 ? "#FDE8EC" : r.tong > 0 ? "#E6F2FD" : "#F1F4F9"; ctx.fillRect(X0, y0, X1 - X0, RH); }
     ctx.fillStyle = LINE; ctx.fillRect(X0, y0 + RH - 2, X1 - X0, 3);
     text(r.loai, 100, cy, { size: 33, bold: true });
     text(r.ngay, 851, cy, { size: 32, bold: !!r.bold, align: "center" });
     [[r.cat, 1300], [r.non, 1600], [r.tong, 1900]].forEach(([v, x]) => {
-      text(fmtVnd(v), x, cy, { size: 32, bold: !!r.bold, color: v < 0 ? RED : DARK, align: "right" });
+      text(fmtVnd(v), x, cy, { size: 32, bold: !!r.bold, color: v < 0 ? NEG : v > 0 ? POS : DARK, align: "right" });
     });
   });
 
   // --- khung tổng chênh lệch (dưới)
-  ctx.fillStyle = "#FDE9E9"; rr(70, 985, 1860, 165, 36); ctx.fill();
-  ctx.strokeStyle = "#E23B3B"; ctx.lineWidth = 3; rr(71.5, 986.5, 1857, 162, 36); ctx.stroke();
+  ctx.fillStyle = d.truyThu < 0 ? "#FDE8EC" : d.truyThu > 0 ? "#E6F2FD" : "#F1F4F9"; rr(70, 985, 1860, 165, 36); ctx.fill();
+  ctx.strokeStyle = d.truyThu < 0 ? NEG : d.truyThu > 0 ? POS : "#C5CEDC"; ctx.lineWidth = 3; rr(71.5, 986.5, 1857, 162, 36); ctx.stroke();
   text("TỔNG CHÊNH LỆCH KIỂM KÊ", 115, 1028, { size: 23, bold: true, color: GRAY });
-  text(`${fmtVnd(d.truyThu)} đ`, 115, 1087, { size: 62, bold: true, color: d.truyThu < 0 ? RED : DARK });
+  text(`${fmtVnd(d.truyThu)} đ`, 115, 1087, { size: 62, bold: true, color: d.truyThu < 0 ? NEG : d.truyThu > 0 ? POS : DARK });
   text("Truy thu tạm tính, chưa bao gồm lũy kế.", 935, 1090, { size: 31, color: DARK });
 }
 
@@ -432,6 +447,7 @@ function KetQuaImage({ row }) {
   const [state, setState] = useState(""); // "" | "ok" | "err" | "tai"
   const [errText, setErrText] = useState("");
 
+  const [mau, setMau] = useState("am"); // demo: "am" | "duong"
   const [logos, setLogos] = useState(null); // null = đang tải logo
   useEffect(() => {
     const load = (src) => new Promise((resolve) => {
@@ -447,8 +463,8 @@ function KetQuaImage({ row }) {
     return () => { alive = false; };
   }, []);
   useEffect(() => {
-    if (logos && canvasRef.current) drawKetQuaImage(canvasRef.current, row, KQ_DEMO, logos);
-  }, [logos, row.ma_shop, row.ten_shop, row.ksnb]);
+    if (logos && canvasRef.current) drawKetQuaImage(canvasRef.current, row, mau === "duong" ? KQ_DEMO_DUONG : KQ_DEMO, logos);
+  }, [logos, mau, row.ma_shop, row.ten_shop, row.ksnb]);
 
   function toBlob() {
     return new Promise((resolve) => canvasRef.current.toBlob(resolve, "image/png"));
@@ -476,7 +492,10 @@ function KetQuaImage({ row }) {
 
   return (
     <div>
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, marginBottom: 8 }}>
+      <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 6, marginBottom: 8 }}>
+        <span style={{ fontSize: 12, color: "var(--text-400)", marginRight: "auto" }}>Xem mẫu:</span>
+        <button className="fbtn" style={mau === "am" ? { fontWeight: 700, borderColor: "var(--primary)" } : undefined} onClick={() => setMau("am")}>Giá trị âm</button>
+        <button className="fbtn" style={mau === "duong" ? { fontWeight: 700, borderColor: "var(--primary)" } : undefined} onClick={() => setMau("duong")}>Giá trị dương</button>
         <button className="fbtn" style={{ fontWeight: 700 }} onClick={copyImage} title="Copy ảnh để dán sang ứng dụng khác">
           {state === "ok" ? "✅ Đã copy" : "📋 Copy ảnh"}
         </button>
