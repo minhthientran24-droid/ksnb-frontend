@@ -887,11 +887,11 @@ export default function TheoDoiKiemKePage() {
   const [t12Da, setT12Da] = useState(null); // { co_thang, shops: {mã shop 5 số: {...}} } | null
   useEffect(() => {
     setT12Da(null);
-    if (loai !== "da_kiem" || !period) return undefined;
+    if (loai !== "da_kiem" || nhom !== "long_chau" || !period) return undefined; // chỉ nhóm Long Châu (Vaccine chưa đấu rule — chốt 09/12)
     let alive = true;
     getKetQuaKiemKeDaKiemT12(period).then((r) => { if (alive) setT12Da(r); }).catch(() => { if (alive) setT12Da({ co_thang: false, shops: {} }); });
     return () => { alive = false; };
-  }, [loai, period]);
+  }, [loai, nhom, period]);
 
   // Tab "Shop được chia hôm nay" / "Đang kiểm" — nạp riêng, không theo kỳ tháng
   useEffect(() => {
@@ -970,7 +970,7 @@ export default function TheoDoiKiemKePage() {
   // (mặc định Ước tính truy thu tăng dần). Xuất Excel dùng đúng displayRows nên cũng theo bộ lọc cột.
   // Gắn số liệu T12 vào từng dòng theo Mã shop (5 số); shop/tháng không có trong data -> null (ô để trống). Các cột chưa có rule (VX/VTYT/VPKM, Ước tính truy thu) để trống.
   const searchedRows = rows.map((r) => {
-    const o = (t12Da && t12Da.shops && t12Da.shops[String(r.ma_shop || "").trim().padStart(5, "0")]) || {};
+    const o = (nhom === "long_chau" && t12Da && t12Da.shops && t12Da.shops[String(r.ma_shop || "").trim().padStart(5, "0")]) || {};
     return {
       ...r,
       gia_tri_non_cl: o.gia_tri_non_cl ?? null, can_ton_non_cl: o.can_ton_non_cl ?? null,
@@ -1377,7 +1377,7 @@ export default function TheoDoiKiemKePage() {
             </div>
           </div>
           <div className="card-body">
-            {t12Da && !t12Da.co_thang && (
+            {nhom === "long_chau" && t12Da && !t12Da.co_thang && (
               <div style={{ marginBottom: 8, fontSize: 12.5, color: "var(--danger)" }}>
                 Chưa có data "Tải lên kết quả kiểm kê Ver T12" cho kỳ {period} — các cột số để trống.
               </div>
