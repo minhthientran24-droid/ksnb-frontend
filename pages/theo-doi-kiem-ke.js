@@ -3,7 +3,7 @@ import { useRouter } from "next/router";
 import Layout from "../components/Layout";
 import {
   getKiemKePeriods, listKiemKe, deleteKiemKeRow,
-  getShopChiaHomNay, getDangKiem, doiLichShopChiaHomNay, huyDangKiem, getUser, getDsThanhLyTongNgay, downloadDsThanhLyShop,
+  getShopChiaHomNay, getDangKiem, xemKetQuaDangKiem, doiLichShopChiaHomNay, huyDangKiem, getUser, getDsThanhLyTongNgay, downloadDsThanhLyShop,
   downloadKetQuaKiemKeGuiMail, getKetQuaKiemKeGuiMailMonths,
   downloadKetQuaKiemKeGuiMailVaccine, getKetQuaKiemKeGuiMailVaccineMonths,
   downloadLcnbThanhLyHni, downloadLcnbThanhLyHcm, getLcnbThanhLyMonths,
@@ -548,7 +548,7 @@ function renderPreview(master, preview) {
   pc.drawImage(src, 0, 0, tw, th);
 }
 
-function KetQuaImage({ row }) {
+function KetQuaImage({ row, onSoLieu }) {
   const canvasRef = useRef(null); // khung xem trên web (đã thu nhỏ vừa màn hình)
   const masterRef = useRef(null); // ảnh gốc độ phân giải cao — dùng để copy / tải
   const [state, setState] = useState(""); // "" | "ok" | "err" | "tai"
@@ -560,8 +560,8 @@ function KetQuaImage({ row }) {
     let alive = true;
     setSoLieu(undefined);
     getKetQuaKiemKeShopT12(String(row.ngay_kiem || "").slice(0, 7), row.ma_shop)
-      .then((r) => { if (alive) setSoLieu(r); })
-      .catch(() => { if (alive) setSoLieu({ co_du_lieu: false, co_thang: false }); });
+      .then((r) => { if (alive) { setSoLieu(r); if (onSoLieu) onSoLieu(r); } })
+      .catch(() => { if (alive) { const r = { co_du_lieu: false, co_thang: false }; setSoLieu(r); if (onSoLieu) onSoLieu(r); } });
     return () => { alive = false; };
   }, [row.ma_shop, row.ngay_kiem]);
 
@@ -685,6 +685,7 @@ export default function TheoDoiKiemKePage() {
   // Dời lịch tự phục vụ (chỉ ở tab Shop được chia hôm nay) — popup + tự nạp
   // lại danh sách sau khi có shop thay thế
   const [rescheduling, setRescheduling] = useState(null); // row đang dời
+  const ketQuaSoLieu = useRef(null); // số liệu T12 của shop đang xem popup — chỉ khi CÓ dữ liệu thì tắt popup mới chuyển shop sang Đã kiểm
   const [ketQuaShop, setKetQuaShop] = useState(null); // row shop đang xem popup "Kết quả kiểm kê" (tab Đang kiểm / Đã kiểm)
   const [rescheduleForm, setRescheduleForm] = useState({ ngay_can_kiem: "", ly_do: "" });
   const [rescheduleBusy, setRescheduleBusy] = useState(false);
@@ -904,6 +905,21 @@ export default function TheoDoiKiemKePage() {
     }
   }, [loai]);
 
+  // Chốt 10/12 — tắt popup "Kết quả kiểm kê" ở tab Đang kiểm: shop đã được xem kết quả thì CHUYỂN sang tab Đã kiểm (thay cho quy tắc cũ: gửi mail BCKS).
+  // Chỉ chuyển khi shop có số liệu trong data T12 (nếu popup báo chưa có dữ liệu thì chưa coi là đã xem kết quả). Mở popup từ tab Đã kiểm thì không chuyển gì.
+  async function closeKetQua() {
+    const r = ketQuaShop;
+    const sl = ketQuaSoLieu.current;
+    setKetQuaShop(null);
+    if (!r || !r.tuDangKiem || !sl || !sl.co_du_lieu) return;
+    try {
+      await xemKetQuaDangKiem(r.ma_shop, r.ngay_kiem);
+    } catch (err) {
+      alert(`Chưa chuyển được shop ${r.ma_shop} sang "Đã kiểm": ${err.message}`);
+    }
+    getDangKiem().then(setDangKiemData).catch((err) => setError(err.message));
+  }
+
   // Huỷ dòng "Đã kiểm" bị gửi nhầm — gỡ NGƯỢC về "Đang kiểm" luôn (chốt
   // 28/08, chỉ admin/super_admin) để tự chủ động gửi lại mail, không cần
   // nhờ xử lý tay dưới DB nữa. Popup xác nhận riêng (thay vì confirm() mặc
@@ -918,7 +934,7 @@ export default function TheoDoiKiemKePage() {
       const result = await deleteKiemKeRow(undoRow.id);
       setUndoRow(null);
       if (result.lichlamviec_reverted) {
-        alert("✅ Đã gỡ về \"Đang kiểm\" — vào tab Đang kiểm để gửi mail lại.");
+        alert("✅ Đã gỡ về \"Đang kiểm\" — shop quay lại tab Đang kiểm, xem lại kết quả kiểm kê để chuyển sang Đã kiểm.");
       } else {
         alert("✅ Đã xoá dòng \"Đã kiểm\" — không tìm thấy đúng kỳ lịch làm việc tương ứng để tự gỡ về \"Đang kiểm\" (có thể do dữ liệu cũ), cần chia lịch lại thủ công nếu cần.");
       }
@@ -1243,7 +1259,7 @@ export default function TheoDoiKiemKePage() {
           dsTlBusy={dsTlBusy}
           onDownloadDsTl={handleDownloadDsTl}
           showKetQua
-          onOpenKetQua={setKetQuaShop}
+          onOpenKetQua={(r) => { ketQuaSoLieu.current = null; setKetQuaShop({ ...r, tuDangKiem: true }); }}
           showSoNgayKiem
           showNgayChot
           compactDate
@@ -1255,12 +1271,12 @@ export default function TheoDoiKiemKePage() {
         <Modal
           title={`Kết quả kiểm kê — shop ${ketQuaShop.ma_shop}`}
           subtitle={`${ketQuaShop.ten_shop || ""}${ketQuaShop.ngay_kiem ? ` · Ngày kiểm: ${ketQuaShop.ngay_kiem}` : ""}${ketQuaShop.ksnb ? ` · KSNB: ${ketQuaShop.ksnb}` : ""}`}
-          onClose={() => setKetQuaShop(null)}
+          onClose={closeKetQua}
           wide
         >
-          <KetQuaImage row={ketQuaShop} />
+          <KetQuaImage row={ketQuaShop} onSoLieu={(r) => { ketQuaSoLieu.current = r; }} />
           <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
-            <button className="fbtn" onClick={() => setKetQuaShop(null)}>Đóng</button>
+            <button className="fbtn" onClick={closeKetQua}>Đóng</button>
           </div>
         </Modal>
       )}
@@ -1334,7 +1350,7 @@ export default function TheoDoiKiemKePage() {
           onClose={() => setUndoRow(null)}
         >
           <div style={{ fontSize: 13, color: "var(--text-900)", marginBottom: 16, lineHeight: 1.6 }}>
-            Huỷ thì kỳ kiểm kê này sẽ được đưa lại về trạng thái <strong>"Đang kiểm"</strong> (để gửi mail lại) — không xoá lịch sử, chỉ gỡ đúng lần "Đã kiểm" này. Bạn có đồng ý không?
+            Huỷ thì kỳ kiểm kê này sẽ được đưa lại về trạng thái <strong>"Đang kiểm"</strong> (để xem lại kết quả kiểm kê) — không xoá lịch sử, chỉ gỡ đúng lần "Đã kiểm" này. Bạn có đồng ý không?
           </div>
           <div className="llv-modal-actions">
             <button className="login-btn" style={{ width: "auto", padding: "9px 20px", background: "var(--danger)" }} disabled={undoBusy} onClick={confirmUndoRow}>
@@ -1476,7 +1492,7 @@ export default function TheoDoiKiemKePage() {
                           className="fbtn"
                           style={{ color: "var(--danger)", borderColor: "var(--danger)" }}
                           onClick={() => setUndoRow(r)}
-                          title='Huỷ dòng "Đã kiểm" này, đưa lại về "Đang kiểm" để gửi mail lại'
+                          title='Huỷ dòng "Đã kiểm" này, đưa lại về "Đang kiểm" để xem lại kết quả kiểm kê'
                         >
                           Huỷ
                         </button>
