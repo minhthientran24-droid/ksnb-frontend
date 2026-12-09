@@ -363,9 +363,8 @@ function fmtRange(a, b) {
 // Dữ liệu popup Kết quả kiểm kê (chốt 09/12) — SỐ LIỆU vẫn là mẫu; NGÀY PHÁT SINH theo rule:
 //  • Kiểm kê allshop và Kiểm kê thanh lý = từ Ngày kiểm kê đến Ngày chốt kiểm kê
 //  • Kiểm kê tự động - Cân tồn = bằng Kỳ dữ liệu
-//  • Kỳ dữ liệu HIỆN LÀ GIÁ TRỊ TẠM (KY_DU_LIEU_TAM) — chưa dùng data "Tải lên kết quả kiểm kê Ver T12"; sẽ nối vào sau (chốt 09/12)
+//  • Kỳ dữ liệu = từ ngày 1 của tháng kiểm kê đến "Dữ liệu đến ngày" của data "Tải lên kết quả kiểm kê Ver T12" của tháng đó (up data mới -> kỳ tự đổi theo) — chốt 09/12
 //  • Dòng Tổng = từ ngày sớm nhất đến ngày muộn nhất của các dòng trên
-const KY_DU_LIEU_TAM = { tu: "2026-12-01", den: "2026-12-08" };
 // soLieu = kết quả /ket-qua-kiem-ke-t12/shop (data "Tải lên kết quả kiểm kê Ver T12" của THÁNG KIỂM KÊ):
 //  Cắt liều:     allshop = "Allshop - Cắt liều"; tự động Cân tồn = "Tự động Cân Tồn - Cắt liều"; thanh lý = 0; Tổng = "Tổng cắt liều (tính)"
 //  Non cắt liều: allshop = "Allshop - Non cắt liều"; tự động Cân tồn = "Tự động Cân Tồn - Non cắt liều"; thanh lý = "Kiểm kê thanh lý"; Tổng = "Tổng non cắt liều"
@@ -385,7 +384,7 @@ function buildKetQuaData(row, base, soLieu) {
   const tong = { ...base.tong, cat: v("tong_cat"), non: v("tong_non") };
   tong.tong = tongCot(tong);
   base = { ...base, dong, tong, tongChenhLech: tong.tong }; // khung đáy "Tổng chênh lệch kiểm kê" = ô Tổng của dòng Tổng chênh lệch (chốt 09/12)
-  const ky = { co_du_lieu: true, ...KY_DU_LIEU_TAM };
+  const ky = { co_du_lieu: !!(soLieu && soLieu.ky_den), tu: soLieu && soLieu.ky_tu, den: soLieu && soLieu.ky_den };
   const kiem = String(row.ngay_kiem || "").slice(0, 10);
   const chot = String(row.ngay_chot_kiem_ke || "").slice(0, 10);
   const kyOk = !!(ky && ky.co_du_lieu);
