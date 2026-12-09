@@ -343,27 +343,15 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Popup "Kết quả kiểm kê" (chốt 09/12) — ẢNH tổng hợp kết quả kiểm kê của shop, vẽ bằng canvas để COPY ra ứng dụng khác (nút ở góc ảnh).
-// HIỆN LÀ BẢN DEMO: mã shop, tên shop, KSNB lấy theo dòng đang bấm; các số liệu / kỳ dữ liệu là SỐ MẪU cố định (sẽ nối dữ liệu thật sau).
+// Mã shop, tên shop, KSNB theo dòng đang bấm; số liệu lấy từ data "Tải lên kết quả kiểm kê Ver T12" của tháng kiểm kê.
 // ---------------------------------------------------------------------------------------------------------------------
 const KQ_DEMO = {
-  truyThu: -5008946,
   dong: [
     { loai: "Kiểm kê allshop", cat: -1302295, non: -3075707 },
     { loai: "Kiểm kê tự động - Cân Tồn", cat: 0, non: 253958 },
     { loai: "Kiểm kê thanh lý", cat: 0, non: -884902 },
   ],
   tong: { loai: "Tổng chênh lệch kiểm kê", cat: -1302295, non: -3706651 },
-};
-
-// Mẫu GIÁ TRỊ DƯƠNG (demo) — để xem ảnh khi kết quả kiểm kê dư (màu xanh dương nhạt)
-const KQ_DEMO_DUONG = {
-  truyThu: 2345678,
-  dong: [
-    { loai: "Kiểm kê allshop", cat: 820500, non: 1250300 },
-    { loai: "Kiểm kê tự động - Cân Tồn", cat: 0, non: 253958 },
-    { loai: "Kiểm kê thanh lý", cat: 0, non: 20920 },
-  ],
-  tong: { loai: "Tổng chênh lệch kiểm kê", cat: 820500, non: 1525178 },
 };
 
 const dmy = (iso) => String(iso || "").slice(0, 10).split("-").reverse().join("/"); // 2026-12-08 -> 08/12/2026
@@ -396,7 +384,7 @@ function buildKetQuaData(row, base, soLieu) {
   dong.forEach((r) => { r.tong = tongCot(r); });
   const tong = { ...base.tong, cat: v("tong_cat"), non: v("tong_non") };
   tong.tong = tongCot(tong);
-  base = { ...base, dong, tong };
+  base = { ...base, dong, tong, tongChenhLech: tong.tong }; // khung đáy "Tổng chênh lệch kiểm kê" = ô Tổng của dòng Tổng chênh lệch (chốt 09/12)
   const ky = { co_du_lieu: true, ...KY_DU_LIEU_TAM };
   const kiem = String(row.ngay_kiem || "").slice(0, 10);
   const chot = String(row.ngay_chot_kiem_ke || "").slice(0, 10);
@@ -534,10 +522,10 @@ function drawKetQuaImage(canvas, row, d, logos = {}) {
   });
 
   // --- khung tổng chênh lệch (dưới)
-  ctx.fillStyle = d.truyThu < 0 ? "#FDE8EC" : d.truyThu > 0 ? "#E6F2FD" : "#F1F4F9"; rr(70, 985, 1860, 165, 36); ctx.fill();
-  ctx.strokeStyle = d.truyThu < 0 ? NEG : d.truyThu > 0 ? POS : "#C5CEDC"; ctx.lineWidth = 3; rr(71.5, 986.5, 1857, 162, 36); ctx.stroke();
+  ctx.fillStyle = d.tongChenhLech < 0 ? "#FDE8EC" : d.tongChenhLech > 0 ? "#E6F2FD" : "#F1F4F9"; rr(70, 985, 1860, 165, 36); ctx.fill();
+  ctx.strokeStyle = d.tongChenhLech < 0 ? NEG : d.tongChenhLech > 0 ? POS : "#C5CEDC"; ctx.lineWidth = 3; rr(71.5, 986.5, 1857, 162, 36); ctx.stroke();
   text("TỔNG CHÊNH LỆCH KIỂM KÊ", 115, 1028, { size: 23, bold: true, color: GRAY });
-  text(`${fmtVnd(d.truyThu)} đ`, 115, 1087, { size: 62, bold: true, color: d.truyThu < 0 ? NEG : d.truyThu > 0 ? POS : DARK });
+  text(d.tongChenhLech == null ? "-" : `${fmtVnd(d.tongChenhLech)} đ`, 115, 1087, { size: 62, bold: true, color: d.tongChenhLech < 0 ? NEG : d.tongChenhLech > 0 ? POS : DARK });
   text("Truy thu tạm tính, chưa bao gồm lũy kế.", 935, 1090, { size: 31, color: DARK });
 }
 
@@ -567,7 +555,6 @@ function KetQuaImage({ row }) {
   const [state, setState] = useState(""); // "" | "ok" | "err" | "tai"
   const [errText, setErrText] = useState("");
 
-  const [mau, setMau] = useState("am"); // demo: "am" | "duong"
   const [logos, setLogos] = useState(null); // null = đang tải logo
   const [soLieu, setSoLieu] = useState(undefined); // số liệu shop từ data T12 của tháng kiểm kê (undefined = đang tải)
   useEffect(() => {
@@ -595,9 +582,9 @@ function KetQuaImage({ row }) {
   useEffect(() => {
     if (!logos || soLieu === undefined || !canvasRef.current) return;
     if (!masterRef.current) masterRef.current = document.createElement("canvas");
-    drawKetQuaImage(masterRef.current, row, buildKetQuaData(row, mau === "duong" ? KQ_DEMO_DUONG : KQ_DEMO, soLieu), logos);
+    drawKetQuaImage(masterRef.current, row, buildKetQuaData(row, KQ_DEMO, soLieu), logos);
     renderPreview(masterRef.current, canvasRef.current);
-  }, [logos, soLieu, mau, row.ma_shop, row.ten_shop, row.ksnb, row.ngay_kiem, row.ngay_chot_kiem_ke]);
+  }, [logos, soLieu, row.ma_shop, row.ten_shop, row.ksnb, row.ngay_kiem, row.ngay_chot_kiem_ke]);
 
   function toBlob() {
     return new Promise((resolve) => masterRef.current.toBlob(resolve, "image/png"));
@@ -626,9 +613,6 @@ function KetQuaImage({ row }) {
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 6, marginBottom: 8 }}>
-        <span style={{ fontSize: 12, color: "var(--text-400)", marginRight: "auto" }}>Xem mẫu:</span>
-        <button className="fbtn" style={mau === "am" ? { fontWeight: 700, borderColor: "var(--primary)" } : undefined} onClick={() => setMau("am")}>Giá trị âm</button>
-        <button className="fbtn" style={mau === "duong" ? { fontWeight: 700, borderColor: "var(--primary)" } : undefined} onClick={() => setMau("duong")}>Giá trị dương</button>
         <button className="fbtn" style={{ fontWeight: 700 }} onClick={copyImage} title="Copy ảnh để dán sang ứng dụng khác">
           {state === "ok" ? "✅ Đã copy" : "📋 Copy ảnh"}
         </button>
@@ -644,7 +628,7 @@ function KetQuaImage({ row }) {
             {soLieu.co_thang ? `Shop ${row.ma_shop} không có trong data "Tải lên kết quả kiểm kê Ver T12" tháng ${String(row.ngay_kiem || "").slice(5, 7)}/${String(row.ngay_kiem || "").slice(0, 4)}` : `Chưa có data "Tải lên kết quả kiểm kê Ver T12" cho tháng ${String(row.ngay_kiem || "").slice(5, 7)}/${String(row.ngay_kiem || "").slice(0, 4)}`} — các ô số hiện "-".
           </div>
         )}
-        Bản demo — bảng lấy số thật từ data Ver T12 (cột Tổng = Cắt liều chỉ cộng khi âm + Non cắt liều); kỳ dữ liệu và khung “Tổng chênh lệch” bên dưới vẫn là số mẫu; mã shop, tên shop và KSNB lấy theo shop đang chọn. Bấm “Copy ảnh” rồi dán (Ctrl+V) vào Zalo / Outlook / Word...
+        Bấm “Copy ảnh” rồi dán (Ctrl+V) vào Zalo / Outlook / Word...
       </div>
     </div>
   );
