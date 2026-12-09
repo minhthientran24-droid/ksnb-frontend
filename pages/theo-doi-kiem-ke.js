@@ -434,9 +434,29 @@ function drawKetQuaImage(canvas, row, d, logos = {}) {
   text("SHOP", 115, 255, { size: 23, bold: true, color: GRAY });
   text("KỲ DỮ LIỆU", 935, 255, { size: 23, bold: true, color: GRAY });
   text("KSNB PHỤ TRÁCH", 1474, 255, { size: 23, bold: true, color: GRAY });
-  text(`Shop ${row.ma_shop}, ${row.ten_shop || ""}`, 115, 306, { size: 35, bold: true });
-  text(`${d.kyTu} – ${d.kyDen}`, 935, 306, { size: 35, bold: true });
-  text(row.ksnb || "-", 1474, 306, { size: 35, bold: true });
+  // Tên shop dài -> xuống dòng khi chạm lề cột "KỲ DỮ LIỆU" (tối đa 2 dòng, dư thì cắt "…")
+  const shopText = `Shop ${row.ma_shop}, ${row.ten_shop || ""}`;
+  const maxW = 935 - 115 - 40;
+  ctx.font = f(true, 35);
+  let shopLines = [shopText];
+  if (ctx.measureText(shopText).width > maxW) {
+    ctx.font = f(true, 32);
+    const words = shopText.split(" ");
+    let l1 = "", i = 0;
+    while (i < words.length && ctx.measureText(l1 ? `${l1} ${words[i]}` : words[i]).width <= maxW) { l1 = l1 ? `${l1} ${words[i]}` : words[i]; i++; }
+    let l2 = words.slice(i).join(" ");
+    while (l2 && ctx.measureText(l2).width > maxW) l2 = l2.slice(0, -2).trimEnd() + "…";
+    shopLines = l2 ? [l1, l2] : [l1];
+  }
+  if (shopLines.length > 1) {
+    shopLines.forEach((ln, k) => text(ln, 115, 292 + k * 38, { size: 32, bold: true }));
+    text(`${d.kyTu} – ${d.kyDen}`, 935, 292, { size: 35, bold: true });
+    text(row.ksnb || "-", 1474, 292, { size: 35, bold: true });
+  } else {
+    text(shopLines[0], 115, 306, { size: 35, bold: true });
+    text(`${d.kyTu} – ${d.kyDen}`, 935, 306, { size: 35, bold: true });
+    text(row.ksnb || "-", 1474, 306, { size: 35, bold: true });
+  }
 
   // --- bảng
   const X0 = 70, X1 = 1930;
