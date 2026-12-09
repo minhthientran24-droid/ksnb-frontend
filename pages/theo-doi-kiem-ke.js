@@ -4,9 +4,6 @@ import Layout from "../components/Layout";
 import {
   getKiemKePeriods, listKiemKe, deleteKiemKeRow,
   getShopChiaHomNay, getDangKiem, xemKetQuaDangKiem, doiLichShopChiaHomNay, huyDangKiem, getUser, getDsThanhLyTongNgay, downloadDsThanhLyShop,
-  downloadKetQuaKiemKeGuiMail, getKetQuaKiemKeGuiMailMonths,
-  downloadKetQuaKiemKeGuiMailVaccine, getKetQuaKiemKeGuiMailVaccineMonths,
-  downloadLcnbThanhLyHni, downloadLcnbThanhLyHcm, getLcnbThanhLyMonths,
   exportDaKiemExcel, getKetQuaKiemKeShopT12, getKetQuaKiemKeDaKiemT12,
 } from "../lib/api";
 import XuatNhapKhacModal from "../components/XuatNhapKhacModal";
@@ -674,11 +671,6 @@ export default function TheoDoiKiemKePage() {
   const [sortDir, setSortDir] = useState("asc");
   const me = getUser();
   const isAdmin = ["admin", "super_admin"].includes(me?.role);
-  // LCNB Thanh Lý HCM/HNI — chốt 26/08 lần 9: mở thêm cho role "editor"
-  // (không phải editor_base) được XEM + TẢI, các nút "Tải file kết quả
-  // kiểm kê (gửi mail)" Long Châu/Vaccine vẫn CHỈ admin/super_admin như cũ.
-  const isEditor = me?.role === "editor";
-  const canLcnb = isAdmin || isEditor;
   // 2 tab lấy dữ liệu từ Phân công KSNB kiểm kê (LLV v2) — không dùng kỳ/tháng
   const isLlvTab = loai === "shop_chia_hom_nay" || loai === "dang_kiem";
 
@@ -725,117 +717,6 @@ export default function TheoDoiKiemKePage() {
       setHuyMsg("❌ " + err.message);
     } finally {
       setHuyBusy(false);
-    }
-  }
-
-  // Tải file log kết quả kiểm kê ghi liên tục mỗi lần gửi mail BCKS (tab
-  // "Đã kiểm", chỉ admin) — chốt 21/08, lưu theo tháng + có bộ chọn tháng
-  // từ 25/08.
-  const [ketQuaLogMonths, setKetQuaLogMonths] = useState([]);
-  const [ketQuaLogThang, setKetQuaLogThang] = useState("");
-  const [ketQuaLogBusy, setKetQuaLogBusy] = useState(false);
-  const [ketQuaLogMsg, setKetQuaLogMsg] = useState("");
-
-  // Chốt 01/09 — nếu tab đang mở bị super_admin gỡ quyền qua "Quản lý phân
-  // quyền" thì tự chuyển sang tab đầu tiên còn được phép, tránh màn hình trắng.
-  useEffect(() => {
-    if (!permReady || can(`/theo-doi-kiem-ke::${loai}`)) return;
-    const first = ["shop_chia_hom_nay", "dang_kiem", "da_kiem"].find((k) => can(`/theo-doi-kiem-ke::${k}`));
-    if (first) setLoai(first);
-  }, [permReady, loai]);
-
-  useEffect(() => {
-    if (!isAdmin || loai !== "da_kiem") return;
-    getKetQuaKiemKeGuiMailMonths()
-      .then(({ months }) => {
-        setKetQuaLogMonths(months);
-        setKetQuaLogThang((t) => (t ? t : months[0] || ""));
-      })
-      .catch(() => {});
-  }, [isAdmin, loai]);
-
-  async function handleDownloadKetQuaLog() {
-    setKetQuaLogBusy(true);
-    setKetQuaLogMsg("");
-    try {
-      await downloadKetQuaKiemKeGuiMail(ketQuaLogThang || undefined);
-      getKetQuaKiemKeGuiMailMonths().then(({ months }) => setKetQuaLogMonths(months)).catch(() => {});
-    } catch (e) {
-      setKetQuaLogMsg("❌ " + e.message);
-    } finally {
-      setKetQuaLogBusy(false);
-    }
-  }
-
-  // Tải file log kết quả kiểm kê Vaccine, bản song song riêng (tab "Đã
-  // kiểm", chỉ admin) — chốt 26/08 lần 7, 4 sheet (Thống kê tổng hợp báo
-  // cáo + Kiểm Kê VPKM/VTYT/VX), nút riêng với bản Long Châu ở trên.
-  const [ketQuaLogVacMonths, setKetQuaLogVacMonths] = useState([]);
-  const [ketQuaLogVacThang, setKetQuaLogVacThang] = useState("");
-  const [ketQuaLogVacBusy, setKetQuaLogVacBusy] = useState(false);
-  const [ketQuaLogVacMsg, setKetQuaLogVacMsg] = useState("");
-
-  useEffect(() => {
-    if (!isAdmin || loai !== "da_kiem") return;
-    getKetQuaKiemKeGuiMailVaccineMonths()
-      .then(({ months }) => {
-        setKetQuaLogVacMonths(months);
-        setKetQuaLogVacThang((t) => (t ? t : months[0] || ""));
-      })
-      .catch(() => {});
-  }, [isAdmin, loai]);
-
-  async function handleDownloadKetQuaLogVaccine() {
-    setKetQuaLogVacBusy(true);
-    setKetQuaLogVacMsg("");
-    try {
-      await downloadKetQuaKiemKeGuiMailVaccine(ketQuaLogVacThang || undefined);
-      getKetQuaKiemKeGuiMailVaccineMonths().then(({ months }) => setKetQuaLogVacMonths(months)).catch(() => {});
-    } catch (e) {
-      setKetQuaLogVacMsg("❌ " + e.message);
-    } finally {
-      setKetQuaLogVacBusy(false);
-    }
-  }
-
-  // "LCNB Thanh Lý về Kho Tổng" (24/08, lưu theo tháng + cắt file >500
-  // dòng từ 25/08) — 2 file riêng theo kho nhận, mỗi kho lưu luỹ kế riêng
-  // theo tháng, chỉ admin ở tab "Đã kiểm". Mặc định chọn tháng gần nhất có
-  // dữ liệu (hoặc để trống = tháng hiện tại nếu chưa có tháng nào).
-  const [lcnbMonths, setLcnbMonths] = useState({ hni: [], hcm: [] });
-  const [lcnbThang, setLcnbThang] = useState({ hni: "", hcm: "" });
-  const [lcnbBusy, setLcnbBusy] = useState({ hni: false, hcm: false });
-  const [lcnbMsg, setLcnbMsg] = useState({ hni: "", hcm: "" });
-
-  useEffect(() => {
-    if (!canLcnb || loai !== "da_kiem") return;
-    ["hni", "hcm"].forEach((kho) => {
-      getLcnbThanhLyMonths(kho)
-        .then(({ months }) => {
-          setLcnbMonths((s) => ({ ...s, [kho]: months }));
-          setLcnbThang((s) => (s[kho] ? s : { ...s, [kho]: months[0] || "" }));
-        })
-        .catch(() => {});
-    });
-  }, [canLcnb, loai]);
-
-  async function handleDownloadLcnb(kho) {
-    setLcnbBusy((s) => ({ ...s, [kho]: true }));
-    setLcnbMsg((s) => ({ ...s, [kho]: "" }));
-    try {
-      const fn = kho === "hni" ? downloadLcnbThanhLyHni : downloadLcnbThanhLyHcm;
-      const { soDong, soPhan, chuaXacDinh } = await fn(lcnbThang[kho] || undefined);
-      let msg = `✅ Đã tải ${soDong} dòng` + (soPhan > 1 ? ` (cắt thành ${soPhan} file, gộp .zip)` : "") + ".";
-      if (chuaXacDinh > 0) {
-        msg += ` ⚠️ ${chuaXacDinh} dòng chưa xác định được Mã kho nhận (thiếu dữ liệu Tỉnh/ShopInfo) — không nằm trong file tháng nào.`;
-      }
-      setLcnbMsg((s) => ({ ...s, [kho]: msg }));
-      // Tải xong lần đầu trong tháng hiện tại có thể vừa tạo tháng mới -> nạp lại danh sách tháng
-      getLcnbThanhLyMonths(kho).then(({ months }) => setLcnbMonths((s) => ({ ...s, [kho]: months }))).catch(() => {});
-    } catch (e) {
-      setLcnbMsg((s) => ({ ...s, [kho]: "❌ " + e.message }));
-    } finally {
-      setLcnbBusy((s) => ({ ...s, [kho]: false }));
     }
   }
 
@@ -1076,96 +957,6 @@ export default function TheoDoiKiemKePage() {
           <h1>Theo dõi kiểm kê</h1>
         </div>
       </div>
-
-      {/* Bộ tải file báo cáo (chốt 27/08 lần 15 — gom lại thành 1 khối card
-          riêng, dùng grid cho các dòng thẳng hàng, thay vì 4 dòng rời rạc
-          trôi nổi ở góc phải như trước). */}
-      {canLcnb && loai === "da_kiem" && (
-        <div className="card" style={{ marginBottom: 20 }}>
-          <div className="card-head"><h3>📁 Tải file báo cáo</h3></div>
-          <div className="card-body report-download-grid">
-            {isAdmin && (
-              <>
-                <div className="report-download-row">
-                  <span className="report-download-label">Kết quả kiểm kê — Long Châu</span>
-                  <select
-                    className="month-select"
-                    value={ketQuaLogThang} onChange={(e) => setKetQuaLogThang(e.target.value)}
-                    title="Chọn tháng file kết quả kiểm kê"
-                  >
-                    {ketQuaLogMonths.length === 0 && <option value="">Tháng này (chưa có dữ liệu)</option>}
-                    {ketQuaLogMonths.map((t) => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                  <button
-                    className="fbtn" disabled={ketQuaLogBusy} onClick={handleDownloadKetQuaLog}
-                    style={{ background: "#FFF1E1", borderColor: "var(--orange)", color: "var(--orange)" }}
-                  >
-                    {ketQuaLogBusy ? "Đang tải..." : "📥 Tải file"}
-                  </button>
-                  {ketQuaLogMsg && <span className="report-download-msg" style={{ color: "var(--danger)" }}>{ketQuaLogMsg}</span>}
-                </div>
-
-                <div className="report-download-row">
-                  <span className="report-download-label">Kết quả kiểm kê — Vaccine</span>
-                  <select
-                    className="month-select"
-                    value={ketQuaLogVacThang} onChange={(e) => setKetQuaLogVacThang(e.target.value)}
-                    title="Chọn tháng file kết quả kiểm kê Vaccine"
-                  >
-                    {ketQuaLogVacMonths.length === 0 && <option value="">Tháng này (chưa có dữ liệu)</option>}
-                    {ketQuaLogVacMonths.map((t) => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                  <button
-                    className="fbtn" disabled={ketQuaLogVacBusy} onClick={handleDownloadKetQuaLogVaccine}
-                    style={{ background: "#E8F3FF", borderColor: "var(--blue, #1976d2)", color: "var(--blue, #1976d2)" }}
-                  >
-                    {ketQuaLogVacBusy ? "Đang tải..." : "📥 Tải file"}
-                  </button>
-                  {ketQuaLogVacMsg && <span className="report-download-msg" style={{ color: "var(--danger)" }}>{ketQuaLogVacMsg}</span>}
-                </div>
-              </>
-            )}
-
-            <div className="report-download-row">
-              <span className="report-download-label">LCNB Thanh Lý — HCM</span>
-              <select
-                className="month-select"
-                value={lcnbThang.hcm} onChange={(e) => setLcnbThang((s) => ({ ...s, hcm: e.target.value }))}
-                title="Chọn tháng LCNB Thanh Lý HCM"
-              >
-                {lcnbMonths.hcm.length === 0 && <option value="">Tháng này (chưa có dữ liệu)</option>}
-                {lcnbMonths.hcm.map((t) => <option key={t} value={t}>{t}</option>)}
-              </select>
-              <button
-                className="fbtn" disabled={lcnbBusy.hcm} onClick={() => handleDownloadLcnb("hcm")}
-                style={{ background: "#FFF1E1", borderColor: "var(--orange)", color: "var(--orange)" }}
-              >
-                {lcnbBusy.hcm ? "Đang tải..." : "📥 Tải file"}
-              </button>
-              {lcnbMsg.hcm && <span className="report-download-msg" style={{ color: lcnbMsg.hcm.startsWith("❌") ? "var(--danger)" : "var(--text-600)" }}>{lcnbMsg.hcm}</span>}
-            </div>
-
-            <div className="report-download-row">
-              <span className="report-download-label">LCNB Thanh Lý — HNI</span>
-              <select
-                className="month-select"
-                value={lcnbThang.hni} onChange={(e) => setLcnbThang((s) => ({ ...s, hni: e.target.value }))}
-                title="Chọn tháng LCNB Thanh Lý HNI"
-              >
-                {lcnbMonths.hni.length === 0 && <option value="">Tháng này (chưa có dữ liệu)</option>}
-                {lcnbMonths.hni.map((t) => <option key={t} value={t}>{t}</option>)}
-              </select>
-              <button
-                className="fbtn" disabled={lcnbBusy.hni} onClick={() => handleDownloadLcnb("hni")}
-                style={{ background: "#FFF1E1", borderColor: "var(--orange)", color: "var(--orange)" }}
-              >
-                {lcnbBusy.hni ? "Đang tải..." : "📥 Tải file"}
-              </button>
-              {lcnbMsg.hni && <span className="report-download-msg" style={{ color: lcnbMsg.hni.startsWith("❌") ? "var(--danger)" : "var(--text-600)" }}>{lcnbMsg.hni}</span>}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Tab chọn Shop được chia hôm nay / Đang kiểm / Đã kiểm (chốt 22/08) —
           ẩn tab role không có quyền (chốt 01/09, Quản lý phân quyền cấp 2) */}
