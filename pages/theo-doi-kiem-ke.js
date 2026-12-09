@@ -63,11 +63,11 @@ function nowVn() {
   return new Date().toLocaleString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }); // "YYYY-MM-DD HH:MM:SS"
 }
 function ketQuaStatus(r) {
-  const moLuc = ketQuaMoLuc(r.ngay_chot_kiem_ke);
+  const moLuc = r.ket_qua_mo_luc || ketQuaMoLuc(r.ngay_chot_kiem_ke); // tab Đã kiểm: máy chủ trả sẵn ket_qua_mo_luc cho mọi role (ngày chốt chỉ admin thấy)
   if (!moLuc) return { ok: false, title: "Shop chưa có Ngày chốt kiểm kê — chưa xem được kết quả kiểm kê" };
   if (nowVn() < moLuc) {
     const [ng, gio] = moLuc.split(" ");
-    return { ok: false, title: `Ngày chốt kiểm kê ${String(r.ngay_chot_kiem_ke).slice(0, 10).split("-").reverse().join("/")} — xem được kết quả từ ${gio.slice(0, 5)} ngày ${ng.split("-").reverse().join("/")}` };
+    return { ok: false, title: `${r.ngay_chot_kiem_ke ? `Ngày chốt kiểm kê ${String(r.ngay_chot_kiem_ke).slice(0, 10).split("-").reverse().join("/")} — ` : ""}xem được kết quả từ ${gio.slice(0, 5)} ngày ${ng.split("-").reverse().join("/")}` };
   }
   return { ok: true, title: "Xem kết quả kiểm kê của shop" };
 }
@@ -472,7 +472,7 @@ function drawKetQuaImage(canvas, row, d, logos = {}) {
   text("KSNB PHỤ TRÁCH", 1474, 255, { size: 23, bold: true, color: GRAY });
   // Tên shop dài -> xuống dòng khi chạm lề cột "KỲ DỮ LIỆU" (tối đa 2 dòng, dư thì cắt "…")
   const shopText = `Shop ${row.ma_shop}, ${row.ten_shop || ""}`;
-  const maxW = 935 - 115 - 40;
+  const maxW = 935 - 115 - 90; // chừa khoảng cách với cột KỲ DỮ LIỆU
   ctx.font = f(true, 35);
   let shopLines = [shopText];
   if (ctx.measureText(shopText).width > maxW) {
@@ -685,7 +685,7 @@ export default function TheoDoiKiemKePage() {
   // Dời lịch tự phục vụ (chỉ ở tab Shop được chia hôm nay) — popup + tự nạp
   // lại danh sách sau khi có shop thay thế
   const [rescheduling, setRescheduling] = useState(null); // row đang dời
-  const [ketQuaShop, setKetQuaShop] = useState(null); // row shop đang xem popup "Kết quả kiểm kê" (tab Đang kiểm)
+  const [ketQuaShop, setKetQuaShop] = useState(null); // row shop đang xem popup "Kết quả kiểm kê" (tab Đang kiểm / Đã kiểm)
   const [rescheduleForm, setRescheduleForm] = useState({ ngay_can_kiem: "", ly_do: "" });
   const [rescheduleBusy, setRescheduleBusy] = useState(false);
   const [rescheduleMsg, setRescheduleMsg] = useState("");
@@ -1419,6 +1419,7 @@ export default function TheoDoiKiemKePage() {
                   {sortTh("Lũy Kế", "luy_ke")}
                   {sortTh(["Ước tính", "truy thu"], "uoc_tinh_truy_thu")}
                   {sortTh("NV kiểm kê", "nv_kiem_ke")}
+                  {nhom === "long_chau" && <th>Kết quả kiểm kê</th>}
                   {isAdmin && <th>Thao tác</th>}
                 </tr>
               </thead>
@@ -1450,6 +1451,19 @@ export default function TheoDoiKiemKePage() {
                     {mc(r.luy_ke)}
                     {mc(r.uoc_tinh_truy_thu)}
                     <td>{r.nv_kiem_ke || "-"}</td>
+                    {nhom === "long_chau" && (() => {
+                      // Chốt 09/12 — cùng rule nút "Kết quả kiểm kê" ở tab Đang kiểm: chưa có ngày chốt / chưa tới 10:00 ngày D+1 thì mờ, không bấm được
+                      const kq = ketQuaStatus(r);
+                      return (
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          <button
+                            className="fbtn" disabled={!kq.ok} title={kq.title}
+                            style={!kq.ok ? { opacity: 0.3, cursor: "not-allowed", background: "#F1F3F6", color: "#9AA3B2", borderColor: "#E1E5EB", filter: "grayscale(1)" } : undefined}
+                            onClick={() => setKetQuaShop({ ma_shop: r.ma_shop, ten_shop: r.ten_shop, ngay_kiem: r.ngay_kiem_ke, ngay_chot_kiem_ke: r.ngay_chot_kiem_ke, ksnb: r.nv_kiem_ke })}
+                          >📊 Kết quả kiểm kê</button>
+                        </td>
+                      );
+                    })()}
                     {isAdmin && (
                       <td>
                         <button
@@ -1465,7 +1479,7 @@ export default function TheoDoiKiemKePage() {
                   </tr>
                 ))}
                 {displayRows.length === 0 && (
-                  <tr><td colSpan={(nhom === "long_chau" ? 11 : 10) + (isAdmin ? 2 : 0)} style={{ textAlign: "center", color: "var(--text-400)" }}>
+                  <tr><td colSpan={(nhom === "long_chau" ? 12 : 10) + (isAdmin ? 2 : 0)} style={{ textAlign: "center", color: "var(--text-400)" }}>
                     {dkMcf.active ? "Không tìm thấy shop nào khớp" : "Không có shop nào trong tháng này"}
                   </td></tr>
                 )}
