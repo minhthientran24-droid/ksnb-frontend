@@ -23,7 +23,7 @@ function normName(s) {
 function Modal({ title, subtitle, onClose, children, wide }) {
   return (
     <div className="llv-modal-overlay" onClick={onClose}>
-      <div className="llv-modal-card" style={wide ? { maxWidth: 820 } : undefined} onClick={(e) => e.stopPropagation()}>
+      <div className="llv-modal-card" style={wide ? { maxWidth: 980 } : undefined} onClick={(e) => e.stopPropagation()}>
         <div className="llv-modal-head">
           <div>
             <h3>{title}</h3>
@@ -346,10 +346,13 @@ function fmtVnd(n) {
 
 function drawKetQuaImage(canvas, row, d, logos = {}) {
   // Vẽ theo mẫu thiết kế "Slide_Kiem_ke_Shop_81738" (chốt 09/12) trên khung 2000 x 1200 (tọa độ thiết kế = điểm ảnh của ảnh xuất ra).
-  const W = 2000, H = 1200;
-  canvas.width = W;
-  canvas.height = H;
+  const W = 2000, H = 1200, S = 2; // xuất ảnh gấp đôi (4000 x 2400) cho nét khi copy / tải / dán sang ứng dụng khác
+  canvas.width = W * S;
+  canvas.height = H * S;
   const ctx = canvas.getContext("2d");
+  ctx.scale(S, S);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   const FONT = "Lato, 'Segoe UI', Calibri, Arial, sans-serif";
   const f = (bold, size) => `${bold ? "bold " : ""}${size}px ${FONT}`;
   const NAVY = "#153B85", TITLE = "#1B3F8F", NEG = "#E8365F", POS = NAVY, DARK = "#1A1F36", GRAY = "#5B6B85", LINE = "#D6DEEC";
@@ -442,8 +445,29 @@ function drawKetQuaImage(canvas, row, d, logos = {}) {
   text("Truy thu tạm tính, chưa bao gồm lũy kế.", 935, 1090, { size: 31, color: DARK });
 }
 
+// Thu nhỏ ảnh lớn xuống đúng kích thước hiển thị theo từng bước /2 (mượt, không răng cưa như để trình duyệt tự co)
+function renderPreview(master, preview) {
+  const dpr = window.devicePixelRatio || 1;
+  const tw = Math.max(300, Math.min(master.width, Math.round(preview.parentElement.clientWidth * dpr)));
+  const th = Math.round(tw * master.height / master.width);
+  let src = master;
+  while (src.width / 2 >= tw) {
+    const t = document.createElement("canvas");
+    t.width = Math.round(src.width / 2); t.height = Math.round(src.height / 2);
+    const tc = t.getContext("2d");
+    tc.imageSmoothingEnabled = true; tc.imageSmoothingQuality = "high";
+    tc.drawImage(src, 0, 0, t.width, t.height);
+    src = t;
+  }
+  preview.width = tw; preview.height = th;
+  const pc = preview.getContext("2d");
+  pc.imageSmoothingEnabled = true; pc.imageSmoothingQuality = "high";
+  pc.drawImage(src, 0, 0, tw, th);
+}
+
 function KetQuaImage({ row }) {
-  const canvasRef = useRef(null);
+  const canvasRef = useRef(null); // khung xem trên web (đã thu nhỏ vừa màn hình)
+  const masterRef = useRef(null); // ảnh gốc độ phân giải cao — dùng để copy / tải
   const [state, setState] = useState(""); // "" | "ok" | "err" | "tai"
   const [errText, setErrText] = useState("");
 
@@ -463,11 +487,14 @@ function KetQuaImage({ row }) {
     return () => { alive = false; };
   }, []);
   useEffect(() => {
-    if (logos && canvasRef.current) drawKetQuaImage(canvasRef.current, row, mau === "duong" ? KQ_DEMO_DUONG : KQ_DEMO, logos);
+    if (!logos || !canvasRef.current) return;
+    if (!masterRef.current) masterRef.current = document.createElement("canvas");
+    drawKetQuaImage(masterRef.current, row, mau === "duong" ? KQ_DEMO_DUONG : KQ_DEMO, logos);
+    renderPreview(masterRef.current, canvasRef.current);
   }, [logos, mau, row.ma_shop, row.ten_shop, row.ksnb]);
 
   function toBlob() {
-    return new Promise((resolve) => canvasRef.current.toBlob(resolve, "image/png"));
+    return new Promise((resolve) => masterRef.current.toBlob(resolve, "image/png"));
   }
   async function copyImage() {
     setState(""); setErrText("");
