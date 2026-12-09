@@ -381,7 +381,7 @@ const KY_DU_LIEU_TAM = { tu: "2026-12-01", den: "2026-12-08" };
 // soLieu = kết quả /ket-qua-kiem-ke-t12/shop (data "Tải lên kết quả kiểm kê Ver T12" của THÁNG KIỂM KÊ):
 //  Cắt liều:     allshop = "Allshop - Cắt liều"; tự động Cân tồn = "Tự động Cân Tồn - Cắt liều"; thanh lý = 0; Tổng = "Tổng cắt liều (tính)"
 //  Non cắt liều: allshop = "Allshop - Non cắt liều"; tự động Cân tồn = "Tự động Cân Tồn - Non cắt liều"; thanh lý = "Kiểm kê thanh lý"; Tổng = "Tổng non cắt liều"
-//  Cột "Tổng" để trống (chờ mô tả). Shop/tháng chưa có data -> các ô số hiện "-".
+//  Cột "Tổng" = Cắt liều (nếu > 0 thì tính 0) + Non cắt liều. Shop/tháng chưa có data -> các ô số hiện "-".
 function buildKetQuaData(row, base, soLieu) {
   const sl = soLieu && soLieu.co_du_lieu ? soLieu.so_lieu : null;
   const v = (k) => (sl && sl[k] != null ? sl[k] : null);
@@ -390,11 +390,13 @@ function buildKetQuaData(row, base, soLieu) {
     { cat: v("tu_dong_cat"), non: v("tu_dong_non") },
     { cat: sl ? 0 : null, non: v("thanh_ly") },
   ];
-  base = {
-    ...base,
-    dong: base.dong.map((r, i) => ({ ...r, ...so[i] })),
-    tong: { ...base.tong, cat: v("tong_cat"), non: v("tong_non") },
-  };
+  // Cột "Tổng" = Cắt liều + Non cắt liều, NHƯNG Cắt liều > 0 thì tính bằng 0 (chỉ cộng Cắt liều khi < 0) — chốt 09/12
+  const tongCot = (r) => (r.cat == null || r.non == null ? null : (r.cat > 0 ? 0 : r.cat) + r.non);
+  const dong = base.dong.map((r, i) => ({ ...r, ...so[i] }));
+  dong.forEach((r) => { r.tong = tongCot(r); });
+  const tong = { ...base.tong, cat: v("tong_cat"), non: v("tong_non") };
+  tong.tong = tongCot(tong);
+  base = { ...base, dong, tong };
   const ky = { co_du_lieu: true, ...KY_DU_LIEU_TAM };
   const kiem = String(row.ngay_kiem || "").slice(0, 10);
   const chot = String(row.ngay_chot_kiem_ke || "").slice(0, 10);
@@ -526,8 +528,7 @@ function drawKetQuaImage(canvas, row, d, logos = {}) {
     ctx.fillStyle = LINE; ctx.fillRect(X0, y0 + RH - 2, X1 - X0, 3);
     text(r.loai, 100, cy, { size: 33, bold: true });
     text(r.ngay, 851, cy, { size: 32, bold: !!r.bold, align: "center" });
-    // Cột "Tổng" tạm để TRỐNG (chốt 09/12 — chờ anh Thiện mô tả cách lấy)
-    [[r.cat, 1300], [r.non, 1600]].forEach(([v, x]) => {
+    [[r.cat, 1300], [r.non, 1600], [r.tong, 1900]].forEach(([v, x]) => {
       text(fmtVnd(v), x, cy, { size: 32, bold: true, color: v < 0 ? NEG : v > 0 ? POS : DARK, align: "right" });
     });
   });
@@ -643,7 +644,7 @@ function KetQuaImage({ row }) {
             {soLieu.co_thang ? `Shop ${row.ma_shop} không có trong data "Tải lên kết quả kiểm kê Ver T12" tháng ${String(row.ngay_kiem || "").slice(5, 7)}/${String(row.ngay_kiem || "").slice(0, 4)}` : `Chưa có data "Tải lên kết quả kiểm kê Ver T12" cho tháng ${String(row.ngay_kiem || "").slice(5, 7)}/${String(row.ngay_kiem || "").slice(0, 4)}`} — các ô số hiện "-".
           </div>
         )}
-        Bản demo — bảng lấy số thật từ data Ver T12 (cột Tổng đang để trống); kỳ dữ liệu và khung “Tổng chênh lệch” bên dưới vẫn là số mẫu; mã shop, tên shop và KSNB lấy theo shop đang chọn. Bấm “Copy ảnh” rồi dán (Ctrl+V) vào Zalo / Outlook / Word...
+        Bản demo — bảng lấy số thật từ data Ver T12 (cột Tổng = Cắt liều chỉ cộng khi âm + Non cắt liều); kỳ dữ liệu và khung “Tổng chênh lệch” bên dưới vẫn là số mẫu; mã shop, tên shop và KSNB lấy theo shop đang chọn. Bấm “Copy ảnh” rồi dán (Ctrl+V) vào Zalo / Outlook / Word...
       </div>
     </div>
   );
