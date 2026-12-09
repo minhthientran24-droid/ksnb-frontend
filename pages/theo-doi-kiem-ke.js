@@ -352,7 +352,7 @@ function drawKetQuaImage(canvas, row, d, logos = {}) {
   const ctx = canvas.getContext("2d");
   const FONT = "Lato, 'Segoe UI', Calibri, Arial, sans-serif";
   const f = (bold, size) => `${bold ? "bold " : ""}${size}px ${FONT}`;
-  const NAVY = "#153B85", TITLE = "#1B3F8F", NEG = "#E8365F", POS = "#3D9BE9", DARK = "#1A1F36", GRAY = "#5B6B85", LINE = "#D6DEEC";
+  const NAVY = "#153B85", TITLE = "#1B3F8F", NEG = "#E8365F", POS = "#1A6FD1", DARK = "#1A1F36", GRAY = "#5B6B85", LINE = "#D6DEEC";
 
   const rr = (x, y, w, h, r) => {
     ctx.beginPath();
@@ -430,7 +430,7 @@ function drawKetQuaImage(canvas, row, d, logos = {}) {
     text(r.loai, 100, cy, { size: 33, bold: true });
     text(r.ngay, 851, cy, { size: 32, bold: !!r.bold, align: "center" });
     [[r.cat, 1300], [r.non, 1600], [r.tong, 1900]].forEach(([v, x]) => {
-      text(fmtVnd(v), x, cy, { size: 32, bold: !!r.bold, color: v < 0 ? NEG : v > 0 ? POS : DARK, align: "right" });
+      text(fmtVnd(v), x, cy, { size: 32, bold: true, color: v < 0 ? NEG : v > 0 ? POS : DARK, align: "right" });
     });
   });
 
