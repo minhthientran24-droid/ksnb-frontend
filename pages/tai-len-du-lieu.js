@@ -9,6 +9,7 @@ import {
   getLuyKeStatus, uploadLuyKe, getXknkCanTonMonths, uploadXknkCanTon, downloadReferenceFilesTemplate,
   downloadDanhSachShopTemplate, downloadKiemKeThangTemplate, getTruyThuStatus, uploadTruyThu, downloadTruyThuTemplate,
   uploadDsThanhLyTong, getDsThanhLyTongStatus, deleteDsThanhLyTong,
+  uploadKetQuaKiemKeT12, getKetQuaKiemKeT12Status, downloadKetQuaKiemKeT12,
 } from "../lib/api";
 import { llv2BridgeLogin, llv2UploadDanhSach, llv2DownloadDanhSachUrl } from "../lib/llv2Api";
 
@@ -738,6 +739,7 @@ export default function TaiLenDuLieuPage() {
       </div>
 
       <DsThanhLyTongCard visible={can("/tai-len-du-lieu::ds-thanh-ly-tong")} />
+      <KetQuaKiemKeT12Card visible={can("/tai-len-du-lieu::ket-qua-kiem-ke-t12")} />
 
       <div className="placeholder-box">
         Mục <strong>"Đã kiểm"</strong> / <strong>"Đang kiểm"</strong> (Theo dõi kiểm kê hàng ngày)
@@ -767,6 +769,84 @@ function downloadBase64Xlsx(base64, filename) {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+// Tải lên kết quả kiểm kê Ver T12 (chốt 09/12) — upload file "Data kiểm kê - Trước xử lý" (mỗi dòng cột A là 1 dòng CSV 15 cột), hệ thống TÁCH CỘT thành
+// "Data kiểm kê - Sau xử lý" (cột ngày là ngày thật, cột tiền là số) và LƯU LẠI trên server để dùng ở các bước sau; tải được file Sau xử lý về.
+function KetQuaKiemKeT12Card({ visible }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null); // { ok, text }
+  const [info, setInfo] = useState(null);
+  const inputRef = useRef(null);
+  const dmy = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "-");
+
+  function reload() {
+    getKetQuaKiemKeT12Status().then((r) => setInfo(r.info || null)).catch(() => {});
+  }
+  useEffect(() => { reload(); }, []);
+
+  async function onPick(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (info && !confirm(`Đã có dữ liệu (${info.filename}, ${info.so_dong} dòng). Upload file mới sẽ thay dữ liệu đang dùng bằng dữ liệu của file này (bản cũ vẫn được lưu lịch sử trên server). Tiếp tục?`)) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await uploadKetQuaKiemKeT12(file);
+      setMsg({ ok: true, text: `✅ Đã tách cột và lưu: ${r.so_dong.toLocaleString("vi-VN")} dòng của ${r.so_shop.toLocaleString("vi-VN")} shop, dữ liệu đến ngày ${dmy(r.du_lieu_den_ngay)}.` });
+      reload();
+    } catch (err) {
+      setMsg({ ok: false, text: "❌ " + (err.message || "Upload thất bại") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onDownload() {
+    try { await downloadKetQuaKiemKeT12(); } catch (err) { alert(err.message || "Tải file thất bại"); }
+  }
+
+  return (
+    <div className="card" style={{ display: visible ? undefined : "none" }}>
+      <div className="card-head">
+        <h3>Tải lên kết quả kiểm kê Ver T12</h3>
+        <span className="note">{info ? `Đã có dữ liệu — ${info.so_dong} dòng` : "Chưa có dữ liệu"}</span>
+      </div>
+      <div className="card-body" style={{ padding: "16px 20px" }}>
+        <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
+          Tải lên file <strong>"Data kiểm kê - Trước xử lý"</strong> (.xlsx, mỗi dòng ở cột A là 1 dòng CSV gồm 15 cột). Hệ thống <strong>tách cột</strong> thành file
+          <strong> "Data kiểm kê - Sau xử lý"</strong> (cột ngày là ngày thật, các cột tiền là số) và <strong>lưu lại</strong> để dùng cho các bước sau. Mỗi lần tải lên thay dữ liệu đang dùng
+          (bản cũ vẫn được giữ lịch sử trên server).
+        </p>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <input ref={inputRef} type="file" accept=".xlsx" onChange={onPick} disabled={busy} style={{ display: "none" }} />
+          <button type="button" className="upload-btn" disabled={busy} onClick={() => inputRef.current?.click()}>
+            📤 {busy ? "Đang xử lý..." : "Tải lên file Trước xử lý"}
+          </button>
+          {info && <button type="button" className="fbtn" onClick={onDownload}>📥 Tải file Sau xử lý</button>}
+        </div>
+        {msg && <div className={msg.ok ? undefined : "placeholder-box"} style={msg.ok ? successBoxStyle : { marginTop: 14, borderColor: "var(--danger)", color: "var(--danger)" }}>{msg.text}</div>}
+        {info && (
+          <table style={{ marginTop: 16 }}>
+            <thead>
+              <tr><th>File đã tải lên</th><th>Số dòng</th><th>Số shop</th><th>Dữ liệu đến ngày</th><th>Up lần gần nhất</th><th>Người up</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style={{ textAlign: "left" }}>{info.filename || "-"}</td>
+                <td>{info.so_dong?.toLocaleString("vi-VN")}</td>
+                <td>{info.so_shop?.toLocaleString("vi-VN")}</td>
+                <td>{dmy(info.du_lieu_den_ngay)}</td>
+                <td>{info.uploaded_at ? new Date(info.uploaded_at).toLocaleString("vi-VN") : "-"}</td>
+                <td>{info.uploaded_by || "-"}</td>
+              </tr>
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
 }
 
 // DS Thanh Lý TỔNG (chốt 08/12) — file tồn kho thanh lý của rất nhiều shop (sheet "Ton kho", Mã shop = 5 ký tự đầu của "Mã Kho"). Chọn NGÀY THAM CHIẾU:
