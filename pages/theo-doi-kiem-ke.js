@@ -1017,9 +1017,9 @@ export default function TheoDoiKiemKePage() {
       ["Ngày kiểm kê", (r) => r.ngay_kiem_ke, "text"],
       ...(isAdmin ? [["Ngày chốt kiểm kê", (r) => r.ngay_chot_kiem_ke, "text"]] : []),
       ...numCols.map(([label, get]) => [label, get, "number"]),
+      ["Truy thu thanh lý", (r) => r.truy_thu_thanh_ly, "number"],
       ["Lũy Kế", (r) => r.luy_ke, "number"],
       ["Ước tính truy thu", () => "", "number"],
-      ["Truy thu thanh lý", (r) => r.truy_thu_thanh_ly, "number"],
       ["NV kiểm kê", (r) => r.nv_kiem_ke, "text"],
     ];
     setExportBusy(true);
@@ -1403,9 +1403,9 @@ export default function TheoDoiKiemKePage() {
                       {sortTh("Kiểm kê VPKM", "kiem_ke_vpkm")}
                     </>
                   )}
+                  {sortTh(["Truy thu", "thanh lý"], "truy_thu_thanh_ly")}
                   {sortTh("Lũy Kế", "luy_ke")}
                   {sortTh(["Ước tính", "truy thu"], "uoc_tinh_truy_thu")}
-                  {sortTh(["Truy thu", "thanh lý"], "truy_thu_thanh_ly")}
                   {sortTh("NV kiểm kê", "nv_kiem_ke")}
                   {isAdmin && <th>Thao tác</th>}
                 </tr>
@@ -1434,9 +1434,9 @@ export default function TheoDoiKiemKePage() {
                         <td className="num" />
                       </>
                     )}
+                    {mc(r.truy_thu_thanh_ly)}
                     {mc(r.luy_ke)}
                     <td className="num" />
-                    {mc(r.truy_thu_thanh_ly)}
                     <td>{r.nv_kiem_ke || "-"}</td>
                     {isAdmin && (
                       <td>
