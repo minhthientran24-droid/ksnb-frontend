@@ -346,25 +346,55 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
 // HIỆN LÀ BẢN DEMO: mã shop, tên shop, KSNB lấy theo dòng đang bấm; các số liệu / kỳ dữ liệu là SỐ MẪU cố định (sẽ nối dữ liệu thật sau).
 // ---------------------------------------------------------------------------------------------------------------------
 const KQ_DEMO = {
-  kyTu: "01/12/2026", kyDen: "08/12/2026", truyThu: -5008946,
+  truyThu: -5008946,
   dong: [
-    { loai: "Kiểm kê allshop", ngay: "05/12 – 07/12", cat: -1302295, non: -3075707 },
-    { loai: "Kiểm kê tự động - Cân Tồn", ngay: "02/12 – 08/12", cat: 0, non: 253958 },
-    { loai: "Kiểm kê thanh lý", ngay: "07/12", cat: 0, non: -884902 },
+    { loai: "Kiểm kê allshop", cat: -1302295, non: -3075707 },
+    { loai: "Kiểm kê tự động - Cân Tồn", cat: 0, non: 253958 },
+    { loai: "Kiểm kê thanh lý", cat: 0, non: -884902 },
   ],
-  tong: { loai: "Tổng chênh lệch kiểm kê", ngay: "02/12 – 08/12", cat: -1302295, non: -3706651 },
+  tong: { loai: "Tổng chênh lệch kiểm kê", cat: -1302295, non: -3706651 },
 };
 
 // Mẫu GIÁ TRỊ DƯƠNG (demo) — để xem ảnh khi kết quả kiểm kê dư (màu xanh dương nhạt)
 const KQ_DEMO_DUONG = {
-  kyTu: "01/12/2026", kyDen: "08/12/2026", truyThu: 2345678,
+  truyThu: 2345678,
   dong: [
-    { loai: "Kiểm kê allshop", ngay: "05/12 – 07/12", cat: 820500, non: 1250300 },
-    { loai: "Kiểm kê tự động - Cân Tồn", ngay: "02/12 – 08/12", cat: 0, non: 253958 },
-    { loai: "Kiểm kê thanh lý", ngay: "07/12", cat: 0, non: 20920 },
+    { loai: "Kiểm kê allshop", cat: 820500, non: 1250300 },
+    { loai: "Kiểm kê tự động - Cân Tồn", cat: 0, non: 253958 },
+    { loai: "Kiểm kê thanh lý", cat: 0, non: 20920 },
   ],
-  tong: { loai: "Tổng chênh lệch kiểm kê", ngay: "02/12 – 08/12", cat: 820500, non: 1525178 },
+  tong: { loai: "Tổng chênh lệch kiểm kê", cat: 820500, non: 1525178 },
 };
+
+const dmy = (iso) => String(iso || "").slice(0, 10).split("-").reverse().join("/"); // 2026-12-08 -> 08/12/2026
+const ddmm = (iso) => dmy(iso).slice(0, 5); // -> 08/12
+function fmtRange(a, b) {
+  if (!a || !b) return "-";
+  return a === b ? ddmm(a) : `${ddmm(a)} – ${ddmm(b)}`;
+}
+// Dữ liệu popup Kết quả kiểm kê (chốt 09/12) — SỐ LIỆU vẫn là mẫu; NGÀY PHÁT SINH theo rule:
+//  • Kiểm kê allshop và Kiểm kê thanh lý = từ Ngày kiểm kê đến Ngày chốt kiểm kê
+//  • Kiểm kê tự động - Cân tồn = bằng Kỳ dữ liệu
+//  • Kỳ dữ liệu HIỆN LÀ GIÁ TRỊ TẠM (KY_DU_LIEU_TAM) — chưa dùng data "Tải lên kết quả kiểm kê Ver T12"; sẽ nối vào sau (chốt 09/12)
+//  • Dòng Tổng = từ ngày sớm nhất đến ngày muộn nhất của các dòng trên
+const KY_DU_LIEU_TAM = { tu: "2026-12-01", den: "2026-12-08" };
+function buildKetQuaData(row, base) {
+  const ky = { co_du_lieu: true, ...KY_DU_LIEU_TAM };
+  const kiem = String(row.ngay_kiem || "").slice(0, 10);
+  const chot = String(row.ngay_chot_kiem_ke || "").slice(0, 10);
+  const kyOk = !!(ky && ky.co_du_lieu);
+  const thangTxt = kiem ? `${kiem.slice(5, 7)}/${kiem.slice(0, 4)}` : "";
+  const dates = [kiem, chot, kyOk ? ky.tu : "", kyOk ? ky.den : ""].filter(Boolean).sort();
+  const rkc = fmtRange(kiem, chot);
+  const rky = kyOk ? fmtRange(ky.tu, ky.den) : "-";
+  const ngay = [rkc, rky, rkc];
+  return {
+    ...base,
+    kyText: kyOk ? `${dmy(ky.tu)} – ${dmy(ky.den)}` : `Chưa có data tháng ${thangTxt}`,
+    dong: base.dong.map((r, i) => ({ ...r, ngay: ngay[i] })),
+    tong: { ...base.tong, ngay: dates.length ? fmtRange(dates[0], dates[dates.length - 1]) : "-" },
+  };
+}
 
 function fmtVnd(n) {
   const a = Math.abs(Math.round(n)).toLocaleString("vi-VN");
@@ -450,11 +480,11 @@ function drawKetQuaImage(canvas, row, d, logos = {}) {
   }
   if (shopLines.length > 1) {
     shopLines.forEach((ln, k) => text(ln, 115, 292 + k * 38, { size: 32, bold: true }));
-    text(`${d.kyTu} – ${d.kyDen}`, 935, 292, { size: 35, bold: true });
+    text(`${d.kyText}`, 935, 292, { size: 35, bold: true });
     text(row.ksnb || "-", 1474, 292, { size: 35, bold: true });
   } else {
     text(shopLines[0], 115, 306, { size: 35, bold: true });
-    text(`${d.kyTu} – ${d.kyDen}`, 935, 306, { size: 35, bold: true });
+    text(`${d.kyText}`, 935, 306, { size: 35, bold: true });
     text(row.ksnb || "-", 1474, 306, { size: 35, bold: true });
   }
 
@@ -520,6 +550,7 @@ function KetQuaImage({ row }) {
 
   const [mau, setMau] = useState("am"); // demo: "am" | "duong"
   const [logos, setLogos] = useState(null); // null = đang tải logo
+
   useEffect(() => {
     const load = (src) => new Promise((resolve) => {
       const im = new Image();
@@ -536,9 +567,9 @@ function KetQuaImage({ row }) {
   useEffect(() => {
     if (!logos || !canvasRef.current) return;
     if (!masterRef.current) masterRef.current = document.createElement("canvas");
-    drawKetQuaImage(masterRef.current, row, mau === "duong" ? KQ_DEMO_DUONG : KQ_DEMO, logos);
+    drawKetQuaImage(masterRef.current, row, buildKetQuaData(row, mau === "duong" ? KQ_DEMO_DUONG : KQ_DEMO), logos);
     renderPreview(masterRef.current, canvasRef.current);
-  }, [logos, mau, row.ma_shop, row.ten_shop, row.ksnb]);
+  }, [logos, mau, row.ma_shop, row.ten_shop, row.ksnb, row.ngay_kiem, row.ngay_chot_kiem_ke]);
 
   function toBlob() {
     return new Promise((resolve) => masterRef.current.toBlob(resolve, "image/png"));
