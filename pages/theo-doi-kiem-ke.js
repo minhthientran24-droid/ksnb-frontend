@@ -7,7 +7,7 @@ import {
   downloadKetQuaKiemKeGuiMail, getKetQuaKiemKeGuiMailMonths,
   downloadKetQuaKiemKeGuiMailVaccine, getKetQuaKiemKeGuiMailVaccineMonths,
   downloadLcnbThanhLyHni, downloadLcnbThanhLyHcm, getLcnbThanhLyMonths,
-  exportDaKiemExcel, getKetQuaKiemKeShopT12,
+  exportDaKiemExcel, getKetQuaKiemKeShopT12, getKetQuaKiemKeDaKiemT12,
 } from "../lib/api";
 import XuatNhapKhacModal from "../components/XuatNhapKhacModal";
 import { useAllowedKeys } from "../lib/permissions";
@@ -883,6 +883,16 @@ export default function TheoDoiKiemKePage() {
     listKiemKe(period, loai, loai === "da_kiem" ? nhom : undefined).then(setRows).catch((err) => setError(err.message));
   }, [period, loai, nhom]);
 
+  // Tab "Đã kiểm" (chốt 09/12) — các cột số lấy từ data "Tải lên kết quả kiểm kê Ver T12" của ĐÚNG THÁNG (kỳ) đang xem
+  const [t12Da, setT12Da] = useState(null); // { co_thang, shops: {mã shop 5 số: {...}} } | null
+  useEffect(() => {
+    setT12Da(null);
+    if (loai !== "da_kiem" || !period) return undefined;
+    let alive = true;
+    getKetQuaKiemKeDaKiemT12(period).then((r) => { if (alive) setT12Da(r); }).catch(() => { if (alive) setT12Da({ co_thang: false, shops: {} }); });
+    return () => { alive = false; };
+  }, [loai, period]);
+
   // Tab "Shop được chia hôm nay" / "Đang kiểm" — nạp riêng, không theo kỳ tháng
   useEffect(() => {
     if (!isLlvTab) return;
@@ -958,17 +968,29 @@ export default function TheoDoiKiemKePage() {
 
   // Lọc theo cột (nút lọc tick nhiều giá trị ở đầu cột, chốt 27/10), rồi sắp xếp theo cột đang chọn
   // (mặc định Ước tính truy thu tăng dần). Xuất Excel dùng đúng displayRows nên cũng theo bộ lọc cột.
-  const searchedRows = rows;
+  // Gắn số liệu T12 vào từng dòng theo Mã shop (5 số); shop/tháng không có trong data -> null (ô để trống). Các cột chưa có rule (VX/VTYT/VPKM, Ước tính truy thu) để trống.
+  const searchedRows = rows.map((r) => {
+    const o = (t12Da && t12Da.shops && t12Da.shops[String(r.ma_shop || "").trim().padStart(5, "0")]) || {};
+    return {
+      ...r,
+      gia_tri_non_cl: o.gia_tri_non_cl ?? null, can_ton_non_cl: o.can_ton_non_cl ?? null,
+      gia_tri_cat_lieu: o.gia_tri_cat_lieu ?? null, can_ton_cat_lieu: o.can_ton_cat_lieu ?? null,
+      luy_ke: o.luy_ke ?? null, truy_thu_thanh_ly: o.truy_thu_thanh_ly ?? null,
+      kiem_ke_vx: null, kiem_ke_vtyt: null, kiem_ke_vpkm: null,
+    };
+  });
+  const mc = (v) => <td className="num" style={moneyStyle(v)}>{v == null ? "" : fmtMoney(v)}</td>;
   const dkMcf = useMultiColFilters();
   // Chốt 09/12 — tab "Đã kiểm" bỏ rule cũ của các cột số (trước đây tổng hợp từ màn hình gửi mail BCKS); hiện để TRỐNG, chờ đấu rule mới.
-  const moneyDef = (key) => ({ key, get: () => "", rank: () => 0, desc: true });
-  const DK_CLEARED_KEYS = ["gia_tri_non_cl", "can_ton_non_cl", "gia_tri_cat_lieu", "can_ton_cat_lieu", "kiem_ke_vx", "kiem_ke_vtyt", "kiem_ke_vpkm", "luy_ke", "uoc_tinh_truy_thu", "truy_thu_thanh_ly"];
+  const moneyDef = (key) => ({ key, get: (r) => (r[key] == null ? "" : fmtMoney(r[key])), rank: (r) => r[key] || 0, desc: true });
+  const DK_CLEARED_KEYS = ["kiem_ke_vx", "kiem_ke_vtyt", "kiem_ke_vpkm", "uoc_tinh_truy_thu"]; // chưa có rule -> để trống
+  const DK_MONEY_KEYS = ["gia_tri_non_cl", "can_ton_non_cl", "gia_tri_cat_lieu", "can_ton_cat_lieu", "luy_ke", "truy_thu_thanh_ly"];
   const dkDefs = [
     { key: "vung", get: (r) => r.vung || "-" },
     { key: "ten_shop", get: (r) => `${r.ma_shop || ""}${r.ten_shop ? ` - ${r.ten_shop}` : ""}${r.so_ngay_gui_tre ? ` - gửi trễ ${r.so_ngay_gui_tre} ngày` : ""}` || "-", menu: 380 },
     { key: "ngay_kiem_ke", get: (r) => fmtNgayThang(r.ngay_kiem_ke) || "-", rank: (r) => r.ngay_kiem_ke || "", desc: true },
     { key: "ngay_chot_kiem_ke", get: (r) => fmtNgayThang(r.ngay_chot_kiem_ke) || "-", rank: (r) => r.ngay_chot_kiem_ke || "", desc: true },
-    ...DK_CLEARED_KEYS.map((k) => moneyDef(k)),
+    ...[...DK_MONEY_KEYS, ...DK_CLEARED_KEYS].map((k) => moneyDef(k)),
     { key: "nv_kiem_ke", get: (r) => r.nv_kiem_ke || "-" },
   ];
   function dkFilterBtn(key) { return dkMcf.button(dkDefs, searchedRows, key); }
@@ -984,7 +1006,8 @@ export default function TheoDoiKiemKePage() {
 
   async function handleExportDaKiem() {
     const numCols = nhom === "long_chau"
-      ? [["Kiểm kê Non CL", () => ""], ["Cân tồn Non CL", () => ""], ["Kiểm kê Cắt liều", () => ""], ["Cân tồn Cắt liều", () => ""]] // rule cũ đã clear (chốt 09/12)
+      ? [["Kiểm kê Non CL", (r) => r.gia_tri_non_cl], ["Cân tồn Non CL", (r) => r.can_ton_non_cl],
+         ["Kiểm kê Cắt liều", (r) => r.gia_tri_cat_lieu], ["Cân tồn Cắt liều", (r) => r.can_ton_cat_lieu]]
       : [["Kiểm kê VX", () => ""], ["Kiểm kê VTYT", () => ""], ["Kiểm kê VPKM", () => ""]];
     const cols = [
       ["Vùng", (r) => r.vung, "text"],
@@ -994,9 +1017,9 @@ export default function TheoDoiKiemKePage() {
       ["Ngày kiểm kê", (r) => r.ngay_kiem_ke, "text"],
       ...(isAdmin ? [["Ngày chốt kiểm kê", (r) => r.ngay_chot_kiem_ke, "text"]] : []),
       ...numCols.map(([label, get]) => [label, get, "number"]),
-      ["Lũy Kế", () => "", "number"],
+      ["Lũy Kế", (r) => r.luy_ke, "number"],
       ["Ước tính truy thu", () => "", "number"],
-      ["Truy thu thanh lý", () => "", "number"],
+      ["Truy thu thanh lý", (r) => r.truy_thu_thanh_ly, "number"],
       ["NV kiểm kê", (r) => r.nv_kiem_ke, "text"],
     ];
     setExportBusy(true);
@@ -1354,6 +1377,11 @@ export default function TheoDoiKiemKePage() {
             </div>
           </div>
           <div className="card-body">
+            {t12Da && !t12Da.co_thang && (
+              <div style={{ marginBottom: 8, fontSize: 12.5, color: "var(--danger)" }}>
+                Chưa có data "Tải lên kết quả kiểm kê Ver T12" cho kỳ {period} — các cột số để trống.
+              </div>
+            )}
             <table>
               <thead>
                 <tr>
@@ -1394,10 +1422,10 @@ export default function TheoDoiKiemKePage() {
                     {isAdmin && <td title={r.ngay_chot_kiem_ke || ""}>{fmtNgayThang(r.ngay_chot_kiem_ke)}</td>}
                     {nhom === "long_chau" ? (
                       <>
-                        <td className="num" />
-                        <td className="num" />
-                        <td className="num" />
-                        <td className="num" />
+                        {mc(r.gia_tri_non_cl)}
+                        {mc(r.can_ton_non_cl)}
+                        {mc(r.gia_tri_cat_lieu)}
+                        {mc(r.can_ton_cat_lieu)}
                       </>
                     ) : (
                       <>
@@ -1406,9 +1434,9 @@ export default function TheoDoiKiemKePage() {
                         <td className="num" />
                       </>
                     )}
+                    {mc(r.luy_ke)}
                     <td className="num" />
-                    <td className="num" />
-                    <td className="num" />
+                    {mc(r.truy_thu_thanh_ly)}
                     <td>{r.nv_kiem_ke || "-"}</td>
                     {isAdmin && (
                       <td>
