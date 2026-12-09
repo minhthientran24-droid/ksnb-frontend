@@ -156,10 +156,6 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
   if (showSoNgayKiem) {
     rows = rows.map((r) => ({ ...r, _soNgayKiem: daysBetween(data.date, r.ngay_kiem) }));
   }
-  if (showNgayChot) {
-    // "Số ngày đã chốt" = Hôm nay - Ngày chốt kiểm kê, TRỪ các ngày Chủ nhật (cùng hàm daysBetween với "Số ngày kiểm") — chốt 26/10
-    rows = rows.map((r) => ({ ...r, _soNgayChot: daysBetween(data.date, (r.ngay_chot_kiem_ke || "").slice(0, 10)) }));
-  }
   // Lọc theo cột (chốt 27/10): nút lọc tick nhiều giá trị ở đầu mỗi cột (xem lib/useMultiColFilters.js)
   const mcf = useMultiColFilters();
   const numRank = (v) => (v == null ? -1 : v);
@@ -170,7 +166,6 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
     { key: "ksnb", get: (r) => r.ksnb || "-" },
     { key: "ngay_kiem", get: (r) => (compactDate ? fmtNgayThang(r.ngay_kiem) : r.ngay_kiem) || "-", rank: (r) => r.ngay_kiem || "", desc: true },
     { key: "ngay_chot_kiem_ke", get: (r) => (r.ngay_chot_kiem_ke ? fmtNgayThang(String(r.ngay_chot_kiem_ke).slice(0, 10)) : "-"), rank: (r) => r.ngay_chot_kiem_ke || "", desc: true },
-    { key: "so_ngay_da_chot", get: (r) => String(r._soNgayChot ?? "-"), rank: (r) => numRank(r._soNgayChot), desc: true },
     { key: "so_ngay_kiem", get: (r) => String(r._soNgayKiem ?? "-"), rank: (r) => numRank(r._soNgayKiem), desc: true },
     { key: "hinh_thuc", get: (r) => r.hinh_thuc || "-" },
     { key: "trang_thai", get: (r) => llvStatusText(r, showSoNgayKiem ? r._soNgayKiem : null), menu: 340 },
@@ -186,13 +181,12 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
     ksnb: (r) => r.ksnb || "",
     ngay_kiem: (r) => r.ngay_kiem || "",
     ngay_chot_kiem_ke: (r) => r.ngay_chot_kiem_ke || "",
-    so_ngay_da_chot: (r) => r._soNgayChot ?? -Infinity,
     so_ngay_kiem: (r) => r._soNgayKiem ?? -Infinity,
     hinh_thuc: (r) => r.hinh_thuc || "",
     trang_thai: (r) => llvStatusText(r, showSoNgayKiem ? r._soNgayKiem : null),
   });
 
-  const colCount = 7 + (showNgayChot ? 2 : 0) + (showSoNgayKiem ? 1 : 0) + (showTicket ? 1 : 0) + (showDoiLich ? 1 : 0) + ((showHuy || showDsTl || showKetQua) ? 1 : 0);
+  const colCount = 7 + (showNgayChot ? 1 : 0) + (showSoNgayKiem ? 1 : 0) + (showTicket ? 1 : 0) + (showDoiLich ? 1 : 0) + ((showHuy || showDsTl || showKetQua) ? 1 : 0);
 
   return (
     <div className="card">
@@ -215,7 +209,6 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
               <LlvSortTh label="KSNB phụ trách" sortKey="ksnb" sortState={sort.state} onSort={sort.onSort} filter={fb("ksnb")} />
               <LlvSortTh label="Ngày kiểm" sortKey="ngay_kiem" sortState={sort.state} onSort={sort.onSort} filter={fb("ngay_kiem")} />
               {showNgayChot && <LlvSortTh label="Ngày chốt kiểm kê" sortKey="ngay_chot_kiem_ke" sortState={sort.state} onSort={sort.onSort} filter={fb("ngay_chot_kiem_ke")} />}
-              {showNgayChot && <LlvSortTh label="Số ngày đã chốt" sortKey="so_ngay_da_chot" sortState={sort.state} onSort={sort.onSort} filter={fb("so_ngay_da_chot")} />}
               {showSoNgayKiem && <LlvSortTh label="Số ngày kiểm" sortKey="so_ngay_kiem" sortState={sort.state} onSort={sort.onSort} filter={fb("so_ngay_kiem")} />}
               <LlvSortTh label="Hình thức" sortKey="hinh_thuc" sortState={sort.state} onSort={sort.onSort} filter={fb("hinh_thuc")} />
               <LlvSortTh label="Trạng thái" sortKey="trang_thai" sortState={sort.state} onSort={sort.onSort} filter={fb("trang_thai")} />
@@ -260,7 +253,6 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
                       ) : fmtNgayGio(r.ngay_chot_kiem_ke)}
                     </td>
                   )}
-                  {showNgayChot && <td>{r._soNgayChot ?? "-"}</td>}
                   {showSoNgayKiem && <td>{soNgayKiem ?? "-"}</td>}
                   <td>{r.hinh_thuc || "-"}</td>
                   <td style={{ fontSize: 12 }}>{statusText}</td>
