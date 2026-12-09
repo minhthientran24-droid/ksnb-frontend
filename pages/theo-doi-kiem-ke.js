@@ -334,77 +334,102 @@ function fmtVnd(n) {
 }
 
 function drawKetQuaImage(canvas, row, d) {
-  const S = 2; // vẽ gấp đôi độ phân giải cho nét khi dán sang ứng dụng khác
-  const W = 780, H = 292;
-  canvas.width = W * S;
-  canvas.height = H * S;
+  // Vẽ theo mẫu thiết kế "Slide_Kiem_ke_Shop_81738" (chốt 09/12) trên khung 2000 x 1200 (tọa độ thiết kế = điểm ảnh của ảnh xuất ra).
+  const W = 2000, H = 1200;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext("2d");
-  ctx.scale(S, S);
-  const FONT = "Calibri, 'Segoe UI', Arial, sans-serif";
-  const f = (bold, size = 16) => `${bold ? "bold " : ""}${size}px ${FONT}`;
+  const FONT = "Lato, 'Segoe UI', Calibri, Arial, sans-serif";
+  const f = (bold, size) => `${bold ? "bold " : ""}${size}px ${FONT}`;
+  const NAVY = "#153B85", TITLE = "#1B3F8F", RED = "#E02F2F", DARK = "#1A1F36", GRAY = "#5B6B85", LINE = "#D6DEEC";
+
+  const rr = (x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+  const text = (t, x, y, { size = 32, bold = false, color = DARK, align = "left" } = {}) => {
+    ctx.font = f(bold, size);
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.textBaseline = "middle";
+    ctx.fillText(t, x, y);
+  };
+
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, W, H);
-  ctx.textBaseline = "middle";
-  const RED = "#C00000", BLACK = "#000";
 
-  // vẽ 1 dòng gồm nhiều đoạn chữ [{t, bold, color}]
-  const line = (segs, x, y) => {
-    let cx = x;
-    for (const sg of segs) {
-      ctx.font = f(sg.bold);
-      ctx.fillStyle = sg.color || BLACK;
-      ctx.textAlign = "left";
-      ctx.fillText(sg.t, cx, y);
-      cx += ctx.measureText(sg.t).width;
-    }
+  // --- logo Nhà thuốc Long Châu (trái)
+  ctx.fillStyle = NAVY;
+  rr(70, 45, 285, 115, 14); ctx.fill();
+  text("NHÀ THUỐC", 212, 76, { size: 33, bold: true, color: "#fff", align: "center" });
+  text("LONG CHÂU", 212, 119, { size: 45, bold: true, color: "#fff", align: "center" });
+
+  // --- tiêu đề
+  text("THÔNG BÁO KẾT QUẢ KIỂM KÊ SHOP", 1000, 103, { size: 56, bold: true, color: TITLE, align: "center" });
+
+  // --- logo FPT Retail (phải): 3 khối xiên + chữ
+  const slant = (x, y, w, h, s, color) => {
+    ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = 8; ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(x + s, y); ctx.lineTo(x + w + s, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath();
+    ctx.fill(); ctx.stroke();
   };
-  const X0 = 24;
-  line([{ t: `Shop ${row.ma_shop}, ${row.ten_shop || ""}` }], X0, 30);
-  line([{ t: `Kỳ dữ liệu: từ ${d.kyTu} đến ${d.kyDen}. Truy thu tạm tính - chưa bao gồm lũy kế: ` }, { t: fmtVnd(d.truyThu), bold: true, color: d.truyThu < 0 ? RED : BLACK }, { t: " đ" }], X0, 58);
-  line([{ t: "KSNB phụ trách kiểm kê: " }, { t: row.ksnb || "-", bold: true }], X0, 86);
+  slant(1768, 66, 42, 58, 18, "#1B5CD6");   // xanh dương
+  slant(1822, 40, 52, 82, 16, "#EC7A2E");   // cam (cao hơn)
+  slant(1884, 62, 42, 58, 16, "#58B046");   // xanh lá
+  text("FPT Retail", 1846, 156, { size: 33, bold: true, color: "#1F4390", align: "center" });
+  text("®", 1924, 108, { size: 14, color: "#1F4390", align: "center" });
 
-  // bảng
-  const cols = [{ w: 220, label: "Loại kiểm kê" }, { w: 150, label: "Ngày phát sinh" }, { w: 120, label: "Cắt liều" }, { w: 130, label: "Non cắt liều" }, { w: 110, label: "Tổng" }];
-  const tw = cols.reduce((a, c) => a + c.w, 0);
-  const RH = 30, Y0 = 118;
+  // --- thẻ thông tin: SHOP | KỲ DỮ LIỆU | KSNB PHỤ TRÁCH
+  ctx.save();
+  ctx.shadowColor = "rgba(30,60,120,0.10)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3;
+  ctx.fillStyle = "#fff"; rr(70, 212, 1860, 143, 34); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = "#DCE3EE"; ctx.lineWidth = 3; rr(71, 213, 1858, 141, 34); ctx.stroke();
+  text("SHOP", 115, 255, { size: 23, bold: true, color: GRAY });
+  text("KỲ DỮ LIỆU", 935, 255, { size: 23, bold: true, color: GRAY });
+  text("KSNB PHỤ TRÁCH", 1474, 255, { size: 23, bold: true, color: GRAY });
+  text(`Shop ${row.ma_shop}, ${row.ten_shop || ""}`, 115, 306, { size: 35, bold: true });
+  text(`${d.kyTu} – ${d.kyDen}`, 935, 306, { size: 35, bold: true });
+  text(row.ksnb || "-", 1474, 306, { size: 35, bold: true });
+
+  // --- bảng
+  const X0 = 70, X1 = 1930;
+  ctx.fillStyle = NAVY; ctx.fillRect(X0, 388, X1 - X0, 100);
+  const headY = 439;
+  text("Loại kiểm kê", 100, headY, { size: 30, bold: true, color: "#fff" });
+  text("Ngày phát sinh", 851, headY, { size: 30, bold: true, color: "#fff", align: "center" });
+  text("Cắt liều", 1300, headY, { size: 30, bold: true, color: "#fff", align: "right" });
+  text("Non cắt liều", 1600, headY, { size: 30, bold: true, color: "#fff", align: "right" });
+  text("Tổng", 1900, headY, { size: 30, bold: true, color: "#fff", align: "right" });
+
   const rows = [
     ...d.dong.map((r) => ({ ...r, tong: r.cat + r.non })),
-    { ...d.tong, tong: d.tong.cat + d.tong.non, bold: true },
+    { ...d.tong, tong: d.tong.cat + d.tong.non, bold: true, hl: true },
   ];
-  ctx.strokeStyle = BLACK;
-  ctx.lineWidth = 1;
-  // khung + kẻ
-  const totalRows = rows.length + 1;
-  ctx.strokeRect(X0 + 0.5, Y0 + 0.5, tw, RH * totalRows);
-  for (let r = 1; r < totalRows; r++) {
-    ctx.beginPath(); ctx.moveTo(X0, Y0 + RH * r + 0.5); ctx.lineTo(X0 + tw, Y0 + RH * r + 0.5); ctx.stroke();
-  }
-  let cx = X0;
-  for (let c = 0; c < cols.length - 1; c++) {
-    cx += cols[c].w;
-    ctx.beginPath(); ctx.moveTo(cx + 0.5, Y0); ctx.lineTo(cx + 0.5, Y0 + RH * totalRows); ctx.stroke();
-  }
-  // tiêu đề cột (đậm, canh giữa)
-  cx = X0;
-  cols.forEach((c) => {
-    ctx.font = f(true); ctx.fillStyle = BLACK; ctx.textAlign = "center";
-    ctx.fillText(c.label, cx + c.w / 2, Y0 + RH / 2 + 1);
-    cx += c.w;
-  });
-  // dòng dữ liệu
+  const RH = 115;
   rows.forEach((r, i) => {
-    const y = Y0 + RH * (i + 1) + RH / 2 + 1;
-    let x = X0;
-    const cells = [r.loai, r.ngay, fmtVnd(r.cat), fmtVnd(r.non), fmtVnd(r.tong)];
-    cells.forEach((txt, c) => {
-      ctx.font = f(!!r.bold); ctx.textBaseline = "middle";
-      const neg = c === 4 && r.tong < 0 && r.bold; // ô Tổng của dòng tổng: đỏ đậm
-      ctx.fillStyle = neg ? RED : BLACK;
-      if (c === 0) { ctx.textAlign = "left"; ctx.fillText(txt, x + 6, y); }
-      else { ctx.textAlign = "right"; ctx.fillText(txt, x + cols[c].w - 8, y); }
-      x += cols[c].w;
+    const y0 = 488 + i * RH, cy = y0 + RH / 2 + 2;
+    if (r.hl) { ctx.fillStyle = "#FDE8E8"; ctx.fillRect(X0, y0, X1 - X0, RH); }
+    ctx.fillStyle = LINE; ctx.fillRect(X0, y0 + RH - 2, X1 - X0, 3);
+    text(r.loai, 100, cy, { size: 33, bold: true });
+    text(r.ngay, 851, cy, { size: 32, bold: !!r.bold, align: "center" });
+    [[r.cat, 1300], [r.non, 1600], [r.tong, 1900]].forEach(([v, x]) => {
+      text(fmtVnd(v), x, cy, { size: 32, bold: !!r.bold, color: v < 0 ? RED : DARK, align: "right" });
     });
   });
+
+  // --- khung tổng chênh lệch (dưới)
+  ctx.fillStyle = "#FDE9E9"; rr(70, 985, 1860, 165, 36); ctx.fill();
+  ctx.strokeStyle = "#E23B3B"; ctx.lineWidth = 3; rr(71.5, 986.5, 1857, 162, 36); ctx.stroke();
+  text("TỔNG CHÊNH LỆCH KIỂM KÊ", 115, 1028, { size: 23, bold: true, color: GRAY });
+  text(`${fmtVnd(d.truyThu)} đ`, 115, 1087, { size: 62, bold: true, color: d.truyThu < 0 ? RED : DARK });
+  text("Truy thu tạm tính, chưa bao gồm lũy kế.", 935, 1090, { size: 31, color: DARK });
 }
 
 function KetQuaImage({ row }) {
@@ -442,14 +467,14 @@ function KetQuaImage({ row }) {
 
   return (
     <div>
-      <div style={{ position: "relative", border: "1px solid var(--border)", borderRadius: 8, background: "#fff", overflow: "hidden" }}>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, marginBottom: 8 }}>
+        <button className="fbtn" style={{ fontWeight: 700 }} onClick={copyImage} title="Copy ảnh để dán sang ứng dụng khác">
+          {state === "ok" ? "✅ Đã copy" : "📋 Copy ảnh"}
+        </button>
+        <button className="fbtn" onClick={downloadImage} title="Tải ảnh PNG về máy">⬇ Tải ảnh</button>
+      </div>
+      <div style={{ border: "1px solid var(--border)", borderRadius: 8, background: "#fff", overflow: "hidden" }}>
         <canvas ref={canvasRef} style={{ display: "block", width: "100%", height: "auto" }} />
-        <div style={{ position: "absolute", top: 8, right: 8, display: "flex", gap: 6 }}>
-          <button className="fbtn" style={{ background: "rgba(255,255,255,0.95)", fontWeight: 700 }} onClick={copyImage} title="Copy ảnh để dán sang ứng dụng khác">
-            {state === "ok" ? "✅ Đã copy" : "📋 Copy ảnh"}
-          </button>
-          <button className="fbtn" style={{ background: "rgba(255,255,255,0.95)" }} onClick={downloadImage} title="Tải ảnh PNG về máy">⬇ Tải ảnh</button>
-        </div>
       </div>
       {state === "err" && <div style={{ marginTop: 8, fontSize: 12, color: "var(--danger)" }}>{errText}</div>}
       <div style={{ marginTop: 8, fontSize: 11.5, color: "var(--text-400)" }}>
