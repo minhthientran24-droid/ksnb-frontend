@@ -364,8 +364,8 @@ function fmtRange(a, b) {
 //  • Dòng Tổng = từ ngày sớm nhất đến ngày muộn nhất của các dòng trên
 // soLieu = kết quả /ket-qua-kiem-ke-t12/shop (data "Tải lên kết quả kiểm kê Ver T12" của THÁNG KIỂM KÊ):
 //  Cắt liều:     allshop = "Allshop - Cắt liều"; tự động Cân tồn = "Tự động Cân Tồn - Cắt liều"; thanh lý = 0; Tổng = "Tổng cắt liều (tính)"
-//  Non cắt liều: allshop = "Allshop - Non cắt liều"; tự động Cân tồn = "Tự động Cân Tồn - Non cắt liều"; thanh lý = "Kiểm kê thanh lý"; Tổng = "Tổng non cắt liều"
-//  Cột "Tổng" = Cắt liều (nếu > 0 thì tính 0) + Non cắt liều. Shop/tháng chưa có data -> các ô số hiện "-".
+//  Ngoài cắt liều: allshop = "Allshop - Non cắt liều"; tự động Cân tồn = "Tự động Cân Tồn - Non cắt liều"; thanh lý = "Kiểm kê thanh lý"; Tổng = "Tổng non cắt liều"
+//  Cột "Tổng" = Cắt liều (nếu > 0 thì tính 0) + Ngoài cắt liều. Shop/tháng chưa có data -> các ô số hiện "-".
 function buildKetQuaData(row, base, soLieu) {
   const sl = soLieu && soLieu.co_du_lieu ? soLieu.so_lieu : null;
   const v = (k) => (sl && sl[k] != null ? sl[k] : null);
@@ -374,7 +374,7 @@ function buildKetQuaData(row, base, soLieu) {
     { cat: v("tu_dong_cat"), non: v("tu_dong_non") },
     { cat: sl ? 0 : null, non: v("thanh_ly") },
   ];
-  // Cột "Tổng" = Cắt liều + Non cắt liều, NHƯNG Cắt liều > 0 thì tính bằng 0 (chỉ cộng Cắt liều khi < 0) — chốt 09/12
+  // Cột "Tổng" = Cắt liều + Ngoài cắt liều, NHƯNG Cắt liều > 0 thì tính bằng 0 (chỉ cộng Cắt liều khi < 0) — chốt 09/12
   const tongCot = (r) => (r.cat == null || r.non == null ? null : (r.cat > 0 ? 0 : r.cat) + r.non);
   const dong = base.dong.map((r, i) => ({ ...r, ...so[i] }));
   dong.forEach((r) => { r.tong = tongCot(r); });
@@ -498,7 +498,7 @@ function drawKetQuaImage(canvas, row, d, logos = {}) {
   text("Loại kiểm kê", 100, headY, { size: 30, bold: true, color: "#fff" });
   text("Ngày phát sinh", 851, headY, { size: 30, bold: true, color: "#fff", align: "center" });
   text("Cắt liều", 1300, headY, { size: 30, bold: true, color: "#fff", align: "right" });
-  text("Non cắt liều", 1600, headY, { size: 30, bold: true, color: "#fff", align: "right" });
+  text("Ngoài cắt liều", 1600, headY, { size: 30, bold: true, color: "#fff", align: "right" });
   text("Tổng", 1900, headY, { size: 30, bold: true, color: "#fff", align: "right" });
 
   const rows = [
