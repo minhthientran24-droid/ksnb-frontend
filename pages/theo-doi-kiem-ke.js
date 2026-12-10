@@ -48,13 +48,13 @@ const statusLabel = (code) => STATUS_LABELS[code] || code || "—";
 // tính Chủ nhật vào số ngày kiểm, nên mỗi Chủ nhật vướng trong khoảng
 // (Ngày kiểm, Hôm nay] bị loại trừ 1 ngày khỏi kết quả.
 // Chốt 09/12 — quy tắc xem "Kết quả kiểm kê": shop CHƯA có Ngày chốt kiểm kê thì không xem được; Ngày chốt = ngày D thì
-// từ 10:00 ngày D+1 (giờ Việt Nam) mới xem được. Chưa tới hạn -> nút mờ.
+// từ 09:00 ngày D+1 (giờ Việt Nam) mới xem được. Chưa tới hạn -> nút mờ.
 function ketQuaMoLuc(ngayChot) {
   const d = String(ngayChot || "").slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
   const t = new Date(d + "T00:00:00Z");
   t.setUTCDate(t.getUTCDate() + 1);
-  return t.toISOString().slice(0, 10) + " 10:00:00"; // chuỗi "YYYY-MM-DD HH:MM:SS" (giờ VN) để so sánh trực tiếp
+  return t.toISOString().slice(0, 10) + " 09:00:00"; // chuỗi "YYYY-MM-DD HH:MM:SS" (giờ VN) để so sánh trực tiếp
 }
 function nowVn() {
   return new Date().toLocaleString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }); // "YYYY-MM-DD HH:MM:SS"
@@ -180,7 +180,7 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
   const [, setTick] = useState(0);
   useEffect(() => {
     if (!showKetQua) return undefined;
-    const id = setInterval(() => setTick((v) => v + 1), 60000); // cập nhật mỗi phút để nút "Kết quả kiểm kê" tự sáng khi tới 10h D+1
+    const id = setInterval(() => setTick((v) => v + 1), 60000); // cập nhật mỗi phút để nút "Kết quả kiểm kê" tự sáng khi tới 9h D+1
     return () => clearInterval(id);
   }, [showKetQua]);
   const numRank = (v) => (v == null ? -1 : v);
@@ -310,7 +310,7 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
                         );
                       })()}
                       {showKetQua && (() => {
-                        // Chốt 09/12 — nút "Kết quả kiểm kê" kế bên nút Hủy; chưa có ngày chốt / chưa tới 10h D+1 thì mờ + không bấm được
+                        // Chốt 09/12 — nút "Kết quả kiểm kê" kế bên nút Hủy; chưa có ngày chốt / chưa tới 9h D+1 thì mờ + không bấm được
                         const kq = ketQuaStatus(r);
                         return (
                           <button
@@ -1265,7 +1265,7 @@ export default function TheoDoiKiemKePage() {
                     {mc(r.uoc_tinh_truy_thu)}
                     <td>{r.nv_kiem_ke || "-"}</td>
                     {nhom === "long_chau" && (() => {
-                      // Chốt 09/12 — cùng rule nút "Kết quả kiểm kê" ở tab Đang kiểm: chưa có ngày chốt / chưa tới 10:00 ngày D+1 thì mờ, không bấm được
+                      // Chốt 09/12 — cùng rule nút "Kết quả kiểm kê" ở tab Đang kiểm: chưa có ngày chốt / chưa tới 09:00 ngày D+1 thì mờ, không bấm được
                       const kq = ketQuaStatus(r);
                       return (
                         <td style={{ whiteSpace: "nowrap" }}>
