@@ -383,7 +383,12 @@ function buildKetQuaData(row, base, soLieu) {
   base = { ...base, dong, tong, tongChenhLech: tong.tong }; // khung đáy "Tổng chênh lệch kiểm kê" = ô Tổng của dòng Tổng chênh lệch (chốt 09/12)
   const ky = { co_du_lieu: !!(soLieu && soLieu.ky_den), tu: soLieu && soLieu.ky_tu, den: soLieu && soLieu.ky_den };
   const kiem = String(row.ngay_kiem || "").slice(0, 10);
-  const chot = String(row.ngay_chot_kiem_ke || "").slice(0, 10);
+  // Tab Đã kiểm: máy chủ chỉ trả ngay_chot_kiem_ke cho admin -> role khác suy ra từ ket_qua_mo_luc (= 09:00 ngày chốt + 1) để ngày phát sinh không bị trống
+  let chot = String(row.ngay_chot_kiem_ke || "").slice(0, 10);
+  if (!chot && row.ket_qua_mo_luc) {
+    const [yy, mm, dd] = String(row.ket_qua_mo_luc).slice(0, 10).split("-").map(Number);
+    if (yy && mm && dd) chot = new Date(Date.UTC(yy, mm - 1, dd - 1)).toISOString().slice(0, 10);
+  }
   const kyOk = !!(ky && ky.co_du_lieu);
   const thangTxt = kiem ? `${kiem.slice(5, 7)}/${kiem.slice(0, 4)}` : "";
   const dates = [kiem, chot, kyOk ? ky.tu : "", kyOk ? ky.den : ""].filter(Boolean).sort();
@@ -587,7 +592,7 @@ function KetQuaImage({ row, onSoLieu }) {
     catDuongRef.current = !!data.catDuong;
     drawKetQuaImage(masterRef.current, row, data, logos);
     renderPreview(masterRef.current, canvasRef.current);
-  }, [logos, soLieu, row.ma_shop, row.ten_shop, row.ksnb, row.ngay_kiem, row.ngay_chot_kiem_ke]);
+  }, [logos, soLieu, row.ma_shop, row.ten_shop, row.ksnb, row.ngay_kiem, row.ngay_chot_kiem_ke, row.ket_qua_mo_luc]);
 
   function toBlob() {
     return new Promise((resolve) => masterRef.current.toBlob(resolve, "image/png"));
@@ -1295,7 +1300,7 @@ export default function TheoDoiKiemKePage() {
                           <button
                             className="fbtn" disabled={!kq.ok} title={kq.title}
                             style={!kq.ok ? { opacity: 0.3, cursor: "not-allowed", background: "#F1F3F6", color: "#9AA3B2", borderColor: "#E1E5EB", filter: "grayscale(1)" } : undefined}
-                            onClick={() => setKetQuaShop({ ma_shop: r.ma_shop, ten_shop: r.ten_shop, ngay_kiem: r.ngay_kiem_ke, ngay_chot_kiem_ke: r.ngay_chot_kiem_ke, ksnb: r.nv_kiem_ke })}
+                            onClick={() => setKetQuaShop({ ma_shop: r.ma_shop, ten_shop: r.ten_shop, ngay_kiem: r.ngay_kiem_ke, ngay_chot_kiem_ke: r.ngay_chot_kiem_ke, ket_qua_mo_luc: r.ket_qua_mo_luc, ksnb: r.nv_kiem_ke })}
                           >📊 Kết quả kiểm kê</button>
                         </td>
                       );
