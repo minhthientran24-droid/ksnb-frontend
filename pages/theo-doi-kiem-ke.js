@@ -390,8 +390,11 @@ function buildKetQuaData(row, base, soLieu) {
   const rkc = fmtRange(kiem, chot);
   const rky = kyOk ? fmtRange(ky.tu, ky.den) : "-";
   const ngay = [rkc, rky, rkc];
+  // Có ô "Cắt liều" > 0 (bị tính về 0 ở cột Tổng) -> ghi chú dưới ảnh + khi copy kèm ảnh quy định (chốt 11/12)
+  const catDuong = [...dong, tong].some((r) => r.cat != null && r.cat > 0);
   return {
     ...base,
+    catDuong,
     kyText: kyOk ? `${dmy(ky.tu)} – ${dmy(ky.den)}` : `Chưa có data tháng ${thangTxt}`,
     dong: base.dong.map((r, i) => ({ ...r, ngay: ngay[i] })),
     tong: { ...base.tong, ngay: dates.length ? fmtRange(dates[0], dates[dates.length - 1]) : "-" },
@@ -406,7 +409,7 @@ function fmtVnd(n) {
 
 function drawKetQuaImage(canvas, row, d, logos = {}) {
   // Vẽ theo mẫu thiết kế "Slide_Kiem_ke_Shop_81738" (chốt 09/12) trên khung 2000 x 1200 (tọa độ thiết kế = điểm ảnh của ảnh xuất ra).
-  const W = 2000, H = 1200, S = 2; // xuất ảnh gấp đôi (4000 x 2400) cho nét khi copy / tải / dán sang ứng dụng khác
+  const W = 2000, H = d.catDuong ? 1270 : 1200, S = 2; // xuất ảnh gấp đôi (4000 x 2400) cho nét khi copy / tải / dán sang ứng dụng khác
   canvas.width = W * S;
   canvas.height = H * S;
   const ctx = canvas.getContext("2d");
@@ -426,8 +429,8 @@ function drawKetQuaImage(canvas, row, d, logos = {}) {
     ctx.arcTo(x, y, x + w, y, r);
     ctx.closePath();
   };
-  const text = (t, x, y, { size = 32, bold = false, color = DARK, align = "left" } = {}) => {
-    ctx.font = f(bold, size);
+  const text = (t, x, y, { size = 32, bold = false, color = DARK, align = "left", italic = false } = {}) => {
+    ctx.font = (italic ? "italic " : "") + f(bold, size);
     ctx.fillStyle = color;
     ctx.textAlign = align;
     ctx.textBaseline = "middle";
@@ -523,6 +526,7 @@ function drawKetQuaImage(canvas, row, d, logos = {}) {
   text("TỔNG CHÊNH LỆCH KIỂM KÊ", 115, 1028, { size: 23, bold: true, color: GRAY });
   text(d.tongChenhLech == null ? "-" : `${fmtVnd(d.tongChenhLech)} đ`, 115, 1087, { size: 62, bold: true, color: d.tongChenhLech < 0 ? NEG : d.tongChenhLech > 0 ? POS : DARK });
   text("Giá trị kiểm kê tạm tính đến thời điểm hiện tại, chưa bao gồm lũy kế", 1895, 1090, { size: 30, color: DARK, align: "right" });
+  if (d.catDuong) text("*Theo quy định hàng cắt liều thừa không được cấn trừ với các hàng khác", 115, 1215, { size: 30, bold: true, italic: true, color: NEG });
 }
 
 // Thu nhỏ ảnh lớn xuống đúng kích thước hiển thị theo từng bước /2 (mượt, không răng cưa như để trình duyệt tự co)
@@ -548,10 +552,11 @@ function renderPreview(master, preview) {
 function KetQuaImage({ row, onSoLieu }) {
   const canvasRef = useRef(null); // khung xem trên web (đã thu nhỏ vừa màn hình)
   const masterRef = useRef(null); // ảnh gốc độ phân giải cao — dùng để copy / tải
+  const catDuongRef = useRef(false); // kết quả có Cắt liều > 0 -> copy kèm ảnh quy định (không hiện trên UI)
   const [state, setState] = useState(""); // "" | "ok" | "err" | "tai"
   const [errText, setErrText] = useState("");
 
-  const [logos, setLogos] = useState(null); // null = đang tải logo
+  const [logos, setLogos] = useState(null); // null = đang tải logo (gồm cả ảnh quy định cắt liều: logos.qd)
   const [soLieu, setSoLieu] = useState(undefined); // số liệu shop từ data T12 của tháng kiểm kê (undefined = đang tải)
   useEffect(() => {
     let alive = true;
@@ -570,25 +575,43 @@ function KetQuaImage({ row, onSoLieu }) {
       im.src = src;
     });
     let alive = true;
-    Promise.all([load("/kqkk/logo-nha-thuoc-long-chau-trang.png"), load("/kqkk/logo-fpt-retail.png")]).then(([lc, fpt]) => {
-      if (alive) setLogos({ lc, fpt });
+    Promise.all([load("/kqkk/logo-nha-thuoc-long-chau-trang.png"), load("/kqkk/logo-fpt-retail.png"), load("/kqkk/quy-dinh-cat-lieu.webp")]).then(([lc, fpt, qd]) => {
+      if (alive) setLogos({ lc, fpt, qd });
     });
     return () => { alive = false; };
   }, []);
   useEffect(() => {
     if (!logos || soLieu === undefined || !canvasRef.current) return;
     if (!masterRef.current) masterRef.current = document.createElement("canvas");
-    drawKetQuaImage(masterRef.current, row, buildKetQuaData(row, KQ_DEMO, soLieu), logos);
+    const data = buildKetQuaData(row, KQ_DEMO, soLieu);
+    catDuongRef.current = !!data.catDuong;
+    drawKetQuaImage(masterRef.current, row, data, logos);
     renderPreview(masterRef.current, canvasRef.current);
   }, [logos, soLieu, row.ma_shop, row.ten_shop, row.ksnb, row.ngay_kiem, row.ngay_chot_kiem_ke]);
 
   function toBlob() {
     return new Promise((resolve) => masterRef.current.toBlob(resolve, "image/png"));
   }
+  // Clipboard của trình duyệt chỉ nhận 1 ảnh mỗi lần copy -> khi cần kèm quy định thì ghép ảnh quy định xuống DƯỚI ảnh kết quả thành 1 ảnh
+  async function toBlobKemQuyDinh() {
+    const qd = logos && logos.qd;
+    if (!catDuongRef.current || !qd) return toBlob();
+    const m = masterRef.current;
+    const W = 2000, kqH = Math.round(W * m.height / m.width);
+    const qdW = 1400, qdH = Math.round(qdW * qd.naturalHeight / qd.naturalWidth), gap = 50;
+    const c = document.createElement("canvas");
+    c.width = W; c.height = kqH + gap + qdH;
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    g.drawImage(m, 0, 0, W, kqH);
+    g.drawImage(qd, (W - qdW) / 2, kqH + gap, qdW, qdH);
+    return new Promise((resolve) => c.toBlob(resolve, "image/png"));
+  }
   async function copyImage() {
     setState(""); setErrText("");
     try {
-      const blob = await toBlob();
+      const blob = await toBlobKemQuyDinh();
       if (!navigator.clipboard || typeof ClipboardItem === "undefined") throw new Error("Trình duyệt chưa hỗ trợ copy ảnh — dùng nút Tải ảnh.");
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
       setState("ok");
