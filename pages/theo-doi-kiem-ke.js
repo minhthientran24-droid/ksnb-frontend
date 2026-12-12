@@ -166,7 +166,7 @@ function llvStatusText(r, soNgayKiem) {
 // "Shop được chia - Chuẩn bị kiểm kê" (có nút Dời lịch) và "Đang kiểm" (chỉ
 // xem, có thêm cột Số ngày kiểm + cảnh báo trễ hạn, mặc định sắp theo số
 // ngày giảm dần — vẫn bấm đổi cột/chiều sắp được như mọi cột khác).
-function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpenReschedule, showHuy, onOpenHuy, emptyText, showSoNgayKiem, showTicket, showNgayChot, compactDate, showDsTl, dsTlData, dsTlBusy, onDownloadDsTl, showKetQua, onOpenKetQua }) {
+function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpenReschedule, showHuy, onOpenHuy, emptyText, showSoNgayKiem, showTicket, showNgayChot, compactDate, showDsTl, dsTlData, dsTlBusy, onDownloadDsTl, showKetQua, onOpenKetQua, exportName }) {
   const sort = useLlvSort(showSoNgayKiem ? "so_ngay_kiem" : null, "desc");
   const [xnkShop, setXnkShop] = useState(null); // popup Xuất khác - Nhập khác của shop (từ Ngày kiểm tới Ngày chốt)
 
@@ -211,6 +211,39 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
     trang_thai: (r) => llvStatusText(r, showSoNgayKiem ? r._soNgayKiem : null),
   });
 
+  // Tải danh sách shop (chốt 13/12) — đúng các dòng + cột đang hiển thị (đã lọc cột + sắp xếp), dùng chung API xuất Excel của tab "Đã kiểm"
+  const [exportBusy, setExportBusy] = useState(false);
+  const dmyGio = (v) => { const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/); return m ? `${m[3]}/${m[2]}/${m[1]}${m[4] ? ` ${m[4]}:${m[5]}` : ""}` : (v || ""); };
+  async function handleExport() {
+    const cols = [
+      ["Vùng", (r) => r.vung],
+      ["Mã shop", (r) => r.ma_shop],
+      ["Tên shop", (r) => r.ten_shop],
+      ["KSNB phụ trách", (r) => r.ksnb],
+      ["Ngày kiểm", (r) => dmyGio(r.ngay_kiem)],
+      ...(showNgayChot ? [["Ngày chốt kiểm kê", (r) => dmyGio(r.ngay_chot_kiem_ke)]] : []),
+      ...(showSoNgayKiem ? [["Số ngày kiểm", (r) => r._soNgayKiem]] : []),
+      ["Hình thức", (r) => r.hinh_thuc],
+      ["Trạng thái", (r) => llvStatusText(r, showSoNgayKiem ? r._soNgayKiem : null)],
+      ...(showTicket ? [["Ticket thông báo", (r) => JOB_STATUS_LABELS[r.ticket_status || ""] || r.ticket_status || ""]] : []),
+    ];
+    setExportBusy(true);
+    try {
+      await exportDaKiemExcel({
+        period: String(data.date || ""),
+        nhom: "long_chau",
+        ten_sheet: (exportName || "Danh sách shop").slice(0, 31),
+        ten_file: `${exportName || "Danh sách shop"} - ${data.date}`,
+        columns: cols.map(([label]) => ({ label, type: "text" })),
+        rows: rows.map((r) => cols.map(([, get]) => { const v = get(r); return v == null ? "" : String(v); })),
+      });
+    } catch (e) {
+      alert("❌ " + e.message);
+    } finally {
+      setExportBusy(false);
+    }
+  }
+
   const colCount = 7 + (showNgayChot ? 1 : 0) + (showSoNgayKiem ? 1 : 0) + (showTicket ? 1 : 0) + (showDoiLich ? 1 : 0) + ((showHuy || showDsTl || showKetQua) ? 1 : 0);
 
   return (
@@ -222,6 +255,9 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
           {mcf.active ? `${rows.length}/${data.rows.length} shop (đang lọc)` : `${data.rows.length} shop`}
           {mcf.active && <button className="fbtn" style={{ marginLeft: 8 }} onClick={mcf.clear}>✕ Bỏ lọc cột</button>}
           {!isAdmin && " · chỉ hiện shop do bạn phụ trách"}
+          <button className="fbtn" style={{ marginLeft: 8, fontWeight: 700 }} disabled={exportBusy || rows.length === 0} onClick={handleExport} title="Tải danh sách shop đang hiển thị (theo bộ lọc / sắp xếp hiện tại) về file Excel">
+            {exportBusy ? "Đang xuất..." : "⬇ Tải danh sách shop"}
+          </button>
         </span>
       </div>
       <div className="card-body">
@@ -1051,6 +1087,7 @@ export default function TheoDoiKiemKePage() {
       {loai === "shop_chia_hom_nay" && shopHomNay && (
         <LlvRowsTable
           title="Shop được chia - Chuẩn bị kiểm kê"
+          exportName="Shop được chia - Chuẩn bị kiểm kê"
           data={shopHomNay}
           isAdmin={isAdmin}
           showTicket
@@ -1068,6 +1105,7 @@ export default function TheoDoiKiemKePage() {
       {loai === "dang_kiem" && dangKiemData && (
         <LlvRowsTable
           title="Shop đang kiểm kê"
+          exportName="Shop đang kiểm kê"
           data={dangKiemData}
           isAdmin={isAdmin}
           showDoiLich={false}
