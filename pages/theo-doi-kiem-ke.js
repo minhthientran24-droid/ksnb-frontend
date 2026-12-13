@@ -322,6 +322,7 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
           {mcf.active && <button className="fbtn" style={{ marginLeft: 8 }} onClick={mcf.clear}>✕ Bỏ lọc cột</button>}
           {!isAdmin && " · chỉ hiện shop do bạn phụ trách"}
           {onOpenThanhLyInfo && <button className="fbtn" style={{ marginLeft: 8, fontWeight: 700 }} onClick={onOpenThanhLyInfo} title="Dán dữ liệu thanh lý để ghi nối tiếp vào file Excel">📥 Tải lên thông tin thanh lý</button>}
+          {onOpenThanhLyInfo && <button className="fbtn" style={{ marginLeft: 8 }} onClick={() => downloadThanhLyInfo().catch((e) => alert("❌ " + e.message))} title="Tải file Excel gồm toàn bộ thông tin thanh lý đã ghi (kèm Ngày ghi, Người ghi)">⬇ Tải file thông tin thanh lý</button>}
           <button className="fbtn" style={{ marginLeft: 8, fontWeight: 700 }} disabled={exportBusy || rows.length === 0} onClick={handleExport} title="Tải danh sách shop đang hiển thị (theo bộ lọc / sắp xếp hiện tại) về file Excel">
             {exportBusy ? "Đang xuất..." : "⬇ Tải danh sách shop"}
           </button>
