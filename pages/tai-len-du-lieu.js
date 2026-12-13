@@ -47,9 +47,25 @@ const CURRENT_MONTH = String(now.getMonth() + 1).padStart(2, "0");
 const CURRENT_YEAR = now.getFullYear();
 const YEAR_OPTIONS = [CURRENT_YEAR - 1, CURRENT_YEAR, CURRENT_YEAR + 1];
 
+// Chốt 13/12 — mỗi khối trong trang mặc định THU GỌN (ẩn nội dung), bấm vào tiêu đề khối mới mở ra. Body vẫn mount (chỉ display:none) nên không mất state/ref.
+function useCollapse() {
+  const [open, setOpen] = useState(false);
+  return {
+    open,
+    headProps: { onClick: () => setOpen((v) => !v), style: { cursor: "pointer", userSelect: "none" }, title: open ? "Bấm để thu gọn" : "Bấm để mở" },
+    bodyStyle: (base) => ({ ...(base || {}), display: open ? (base && base.display) : "none" }),
+  };
+}
+
 export default function TaiLenDuLieuPage() {
   const router = useRouter();
   const { can } = useAllowedKeys();
+  const cTc = useCollapse();
+  const cKk = useCollapse();
+  const cCd = useCollapse();
+  const cLk = useCollapse();
+  const cTt = useCollapse();
+  const cXk = useCollapse();
   const [checked, setChecked] = useState(false);
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
@@ -291,13 +307,13 @@ export default function TaiLenDuLieuPage() {
           riêng từng nhóm (chốt 27/08 lần 23 — trước đó mỗi nhóm 1 khối
           tiêu đề riêng bên trong). ---- */}
       <div className="card" style={{ display: can("/tai-len-du-lieu::tham-chieu") ? undefined : "none" }}>
-        <div className="card-head">
-          <h3>🗂️ Dữ liệu tham chiếu</h3>
-          <button className="fbtn" disabled={refTemplateBusy} onClick={handleDownloadRefTemplate}>
+        <div className="card-head" {...cTc.headProps}>
+          <h3>{cTc.open ? "▼" : "▶"} 🗂️ Dữ liệu tham chiếu</h3>
+          <button className="fbtn" disabled={refTemplateBusy} onClick={(e) => { e.stopPropagation(); handleDownloadRefTemplate(); }}>
             {refTemplateBusy ? "Đang tải..." : "📥 Tải template (10 sheet)"}
           </button>
         </div>
-        <div className="card-body">
+        <div className="card-body" style={cTc.bodyStyle()}>
           <ReferenceFilesPanel bare hideHeader items={ALL_REFERENCE_ITEMS} />
         </div>
       </div>
@@ -308,8 +324,8 @@ export default function TaiLenDuLieuPage() {
 
       {/* ---- Báo cáo kiểm kê (tháng) — xử lý ngay ---- */}
       <div className="card" style={{ display: can("/tai-len-du-lieu::kiem-ke-thang") ? undefined : "none" }}>
-        <div className="card-head"><h3>Báo cáo kiểm kê (tháng)</h3></div>
-        <div className="card-body" style={{ padding: "16px 20px" }}>
+        <div className="card-head" {...cKk.headProps}><h3>{cKk.open ? "▼" : "▶"} Báo cáo kiểm kê (tháng)</h3></div>
+        <div className="card-body" style={cKk.bodyStyle({ padding: "16px 20px" })}>
           <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
             Kiểm kê hàng hóa — chốt 1 lần/tháng, gồm 4 mục: thống kê truy thu, TB shop 3 tháng, TB nhân viên, top shop.
             Upload đúng file theo mẫu <strong>bao-cao-kiem-ke-thang-TEMPLATE.xlsx</strong> — hệ thống đọc, tính toán và
@@ -382,11 +398,11 @@ export default function TaiLenDuLieuPage() {
 
       {/* ---- Báo cáo kiểm soát chủ đề (tháng) — vẫn qua PC xử lý ---- */}
       <div className="card" style={{ display: can("/tai-len-du-lieu::chu-de-thang") ? undefined : "none" }}>
-        <div className="card-head">
-          <h3>Báo cáo kiểm soát chủ đề (tháng)</h3>
+        <div className="card-head" {...cCd.headProps}>
+          <h3>{cCd.open ? "▼" : "▶"} Báo cáo kiểm soát chủ đề (tháng)</h3>
           <span className="note">{chuDeRows.length} file chờ xử lý</span>
         </div>
-        <div className="card-body" style={{ padding: "16px 20px" }}>
+        <div className="card-body" style={cCd.bodyStyle({ padding: "16px 20px" })}>
           <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
             Chủ đề trọng tâm kiểm soát trong tháng — chốt 1 lần/tháng. File lưu tạm trên server, PC riêng tải về xử lý.
           </p>
@@ -468,11 +484,11 @@ export default function TaiLenDuLieuPage() {
       {/* ---- Dữ liệu Lũy Kế — mỗi THÁNG 1 bộ data riêng, up tháng nào chỉ
           xóa/ghi đúng tháng đó, không đụng các tháng khác (chốt 27/08 lần 2) ---- */}
       <div className="card" style={{ display: can("/tai-len-du-lieu::luy-ke") ? undefined : "none" }}>
-        <div className="card-head">
-          <h3>Dữ liệu Lũy Kế</h3>
+        <div className="card-head" {...cLk.headProps}>
+          <h3>{cLk.open ? "▼" : "▶"} Dữ liệu Lũy Kế</h3>
           <span className="note">{luyKeMonths.length > 0 ? `${luyKeMonths.length} tháng đã có data` : "Chưa có dữ liệu"}</span>
         </div>
-        <div className="card-body" style={{ padding: "16px 20px" }}>
+        <div className="card-body" style={cLk.bodyStyle({ padding: "16px 20px" })}>
           <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
             File đúng mẫu cột: <strong>Mã Long Châu | Tên Long Châu | Luỹ kế được giữ lại</strong>.
             Mỗi tháng có 1 bộ data riêng — up cho tháng nào sẽ <strong>XÓA SẠCH data cũ của ĐÚNG tháng đó</strong> rồi
@@ -552,11 +568,11 @@ export default function TaiLenDuLieuPage() {
       {/* ---- Dữ liệu Truy thu thực tế (chốt 22/10) — mỗi THÁNG 1 bộ data, up tháng nào chỉ thay đúng tháng đó;
           hiển thị ở "Tra cứu thông tin" (theo Mã shop / theo tên nhân viên, tối đa 12 tháng gần nhất) ---- */}
       <div className="card" style={{ display: can("/tai-len-du-lieu::truy-thu") ? undefined : "none" }}>
-        <div className="card-head">
-          <h3>Dữ liệu Truy thu thực tế</h3>
+        <div className="card-head" {...cTt.headProps}>
+          <h3>{cTt.open ? "▼" : "▶"} Dữ liệu Truy thu thực tế</h3>
           <span className="note">{truyThuMonths.length > 0 ? `${truyThuMonths.length} tháng đã có data` : "Chưa có dữ liệu"}</span>
         </div>
-        <div className="card-body" style={{ padding: "16px 20px" }}>
+        <div className="card-body" style={cTt.bodyStyle({ padding: "16px 20px" })}>
           <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
             File gồm các cột: <strong>Mã nhân viên | Tên nhân viên | Mã shop | Tên Shop | Tổng Truy thu shop | Ngày kiểm kê |
             Thời gian làm việc xác định truy thu | Hệ số | Truy thu | Điều chỉnh | Số tiền truy thu (Sau điều chỉnh)</strong>.
@@ -652,11 +668,11 @@ export default function TaiLenDuLieuPage() {
           THÁNG 1 bộ data riêng, up tháng nào chỉ xóa/ghi đúng tháng đó
           (chốt 27/08 lần 5) ---- */}
       <div className="card" style={{ display: can("/tai-len-du-lieu::can-ton-xknk") ? undefined : "none" }}>
-        <div className="card-head">
-          <h3>Data Cân tồn XK-NK</h3>
+        <div className="card-head" {...cXk.headProps}>
+          <h3>{cXk.open ? "▼" : "▶"} Data Cân tồn XK-NK</h3>
           <span className="note">{xknkMonths.length > 0 ? `${xknkMonths.length} tháng đã có data` : "Chưa có dữ liệu"}</span>
         </div>
-        <div className="card-body" style={{ padding: "16px 20px" }}>
+        <div className="card-body" style={cXk.bodyStyle({ padding: "16px 20px" })}>
           <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
             File báo cáo Xuất Khác - Nhập Khác gốc (do anh Thiện xuất, dạng .csv) — dùng cho tab
             "Theo dõi cân tồn" ở menu <strong>Theo dõi XK-NK</strong>. Mỗi tháng có 1 bộ data riêng — up cho
@@ -775,6 +791,7 @@ function downloadBase64Xlsx(base64, filename) {
 // (cột ngày là ngày thật, cột tiền là số) và LƯU LẠI trên server THEO KỲ (THÁNG) để dùng ở các bước sau: mỗi tháng 1 bộ dữ liệu riêng (mỗi dòng ở bảng = 1 tháng),
 // up lại đúng tháng đó thì thay, các tháng khác giữ nguyên; có nút xoá dữ liệu từng tháng.
 function KetQuaKiemKeT12Card({ visible }) {
+  const cT12 = useCollapse();
   const [period, setPeriod] = useState({ month: CURRENT_MONTH, year: CURRENT_YEAR });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // { ok, text }
@@ -819,11 +836,11 @@ function KetQuaKiemKeT12Card({ visible }) {
 
   return (
     <div className="card" style={{ display: visible ? undefined : "none" }}>
-      <div className="card-head">
-        <h3>Tải lên kết quả kiểm kê Ver T12</h3>
+      <div className="card-head" {...cT12.headProps}>
+        <h3>{cT12.open ? "▼" : "▶"} Tải lên kết quả kiểm kê Ver T12</h3>
         <span className="note">{months.length > 0 ? `${months.length} tháng đã có data` : "Chưa có dữ liệu"}</span>
       </div>
-      <div className="card-body" style={{ padding: "16px 20px" }}>
+      <div className="card-body" style={cT12.bodyStyle({ padding: "16px 20px" })}>
         <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
           Chọn <strong>kỳ (tháng) của data</strong>, rồi tải lên file <strong>"Data kiểm kê - Trước xử lý"</strong> (.xlsx, mỗi dòng ở cột A là 1 dòng CSV, hiện 16 cột — cột ngày và cột số nhận theo tiêu đề).
           Hệ thống <strong>tách cột</strong> thành <strong>"Data kiểm kê - Sau xử lý"</strong> và <strong>lưu lại</strong> để dùng cho các bước sau. Mỗi tháng 1 bộ dữ liệu riêng — up cho tháng nào
@@ -884,6 +901,7 @@ function KetQuaKiemKeT12Card({ visible }) {
 // DS Thanh Lý TỔNG (chốt 08/12) — file tồn kho thanh lý của rất nhiều shop (sheet "Ton kho", Mã shop = 5 ký tự đầu của "Mã Kho"). Chọn NGÀY THAM CHIẾU:
 // chỉ khi ngày tham chiếu = ngày kiểm kê (theo lịch) của shop thì nút "Tải DS Thanh Lý" ở tab "Đang kiểm" (Theo dõi kiểm kê) mới có data.
 function DsThanhLyTongCard({ visible }) {
+  const cTl = useCollapse();
   const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const [ngay, setNgay] = useState(todayIso());
   const [busy, setBusy] = useState(false);
@@ -923,11 +941,11 @@ function DsThanhLyTongCard({ visible }) {
 
   return (
     <div className="card" style={{ display: visible ? undefined : "none" }}>
-      <div className="card-head">
-        <h3>DS Thanh Lý tổng (nhiều shop)</h3>
+      <div className="card-head" {...cTl.headProps}>
+        <h3>{cTl.open ? "▼" : "▶"} DS Thanh Lý tổng (nhiều shop)</h3>
         <span className="note">{files.length > 0 ? `${files.length} ngày đã có data` : "Chưa có dữ liệu"}</span>
       </div>
-      <div className="card-body" style={{ padding: "16px 20px" }}>
+      <div className="card-body" style={cTl.bodyStyle({ padding: "16px 20px" })}>
         <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
           File tồn kho thanh lý của rất nhiều shop (sheet <strong>"Ton kho"</strong>, shop xác định bằng <strong>5 ký tự đầu của Mã Kho</strong>). Chọn <strong>ngày tham chiếu</strong> —
           khi ngày tham chiếu <strong>= ngày kiểm kê</strong> của shop thì nút <strong>"Tải DS Thanh Lý"</strong> ở tab <strong>Đang kiểm</strong> (Theo dõi kiểm kê) mới tải được danh sách
@@ -973,6 +991,7 @@ function DsThanhLyTongCard({ visible }) {
 }
 
 function DanhSachShopUploadBar() {
+  const cDs = useCollapse();
   const [busy, setBusy] = useState(false);
   const [templateBusy, setTemplateBusy] = useState(false);
   const [msg, setMsg] = useState(null); // { ok, text }
@@ -1022,8 +1041,8 @@ function DanhSachShopUploadBar() {
 
   return (
     <div className="card">
-      <div className="card-head"><h3>Danh sách shop (Phân công KSNB kiểm kê)</h3></div>
-      <div className="card-body" style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
+      <div className="card-head" {...cDs.headProps}><h3>{cDs.open ? "▼" : "▶"} Danh sách shop (Phân công KSNB kiểm kê)</h3></div>
+      <div className="card-body" style={cDs.bodyStyle({ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" })}>
         <button className="fbtn" disabled={templateBusy} onClick={handleDownloadTemplate}>
           {templateBusy ? "Đang tải..." : "📥 Tải file mẫu (2 cột đỏ = bắt buộc)"}
         </button>
