@@ -10,6 +10,7 @@ import {
   downloadDanhSachShopTemplate, downloadKiemKeThangTemplate, getTruyThuStatus, uploadTruyThu, downloadTruyThuTemplate,
   uploadDsThanhLyTong, getDsThanhLyTongStatus, deleteDsThanhLyTong,
   uploadKetQuaKiemKeT12, getKetQuaKiemKeT12Status, downloadKetQuaKiemKeT12, deleteKetQuaKiemKeT12,
+  uploadXknkTongHop, getXknkTongHopStatus, deleteXknkTongHop,
 } from "../lib/api";
 import { llv2BridgeLogin, llv2UploadDanhSach, llv2DownloadDanhSachUrl } from "../lib/llv2Api";
 
@@ -756,6 +757,7 @@ export default function TaiLenDuLieuPage() {
 
       <DsThanhLyTongCard visible={can("/tai-len-du-lieu::ds-thanh-ly-tong")} />
       <KetQuaKiemKeT12Card visible={can("/tai-len-du-lieu::ket-qua-kiem-ke-t12")} />
+      <XknkTongHopCard visible={can("/tai-len-du-lieu::xknk-tong-hop")} />
     </Layout>
   );
 }
@@ -886,6 +888,107 @@ function KetQuaKiemKeT12Card({ visible }) {
               ))}
             </tbody>
           </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Tải lên tổng hợp giá trị XK-NK (chốt 13/12) — MỖI THÁNG 1 file (CSV/Excel xuất từ skill tổng hợp XK-NK: Mã shop, Tên shop, Khu vực, Loại phiếu, Tổng nhập,
+// Tổng xuất, Tổng). Chọn tháng rồi up; up lại ĐÚNG tháng đó thì xoá dữ liệu cũ của tháng đó rồi ghi dữ liệu mới, các tháng khác giữ nguyên.
+function XknkTongHopCard({ visible }) {
+  const cXt = useCollapse();
+  const [period, setPeriod] = useState({ month: CURRENT_MONTH, year: CURRENT_YEAR });
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null); // { ok, text }
+  const [months, setMonths] = useState([]);
+  const inputRef = useRef(null);
+  const thangLabel = (t) => `${t.slice(5, 7)}/${t.slice(0, 4)}`;
+
+  function reload() {
+    getXknkTongHopStatus().then((r) => setMonths(r.months || [])).catch(() => {});
+  }
+  useEffect(() => { reload(); }, []);
+
+  async function onPick(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const thang = `${period.year}-${period.month}`;
+    const co = months.find((m) => m.thang === thang);
+    if (co && !confirm(`Tháng ${thangLabel(thang)} đã có dữ liệu (${co.filename}, ${co.so_dong.toLocaleString("vi-VN")} dòng). Tải file này lên sẽ XOÁ dữ liệu cũ của tháng ${thangLabel(thang)} và thay bằng dữ liệu mới (các tháng khác không đổi). Tiếp tục?`)) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await uploadXknkTongHop(file, thang);
+      setMsg({ ok: true, text: `✅ Đã lưu tháng ${thangLabel(r.thang)}: ${r.so_dong.toLocaleString("vi-VN")} dòng của ${r.so_shop.toLocaleString("vi-VN")} shop${r.da_thay ? ` (đã xoá ${r.da_thay.toLocaleString("vi-VN")} dòng dữ liệu cũ của tháng này)` : ""}.` });
+      reload();
+    } catch (err) {
+      setMsg({ ok: false, text: "❌ " + (err.message || "Upload thất bại") + " — dữ liệu cũ của tháng được giữ nguyên." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onDelete(m) {
+    if (!confirm(`Xoá toàn bộ dữ liệu tổng hợp giá trị XK-NK của tháng ${thangLabel(m.thang)} (${m.filename}, ${m.so_dong.toLocaleString("vi-VN")} dòng)? Không khôi phục được. Các tháng khác không bị ảnh hưởng.`)) return;
+    try { await deleteXknkTongHop(m.thang); setMsg({ ok: true, text: `✅ Đã xoá dữ liệu tháng ${thangLabel(m.thang)}.` }); reload(); } catch (err) { alert(err.message || "Xoá thất bại"); }
+  }
+
+  return (
+    <div className="card" style={{ display: visible ? undefined : "none" }}>
+      <div className="card-head" {...cXt.headProps}>
+        <h3>{cXt.open ? "▼" : "▶"} Tải lên tổng hợp giá trị XK-NK</h3>
+        <span className="note">{months.length > 0 ? `${months.length} tháng đã có data` : "Chưa có dữ liệu"}</span>
+      </div>
+      <div className="card-body" style={cXt.bodyStyle({ padding: "16px 20px" })}>
+        <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
+          Mỗi tháng <strong>1 file</strong>. Chọn <strong>tháng của data</strong>, rồi tải lên file <strong>.csv</strong> (UTF-8) hoặc <strong>.xlsx</strong> với 7 cột:
+          {" "}<em>Mã shop, Tên shop, Khu vực, Loại phiếu, Tổng nhập, Tổng xuất, Tổng (Nhập + Xuất)</em> (giá trị xuất để số âm). Tải lên lại <strong>đúng tháng đã có</strong> thì hệ thống
+          <strong> xoá dữ liệu cũ của tháng đó</strong> rồi ghi dữ liệu mới; các tháng khác giữ nguyên. File sai thì không lưu gì và dữ liệu cũ vẫn còn.
+        </p>
+        <div style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap" }}>
+          <div>
+            <label style={labelStyle}>Tháng</label>
+            <select value={period.month} onChange={(e) => setPeriod({ ...period, month: e.target.value })} disabled={busy} style={selectStyle}>
+              {MONTH_OPTIONS.map((m) => <option key={m} value={m}>Tháng {m}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={labelStyle}>Năm</label>
+            <select value={period.year} onChange={(e) => setPeriod({ ...period, year: Number(e.target.value) })} disabled={busy} style={selectStyle}>
+              {YEAR_OPTIONS.map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+          </div>
+          <div>
+            <input ref={inputRef} type="file" accept=".csv,.xlsx" onChange={onPick} disabled={busy} style={{ display: "none" }} />
+            <button type="button" className="upload-btn" disabled={busy} onClick={() => inputRef.current?.click()}>
+              📤 {busy ? "Đang xử lý..." : "Tải lên file XK-NK"}
+            </button>
+          </div>
+        </div>
+        {msg && <div className={msg.ok ? undefined : "placeholder-box"} style={msg.ok ? successBoxStyle : { marginTop: 14, borderColor: "var(--danger)", color: "var(--danger)" }}>{msg.text}</div>}
+        {months.length > 0 && (
+          <div style={{ marginTop: 16, overflowX: "auto" }}>
+            <table>
+              <thead>
+                <tr><th>Tháng</th><th>File đã tải lên</th><th>Số dòng</th><th>Số shop</th><th>Up lần gần nhất</th><th>Người up</th><th></th></tr>
+              </thead>
+              <tbody>
+                {months.map((m) => (
+                  <tr key={m.thang}>
+                    <td style={{ fontWeight: 700 }}>{thangLabel(m.thang)}</td>
+                    <td style={{ textAlign: "left" }}>{m.filename || "-"}</td>
+                    <td>{m.so_dong?.toLocaleString("vi-VN")}</td>
+                    <td>{m.so_shop?.toLocaleString("vi-VN")}</td>
+                    <td>{m.uploaded_at ? new Date(m.uploaded_at).toLocaleString("vi-VN") : "-"}</td>
+                    <td>{m.uploaded_by || "-"}</td>
+                    <td style={{ whiteSpace: "nowrap" }}><button style={deleteBtnStyle} onClick={() => onDelete(m)}>Xoá</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>
