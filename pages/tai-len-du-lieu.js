@@ -836,7 +836,8 @@ function KetQuaKiemKeT12Card({ visible }) {
       </div>
       <div className="card-body" style={cT12.bodyStyle({ padding: "16px 20px" })}>
         <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
-          Chọn <strong>kỳ (tháng) của data</strong>, rồi tải lên file <strong>"Data kiểm kê - Trước xử lý"</strong> (.xlsx, mỗi dòng ở cột A là 1 dòng CSV, hiện 16 cột — cột ngày và cột số nhận theo tiêu đề).
+          Chọn <strong>kỳ (tháng) của data</strong>, rồi tải lên <strong>1 trong 2 loại file</strong> (cột ngày và cột số nhận theo tiêu đề, hiện 16 cột):
+          {" "}<strong>"Data kiểm kê - Trước xử lý"</strong> (.xlsx, mỗi dòng ở cột A là 1 dòng CSV) hoặc <strong>file .csv đã xử lý sẵn</strong> (UTF-8, dòng 1 là tiêu đề, các cột đã tách riêng — VD file từ skill cập nhật giá trị KK).
           Hệ thống <strong>tách cột</strong> thành <strong>"Data kiểm kê - Sau xử lý"</strong> và <strong>lưu lại</strong> để dùng cho các bước sau. Mỗi tháng 1 bộ dữ liệu riêng — up cho tháng nào
           sẽ <strong>thay dữ liệu của ĐÚNG tháng đó</strong>, các tháng khác giữ nguyên.
         </p>
@@ -854,9 +855,9 @@ function KetQuaKiemKeT12Card({ visible }) {
             </select>
           </div>
           <div>
-            <input ref={inputRef} type="file" accept=".xlsx" onChange={onPick} disabled={busy} style={{ display: "none" }} />
+            <input ref={inputRef} type="file" accept=".xlsx,.csv" onChange={onPick} disabled={busy} style={{ display: "none" }} />
             <button type="button" className="upload-btn" disabled={busy} onClick={() => inputRef.current?.click()}>
-              📤 {busy ? "Đang xử lý..." : "Tải lên file Trước xử lý"}
+              📤 {busy ? "Đang xử lý..." : "Tải lên file (.xlsx hoặc .csv)"}
             </button>
           </div>
         </div>
