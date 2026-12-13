@@ -674,8 +674,8 @@ export default function TaiLenDuLieuPage() {
         </div>
         <div className="card-body" style={cXk.bodyStyle({ padding: "16px 20px" })}>
           <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
-            File báo cáo Xuất Khác - Nhập Khác gốc (do anh Thiện xuất, dạng .csv) — dùng cho tab
-            "Theo dõi cân tồn" ở menu <strong>Theo dõi XK-NK</strong>. Mỗi tháng có 1 bộ data riêng — up cho
+            File báo cáo Xuất Khác - Nhập Khác gốc (do anh Thiện xuất, dạng .csv) — dùng lấy Cân tồn
+            Non cắt liều / Cắt liều và Ngày chốt kiểm kê. Mỗi tháng có 1 bộ data riêng — up cho
             tháng nào sẽ <strong>XÓA SẠCH data cũ của ĐÚNG tháng đó</strong> rồi ghi lại data mới, các tháng
             khác giữ nguyên không đổi.
           </p>

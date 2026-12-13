@@ -24,7 +24,6 @@ const NAV_ITEMS = [
   // (allowed_menus) quyết định hoàn toàn, giống hệt các menu "bản thật"
   // khác trong danh sách này.
   { href: "/theo-doi-chu-de-v2", icon: "🎯", label: "Theo dõi chủ đề" },
-  { href: "/theo-doi-xknk", icon: "📦", label: "Theo dõi XK-NK", superOnly: true }, // chốt 04/12: chỉ super_admin thấy
   // Chốt 26/10 — menu thử nghiệm CHỈ super_admin: giao dịch Nhập khác / Xuất khác kéo từ EHO
   { href: "/xknk-eho", icon: "🔄", label: "Đồng bộ EHO", hideForRoles: ["editor", "editor_base", "viewer"] },
   { href: "/de-xuat-kiem-ke", icon: "📮", label: "Đề xuất kiểm kê", hideForRoles: ["editor_base", "viewer"] },
