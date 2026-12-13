@@ -756,12 +756,6 @@ export default function TaiLenDuLieuPage() {
 
       <DsThanhLyTongCard visible={can("/tai-len-du-lieu::ds-thanh-ly-tong")} />
       <KetQuaKiemKeT12Card visible={can("/tai-len-du-lieu::ket-qua-kiem-ke-t12")} />
-
-      <div className="placeholder-box">
-        Mục <strong>"Đã kiểm"</strong> / <strong>"Đang kiểm"</strong> (Theo dõi kiểm kê hàng ngày)
-        không upload thủ công ở đây — dữ liệu đồng bộ <strong>tự động mỗi ngày lúc 23h</strong>
-        từ file Excel local trên PC riêng, hoặc bấm nút "Đồng bộ ngay" ở trang Theo dõi kiểm kê.
-      </div>
     </Layout>
   );
 }
