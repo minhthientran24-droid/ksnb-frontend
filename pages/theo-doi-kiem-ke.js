@@ -797,9 +797,9 @@ export default function TheoDoiKiemKePage() {
     }
   }
   const [error, setError] = useState("");
-  // Sort bấm-vào-tiêu-đề bảng "Đã kiểm" (chốt 27/08 lần 10) — mặc định
-  // vẫn là Ước tính truy thu tăng dần (giữ nguyên hành vi lần 9).
-  const [sortKey, setSortKey] = useState("vung");
+  // Sort bấm-vào-tiêu-đề bảng "Đã kiểm" (chốt 27/08 lần 10) — mặc định (chốt 13/12) là Ước tính truy thu
+  // tăng dần = shop âm nhiều nhất lên trên cùng khi mở menu.
+  const [sortKey, setSortKey] = useState("uoc_tinh_truy_thu");
   const [sortDir, setSortDir] = useState("asc");
   const me = getUser();
   const isAdmin = ["admin", "super_admin"].includes(me?.role);
