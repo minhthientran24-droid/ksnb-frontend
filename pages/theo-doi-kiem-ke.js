@@ -5,6 +5,7 @@ import {
   getKiemKePeriods, listKiemKe, deleteKiemKeRow,
   getShopChiaHomNay, getDangKiem, xemKetQuaDangKiem, doiLichShopChiaHomNay, huyDangKiem, getUser, getDsThanhLyTongNgay, downloadDsThanhLyShop,
   exportDaKiemExcel, getKetQuaKiemKeShopT12, getKetQuaKiemKeDaKiemT12,
+  uploadThanhLyInfo, getThanhLyInfoStatus, downloadThanhLyInfo,
 } from "../lib/api";
 import XuatNhapKhacModal from "../components/XuatNhapKhacModal";
 import { useAllowedKeys } from "../lib/permissions";
@@ -31,6 +32,71 @@ function Modal({ title, subtitle, onClose, children, wide }) {
         <div className="llv-modal-body">{children}</div>
       </div>
     </div>
+  );
+}
+
+// Popup "Tải lên thông tin thanh lý" (chốt 13/12) — admin dán CSV (hoặc dán từ Excel), server ghi nối tiếp vào 1 file Excel (kèm Ngày ghi + Người ghi);
+// dòng trùng trong CÙNG ngày thì bỏ qua, khác ngày thì ghi thêm.
+function ThanhLyInfoModal({ onClose }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null); // { ok, text, extra }
+  const [stat, setStat] = useState(null);
+  const loadStat = () => getThanhLyInfoStatus().then(setStat).catch(() => setStat(null));
+  useEffect(() => { loadStat(); }, []);
+  const soDong = Math.max(0, text.split(/\r?\n/).filter((l) => l.trim()).length - 1);
+
+  async function submit() {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await uploadThanhLyInfo(text);
+      setMsg({
+        ok: true,
+        text: `✅ Đã ghi ${r.ghi_moi} dòng mới (ngày ${r.ngay_ghi.split("-").reverse().join("/")}).${r.trung ? ` Bỏ qua ${r.trung} dòng trùng trong ngày.` : ""}${r.loi ? ` ${r.loi} dòng lỗi không ghi.` : ""}`,
+        extra: r.chi_tiet_loi,
+      });
+      setText("");
+      loadStat();
+    } catch (e) {
+      setMsg({ ok: false, text: "❌ " + (e.message || "Ghi thất bại") });
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function download() {
+    try { await downloadThanhLyInfo(); } catch (e) { setMsg({ ok: false, text: "❌ " + e.message }); }
+  }
+
+  return (
+    <Modal title="Tải lên thông tin thanh lý" subtitle="Dán dữ liệu dạng CSV (có dòng tiêu đề: vung,ma_shop,ma_san_pham,...) — hoặc copy thẳng từ Excel rồi dán vào" onClose={onClose} wide>
+      <textarea
+        className="finput"
+        style={{ width: "100%", minHeight: 260, fontFamily: "Consolas, monospace", fontSize: 12, whiteSpace: "pre" }}
+        placeholder={"vung,ma_shop,ma_san_pham,ten_san_pham,product_item_code,barcode,lo_date,han_su_dung,so_luong_ton_kho,ma_don_vi_tinh,don_vi_tinh,so_luong_kiem_ke_gan_nhat,nhom_san_pham,so_ky_can_kiem_ke,so_ky_da_kiem,thang_kiem_ke_lan_dau,thang_kiem_ke_gan_nhat,ly_do_thanh_ly,lich_su_kiem_ke\nHà Nội,81395,00004436,LIPANTHYL 200MG 2X15,..."}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <div style={{ marginTop: 6, fontSize: 12, color: "var(--text-400)" }}>
+        {text.trim() ? `${soDong} dòng dữ liệu (không tính dòng tiêu đề)` : "Chưa dán dữ liệu."}
+        {" "}Dữ liệu được ghi thêm vào file, không xoá dữ liệu cũ; dòng trùng hệt trong cùng 1 ngày sẽ không ghi lại.
+      </div>
+      {msg && (
+        <div style={{ marginTop: 10, fontSize: 13, color: msg.ok ? "var(--success, #067647)" : "var(--danger)" }}>
+          {msg.text}
+          {msg.extra && msg.extra.length > 0 && <ul style={{ margin: "4px 0 0 18px", fontSize: 12, color: "var(--danger)" }}>{msg.extra.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+        </div>
+      )}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
+        <div style={{ fontSize: 12, color: "var(--text-400)" }}>
+          {stat ? `File hiện có ${Number(stat.tong_dong).toLocaleString("vi-VN")} dòng${stat.ghi_cuoi_ngay ? ` · ghi gần nhất ${stat.ghi_cuoi_ngay.split("-").reverse().join("/")} bởi ${stat.ghi_cuoi_boi || "-"}` : ""}` : ""}
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button className="fbtn" onClick={download} title="Tải file Excel gồm toàn bộ dữ liệu đã ghi">⬇ Tải file Excel</button>
+          <button className="fbtn" onClick={onClose}>Đóng</button>
+          <button className="fbtn" style={{ fontWeight: 700 }} disabled={busy || !text.trim()} onClick={submit}>{busy ? "Đang ghi..." : "Ghi dữ liệu"}</button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 
@@ -166,7 +232,7 @@ function llvStatusText(r, soNgayKiem) {
 // "Shop được chia - Chuẩn bị kiểm kê" (có nút Dời lịch) và "Đang kiểm" (chỉ
 // xem, có thêm cột Số ngày kiểm + cảnh báo trễ hạn, mặc định sắp theo số
 // ngày giảm dần — vẫn bấm đổi cột/chiều sắp được như mọi cột khác).
-function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpenReschedule, showHuy, onOpenHuy, emptyText, showSoNgayKiem, showTicket, showNgayChot, compactDate, showDsTl, dsTlData, dsTlBusy, onDownloadDsTl, showKetQua, onOpenKetQua, exportName }) {
+function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpenReschedule, showHuy, onOpenHuy, emptyText, showSoNgayKiem, showTicket, showNgayChot, compactDate, showDsTl, dsTlData, dsTlBusy, onDownloadDsTl, showKetQua, onOpenKetQua, exportName, onOpenThanhLyInfo }) {
   const sort = useLlvSort(showSoNgayKiem ? "so_ngay_kiem" : null, "desc");
   const [xnkShop, setXnkShop] = useState(null); // popup Xuất khác - Nhập khác của shop (từ Ngày kiểm tới Ngày chốt)
 
@@ -255,6 +321,7 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
           {mcf.active ? `${rows.length}/${data.rows.length} shop (đang lọc)` : `${data.rows.length} shop`}
           {mcf.active && <button className="fbtn" style={{ marginLeft: 8 }} onClick={mcf.clear}>✕ Bỏ lọc cột</button>}
           {!isAdmin && " · chỉ hiện shop do bạn phụ trách"}
+          {onOpenThanhLyInfo && <button className="fbtn" style={{ marginLeft: 8, fontWeight: 700 }} onClick={onOpenThanhLyInfo} title="Dán dữ liệu thanh lý để ghi nối tiếp vào file Excel">📥 Tải lên thông tin thanh lý</button>}
           <button className="fbtn" style={{ marginLeft: 8, fontWeight: 700 }} disabled={exportBusy || rows.length === 0} onClick={handleExport} title="Tải danh sách shop đang hiển thị (theo bộ lọc / sắp xếp hiện tại) về file Excel">
             {exportBusy ? "Đang xuất..." : "⬇ Tải danh sách shop"}
           </button>
@@ -742,6 +809,7 @@ export default function TheoDoiKiemKePage() {
   // lại danh sách sau khi có shop thay thế
   const [rescheduling, setRescheduling] = useState(null); // row đang dời
   const ketQuaSoLieu = useRef(null); // số liệu T12 của shop đang xem popup — chỉ khi CÓ dữ liệu thì tắt popup mới chuyển shop sang Đã kiểm
+  const [thanhLyOpen, setThanhLyOpen] = useState(false); // popup "Tải lên thông tin thanh lý" (tab Đang kiểm, admin)
   const [ketQuaShop, setKetQuaShop] = useState(null); // row shop đang xem popup "Kết quả kiểm kê" (tab Đang kiểm / Đã kiểm)
   const [rescheduleForm, setRescheduleForm] = useState({ ngay_can_kiem: "", ly_do: "" });
   const [rescheduleBusy, setRescheduleBusy] = useState(false);
@@ -1106,6 +1174,7 @@ export default function TheoDoiKiemKePage() {
         <LlvRowsTable
           title="Shop đang kiểm kê"
           exportName="Shop đang kiểm kê"
+          onOpenThanhLyInfo={isAdmin ? () => setThanhLyOpen(true) : undefined}
           data={dangKiemData}
           isAdmin={isAdmin}
           showDoiLich={false}
@@ -1123,6 +1192,8 @@ export default function TheoDoiKiemKePage() {
           emptyText="Không có shop nào đang trong kỳ kiểm."
         />
       )}
+
+      {thanhLyOpen && <ThanhLyInfoModal onClose={() => setThanhLyOpen(false)} />}
 
       {ketQuaShop && (
         <Modal
