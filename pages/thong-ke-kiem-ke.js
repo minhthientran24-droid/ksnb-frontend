@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import Layout from "../components/Layout";
-import { getUser, thongKeKiemKeInfo, thongKeKiemKePeriods, thongKeKiemKeDaKiem, thongKeKiemKeExport } from "../lib/api";
-import { fmtMoney, moneyStyle, tinhUocTinhTruyThu, sortDaKiemRows } from "../lib/daKiem";
+import { getUser, thongKeKiemKeInfo, thongKeKiemKePeriods, thongKeKiemKeDaKiem, thongKeKiemKeExport, thongKeKiemKeSoLieuT12 } from "../lib/api";
+import { fmtMoney, moneyStyle, tinhUocTinhTruyThu, sortDaKiemRows, laKyMoi, ganSoLieuT12, sortDaKiemRowsMoi } from "../lib/daKiem";
 
+// Từ kỳ 12/2026 (chốt 13/12) bảng giống tab "Đã kiểm" của Theo dõi kiểm kê (số liệu từ data "Tải lên kết quả kiểm kê Ver T12", thêm cột
+// Tổng giá trị kiểm kê); các kỳ trước 12/2026 giữ nguyên bản cũ.
 // Menu RIÊNG của Guest Account (chốt 26/10) — "Thống kê Kiểm Kê": CHỈ shop ĐÃ KIỂM theo từng tháng, cả Long Châu lẫn
 // Vaccine, có Xuất Excel. Cố ý KHÔNG có: Shop đang kiểm, Shop được chia/chuẩn bị chia, Tải file báo cáo, Huỷ dòng.
 const NHOM_TABS = [
@@ -24,6 +26,7 @@ export default function ThongKeKiemKePage() {
   const [sortDir, setSortDir] = useState("asc");
   const [exportBusy, setExportBusy] = useState(false);
   const [info, setInfo] = useState(null); // {vung, gioi_han} — vùng được phép xem
+  const [t12Da, setT12Da] = useState(null); // data Ver T12 của kỳ (chỉ kỳ >= 12/2026): { co_thang, shops } | null
 
   useEffect(() => {
     if (!getUser()) {
@@ -45,6 +48,14 @@ export default function ThongKeKiemKePage() {
       .then(setRows)
       .catch((err) => { setRows([]); setError(err.message); })
       .finally(() => setLoading(false));
+  }, [period]);
+
+  useEffect(() => {
+    setT12Da(null);
+    if (!period || !laKyMoi(period)) return undefined;
+    let alive = true;
+    thongKeKiemKeSoLieuT12(period).then((r) => { if (alive) setT12Da(r); }).catch(() => { if (alive) setT12Da({ co_thang: false, shops: {} }); });
+    return () => { alive = false; };
   }, [period]);
 
   function handleSort(key) {
@@ -71,18 +82,20 @@ export default function ThongKeKiemKePage() {
   }
 
   const countBy = (k) => rows.filter((r) => (r.nhom || "long_chau") === k).length;
-  const groupRows = rows.filter((r) => (r.nhom || "long_chau") === nhom);
-  const displayRows = sortDaKiemRows(
-    groupRows.filter((r) => !searchQuery
-      || (r.ma_shop || "").toLowerCase().includes(searchQuery)
-      || (r.ten_shop || "").toLowerCase().includes(searchQuery)),
-    sortKey, sortDir,
-  );
+  const moi = laKyMoi(period);
+  const groupRowsRaw = rows.filter((r) => (r.nhom || "long_chau") === nhom);
+  const groupRows = moi ? ganSoLieuT12(groupRowsRaw, t12Da, nhom) : groupRowsRaw;
+  const locRows = groupRows.filter((r) => !searchQuery
+    || (r.ma_shop || "").toLowerCase().includes(searchQuery)
+    || (r.ten_shop || "").toLowerCase().includes(searchQuery));
+  const displayRows = moi ? sortDaKiemRowsMoi(locRows, sortKey, sortDir) : sortDaKiemRows(locRows, sortKey, sortDir);
+  const mc = (v) => <td className="num" style={moneyStyle(v)}>{v == null ? "" : fmtMoney(v)}</td>; // kỳ mới: ô không có data để trống
 
   async function handleExport() {
     const numCols = nhom === "long_chau"
       ? [["Kiểm kê Non CL", (r) => r.gia_tri_non_cl], ["Cân tồn Non CL", (r) => r.can_ton_non_cl],
          ["Kiểm kê Cắt liều", (r) => r.gia_tri_cat_lieu], ["Cân tồn Cắt liều", (r) => r.can_ton_cat_lieu]]
+      : moi ? [["Kiểm kê VX", () => ""], ["Kiểm kê VTYT", () => ""], ["Kiểm kê VPKM", () => ""]]
       : [["Kiểm kê VX", (r) => r.kiem_ke_vx], ["Kiểm kê VTYT", (r) => r.kiem_ke_vtyt], ["Kiểm kê VPKM", (r) => r.kiem_ke_vpkm]];
     const cols = [
       ["Vùng", (r) => r.vung, "text"],
@@ -91,9 +104,16 @@ export default function ThongKeKiemKePage() {
       ["Số ngày gửi trễ", (r) => r.so_ngay_gui_tre || "", "text"],
       ["Ngày kiểm kê", (r) => r.ngay_kiem_ke, "text"],
       ...numCols.map(([label, get]) => [label, get, "number"]),
-      ["Lũy Kế", (r) => r.luy_ke, "number"],
-      ["Ước tính truy thu", (r) => tinhUocTinhTruyThu(r), "number"],
-      ["Truy thu thanh lý", (r) => r.truy_thu_thanh_ly, "number"],
+      ...(moi ? [
+        ["Truy thu thanh lý", (r) => r.truy_thu_thanh_ly, "number"],
+        ["Tổng giá trị kiểm kê", (r) => r.tong_gia_tri_kk, "number"],
+        ["Lũy Kế", (r) => r.luy_ke, "number"],
+        ["Ước tính truy thu", (r) => r.uoc_tinh_truy_thu, "number"],
+      ] : [
+        ["Lũy Kế", (r) => r.luy_ke, "number"],
+        ["Ước tính truy thu", (r) => tinhUocTinhTruyThu(r), "number"],
+        ["Truy thu thanh lý", (r) => r.truy_thu_thanh_ly, "number"],
+      ]),
       ["NV kiểm kê", (r) => r.nv_kiem_ke, "text"],
     ];
     setExportBusy(true);
@@ -169,6 +189,9 @@ export default function ThongKeKiemKePage() {
           </div>
           <div className="card-body" style={{ overflowX: "auto" }}>
             {loading && <div style={{ fontSize: 13, color: "var(--text-400)", marginBottom: 8 }}>Đang tải...</div>}
+            {moi && nhom === "long_chau" && t12Da && !t12Da.co_thang && (
+              <div style={{ marginBottom: 8, fontSize: 12.5, color: "var(--danger)" }}>Chưa có dữ liệu số liệu kiểm kê của kỳ {period} — các cột số để trống.</div>
+            )}
             <table style={{ minWidth: 1250 }}>
               <thead>
                 <tr>
@@ -189,9 +212,20 @@ export default function ThongKeKiemKePage() {
                       <SortTh label="Kiểm kê VPKM" sortCol="kiem_ke_vpkm" />
                     </>
                   )}
-                  <SortTh label="Lũy Kế" sortCol="luy_ke" />
-                  <SortTh label={["Ước tính", "truy thu"]} sortCol="uoc_tinh_truy_thu" />
-                  <SortTh label={["Truy thu", "thanh lý"]} sortCol="truy_thu_thanh_ly" />
+                  {moi ? (
+                    <>
+                      <SortTh label={["Truy thu", "thanh lý"]} sortCol="truy_thu_thanh_ly" />
+                      <SortTh label={["Tổng giá trị", "kiểm kê"]} sortCol="tong_gia_tri_kk" />
+                      <SortTh label="Lũy Kế" sortCol="luy_ke" />
+                      <SortTh label={["Ước tính", "truy thu"]} sortCol="uoc_tinh_truy_thu" />
+                    </>
+                  ) : (
+                    <>
+                      <SortTh label="Lũy Kế" sortCol="luy_ke" />
+                      <SortTh label={["Ước tính", "truy thu"]} sortCol="uoc_tinh_truy_thu" />
+                      <SortTh label={["Truy thu", "thanh lý"]} sortCol="truy_thu_thanh_ly" />
+                    </>
+                  )}
                   <SortTh label="NV kiểm kê" sortCol="nv_kiem_ke" />
                 </tr>
               </thead>
@@ -205,27 +239,41 @@ export default function ThongKeKiemKePage() {
                     </td>
                     <td>{r.ngay_kiem_ke || "-"}</td>
                     {nhom === "long_chau" ? (
-                      <>
-                        <td className="num" style={moneyStyle(r.gia_tri_non_cl)}>{fmtMoney(r.gia_tri_non_cl)}</td>
-                        <td className="num" style={moneyStyle(r.can_ton_non_cl)}>{fmtMoney(r.can_ton_non_cl)}</td>
-                        <td className="num" style={moneyStyle(r.gia_tri_cat_lieu)}>{fmtMoney(r.gia_tri_cat_lieu)}</td>
-                        <td className="num" style={moneyStyle(r.can_ton_cat_lieu)}>{fmtMoney(r.can_ton_cat_lieu)}</td>
-                      </>
+                      moi ? (
+                        <>{mc(r.gia_tri_non_cl)}{mc(r.can_ton_non_cl)}{mc(r.gia_tri_cat_lieu)}{mc(r.can_ton_cat_lieu)}</>
+                      ) : (
+                        <>
+                          <td className="num" style={moneyStyle(r.gia_tri_non_cl)}>{fmtMoney(r.gia_tri_non_cl)}</td>
+                          <td className="num" style={moneyStyle(r.can_ton_non_cl)}>{fmtMoney(r.can_ton_non_cl)}</td>
+                          <td className="num" style={moneyStyle(r.gia_tri_cat_lieu)}>{fmtMoney(r.gia_tri_cat_lieu)}</td>
+                          <td className="num" style={moneyStyle(r.can_ton_cat_lieu)}>{fmtMoney(r.can_ton_cat_lieu)}</td>
+                        </>
+                      )
+                    ) : (
+                      moi ? (
+                        <><td className="num" /><td className="num" /><td className="num" /></>
+                      ) : (
+                        <>
+                          <td className="num" style={moneyStyle(r.kiem_ke_vx)}>{fmtMoney(r.kiem_ke_vx)}</td>
+                          <td className="num" style={moneyStyle(r.kiem_ke_vtyt)}>{fmtMoney(r.kiem_ke_vtyt)}</td>
+                          <td className="num" style={moneyStyle(r.kiem_ke_vpkm)}>{fmtMoney(r.kiem_ke_vpkm)}</td>
+                        </>
+                      )
+                    )}
+                    {moi ? (
+                      <>{mc(r.truy_thu_thanh_ly)}{mc(r.tong_gia_tri_kk)}{mc(r.luy_ke)}{mc(r.uoc_tinh_truy_thu)}</>
                     ) : (
                       <>
-                        <td className="num" style={moneyStyle(r.kiem_ke_vx)}>{fmtMoney(r.kiem_ke_vx)}</td>
-                        <td className="num" style={moneyStyle(r.kiem_ke_vtyt)}>{fmtMoney(r.kiem_ke_vtyt)}</td>
-                        <td className="num" style={moneyStyle(r.kiem_ke_vpkm)}>{fmtMoney(r.kiem_ke_vpkm)}</td>
+                        <td className="num" style={moneyStyle(r.luy_ke)}>{fmtMoney(r.luy_ke)}</td>
+                        <td className="num" style={moneyStyle(tinhUocTinhTruyThu(r))}>{fmtMoney(tinhUocTinhTruyThu(r))}</td>
+                        <td className="num" style={moneyStyle(r.truy_thu_thanh_ly)}>{fmtMoney(r.truy_thu_thanh_ly)}</td>
                       </>
                     )}
-                    <td className="num" style={moneyStyle(r.luy_ke)}>{fmtMoney(r.luy_ke)}</td>
-                    <td className="num" style={moneyStyle(tinhUocTinhTruyThu(r))}>{fmtMoney(tinhUocTinhTruyThu(r))}</td>
-                    <td className="num" style={moneyStyle(r.truy_thu_thanh_ly)}>{fmtMoney(r.truy_thu_thanh_ly)}</td>
                     <td>{r.nv_kiem_ke || "-"}</td>
                   </tr>
                 ))}
                 {!loading && displayRows.length === 0 && (
-                  <tr><td colSpan={nhom === "long_chau" ? 11 : 10} style={{ textAlign: "center", color: "var(--text-400)" }}>
+                  <tr><td colSpan={(nhom === "long_chau" ? 11 : 10) + (moi ? 1 : 0)} style={{ textAlign: "center", color: "var(--text-400)" }}>
                     {searchQuery ? "Không tìm thấy shop nào khớp" : "Không có shop nào trong tháng này"}
                   </td></tr>
                 )}

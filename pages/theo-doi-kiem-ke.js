@@ -10,7 +10,7 @@ import {
 import XuatNhapKhacModal from "../components/XuatNhapKhacModal";
 import { useAllowedKeys } from "../lib/permissions";
 import { useMultiColFilters } from "../lib/useMultiColFilters";
-import { fmtNgayThang, fmtNgayGio, fmtMoney, tinhUocTinhTruyThu, moneyStyle, sortDaKiemRows } from "../lib/daKiem";
+import { fmtNgayThang, fmtNgayGio, fmtMoney, tinhUocTinhTruyThu, moneyStyle, sortDaKiemRows, ganSoLieuT12 } from "../lib/daKiem";
 
 function normName(s) {
   return String(s == null ? "" : s).toLowerCase().trim()
@@ -1002,29 +1002,7 @@ export default function TheoDoiKiemKePage() {
   // Lọc theo cột (nút lọc tick nhiều giá trị ở đầu cột, chốt 27/10), rồi sắp xếp theo cột đang chọn
   // (mặc định Ước tính truy thu tăng dần). Xuất Excel dùng đúng displayRows nên cũng theo bộ lọc cột.
   // Gắn số liệu T12 vào từng dòng theo Mã shop (5 số); shop/tháng không có trong data -> null (ô để trống). Các cột chưa có rule (VX/VTYT/VPKM, Ước tính truy thu) để trống.
-  const searchedRows = daKiemCu ? rows : rows.map((r) => { // kỳ cũ (< 12/2026): giữ nguyên số liệu từ server như bản cũ
-    const o =(nhom === "long_chau" && t12Da && t12Da.shops && t12Da.shops[String(r.ma_shop || "").trim().padStart(5, "0")]) || {};
-    const out = {
-      ...r,
-      gia_tri_non_cl: o.gia_tri_non_cl ?? null, can_ton_non_cl: o.can_ton_non_cl ?? null,
-      gia_tri_cat_lieu: o.gia_tri_cat_lieu ?? null, can_ton_cat_lieu: o.can_ton_cat_lieu ?? null,
-      luy_ke: o.luy_ke ?? null, truy_thu_thanh_ly: o.truy_thu_thanh_ly ?? null,
-      kiem_ke_vx: null, kiem_ke_vtyt: null, kiem_ke_vpkm: null,
-    };
-    // Ước tính truy thu (chốt 09/12, nhóm Long Châu) = Lũy kế + Kiểm kê Non CL + Cân tồn Non CL + Truy thu thanh lý
-    //   + (Kiểm kê Cắt liều + Cân tồn Cắt liều), phần cắt liều chỉ tính khi < 0 (> 0 thì tính 0). Shop không có data -> để trống.
-    const k = ["gia_tri_non_cl", "can_ton_non_cl", "gia_tri_cat_lieu", "can_ton_cat_lieu", "luy_ke", "truy_thu_thanh_ly"];
-    if (nhom === "long_chau" && k.some((x) => out[x] != null)) {
-      const n = (x) => out[x] ?? 0;
-      // "Tổng giá trị kiểm kê" (chốt 09/12) = Kiểm kê Non CL + Cân tồn Non CL + Truy thu thanh lý + (Kiểm kê Cắt liều + Cân tồn Cắt liều, chỉ tính khi < 0)
-      out.tong_gia_tri_kk = n("gia_tri_non_cl") + n("can_ton_non_cl") + n("truy_thu_thanh_ly") + Math.min(0, n("gia_tri_cat_lieu") + n("can_ton_cat_lieu"));
-      out.uoc_tinh_truy_thu = out.tong_gia_tri_kk + n("luy_ke");
-    } else {
-      out.tong_gia_tri_kk = null;
-      out.uoc_tinh_truy_thu = null;
-    }
-    return out;
-  });
+  const searchedRows = daKiemCu ? rows : ganSoLieuT12(rows, t12Da, nhom); // kỳ cũ (< 12/2026): giữ nguyên số liệu từ server như bản cũ; kỳ mới: số liệu data Ver T12 (lib/daKiem)
   const mc = (v) => <td className="num" style={moneyStyle(v)}>{v == null ? "" : fmtMoney(v)}</td>;
   const dkMcf = useMultiColFilters();
   // Chốt 09/12 — tab "Đã kiểm" bỏ rule cũ của các cột số (trước đây tổng hợp từ màn hình gửi mail BCKS); hiện để TRỐNG, chờ đấu rule mới.
