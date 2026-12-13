@@ -10,7 +10,7 @@ import {
 import XuatNhapKhacModal from "../components/XuatNhapKhacModal";
 import { useAllowedKeys } from "../lib/permissions";
 import { useMultiColFilters } from "../lib/useMultiColFilters";
-import { fmtNgayThang, fmtNgayGio, fmtMoney, moneyStyle, sortDaKiemRows } from "../lib/daKiem";
+import { fmtNgayThang, fmtNgayGio, fmtMoney, tinhUocTinhTruyThu, moneyStyle, sortDaKiemRows } from "../lib/daKiem";
 
 function normName(s) {
   return String(s == null ? "" : s).toLowerCase().trim()
@@ -900,13 +900,16 @@ export default function TheoDoiKiemKePage() {
 
   // Tab "Đã kiểm" (chốt 09/12) — các cột số lấy từ data "Tải lên kết quả kiểm kê Ver T12" của ĐÚNG THÁNG (kỳ) đang xem
   const [t12Da, setT12Da] = useState(null); // { co_thang, shops: {mã shop 5 số: {...}} } | null
+  // Chốt 13/12 — các kỳ TRƯỚC 12/2026 (08..11/2026) dùng lại giao diện + dữ liệu bản cũ (giống "Thống kê Kiểm Kê" của Guest);
+  // mọi thay đổi mới (data Ver T12, cột Tổng giá trị kiểm kê, nút Kết quả kiểm kê...) chỉ áp dụng từ kỳ 12/2026.
+  const daKiemCu = loai === "da_kiem" && !!period && period < "2026-12";
   useEffect(() => {
     setT12Da(null);
-    if (loai !== "da_kiem" || nhom !== "long_chau" || !period) return undefined; // chỉ nhóm Long Châu (Vaccine chưa đấu rule — chốt 09/12)
+    if (loai !== "da_kiem" || nhom !== "long_chau" || !period || daKiemCu) return undefined; // chỉ nhóm Long Châu (Vaccine chưa đấu rule — chốt 09/12)
     let alive = true;
     getKetQuaKiemKeDaKiemT12(period).then((r) => { if (alive) setT12Da(r); }).catch(() => { if (alive) setT12Da({ co_thang: false, shops: {} }); });
     return () => { alive = false; };
-  }, [loai, nhom, period]);
+  }, [loai, nhom, period, daKiemCu]);
 
   // Tab "Shop được chia hôm nay" / "Đang kiểm" — nạp riêng, không theo kỳ tháng
   useEffect(() => {
@@ -999,8 +1002,8 @@ export default function TheoDoiKiemKePage() {
   // Lọc theo cột (nút lọc tick nhiều giá trị ở đầu cột, chốt 27/10), rồi sắp xếp theo cột đang chọn
   // (mặc định Ước tính truy thu tăng dần). Xuất Excel dùng đúng displayRows nên cũng theo bộ lọc cột.
   // Gắn số liệu T12 vào từng dòng theo Mã shop (5 số); shop/tháng không có trong data -> null (ô để trống). Các cột chưa có rule (VX/VTYT/VPKM, Ước tính truy thu) để trống.
-  const searchedRows = rows.map((r) => {
-    const o = (nhom === "long_chau" && t12Da && t12Da.shops && t12Da.shops[String(r.ma_shop || "").trim().padStart(5, "0")]) || {};
+  const searchedRows = daKiemCu ? rows : rows.map((r) => { // kỳ cũ (< 12/2026): giữ nguyên số liệu từ server như bản cũ
+    const o =(nhom === "long_chau" && t12Da && t12Da.shops && t12Da.shops[String(r.ma_shop || "").trim().padStart(5, "0")]) || {};
     const out = {
       ...r,
       gia_tri_non_cl: o.gia_tri_non_cl ?? null, can_ton_non_cl: o.can_ton_non_cl ?? null,
@@ -1028,7 +1031,20 @@ export default function TheoDoiKiemKePage() {
   const moneyDef = (key) => ({ key, get: (r) => (r[key] == null ? "" : fmtMoney(r[key])), rank: (r) => r[key] || 0, desc: true });
   const DK_CLEARED_KEYS = ["kiem_ke_vx", "kiem_ke_vtyt", "kiem_ke_vpkm"]; // chưa có rule -> để trống
   const DK_MONEY_KEYS = ["gia_tri_non_cl", "can_ton_non_cl", "gia_tri_cat_lieu", "can_ton_cat_lieu", "luy_ke", "truy_thu_thanh_ly", "tong_gia_tri_kk", "uoc_tinh_truy_thu"];
-  const dkDefs = [
+  const moneyDefCu = (key, get) => ({ key, get: (r) => fmtMoney(get(r)), rank: (r) => get(r) || 0, desc: true });
+  const dkDefsCu = [ // bản cũ (kỳ < 12/2026) — y như "Thống kê Kiểm Kê" + cột Ngày gửi báo cáo
+    { key: "vung", get: (r) => r.vung || "-" },
+    { key: "ten_shop", get: (r) => `${r.ma_shop || ""}${r.ten_shop ? ` - ${r.ten_shop}` : ""}${r.so_ngay_gui_tre ? ` - gửi trễ ${r.so_ngay_gui_tre} ngày` : ""}` || "-", menu: 380 },
+    { key: "ngay_kiem_ke", get: (r) => fmtNgayThang(r.ngay_kiem_ke) || "-", rank: (r) => r.ngay_kiem_ke || "", desc: true },
+    { key: "ngay_chot_kiem_ke", get: (r) => fmtNgayThang(r.ngay_chot_kiem_ke) || "-", rank: (r) => r.ngay_chot_kiem_ke || "", desc: true },
+    { key: "ngay_gui", get: (r) => fmtNgayThang(r.ngay_gui) || "-", rank: (r) => r.ngay_gui || "", desc: true },
+    moneyDefCu("gia_tri_non_cl", (r) => r.gia_tri_non_cl), moneyDefCu("can_ton_non_cl", (r) => r.can_ton_non_cl),
+    moneyDefCu("gia_tri_cat_lieu", (r) => r.gia_tri_cat_lieu), moneyDefCu("can_ton_cat_lieu", (r) => r.can_ton_cat_lieu),
+    moneyDefCu("kiem_ke_vx", (r) => r.kiem_ke_vx), moneyDefCu("kiem_ke_vtyt", (r) => r.kiem_ke_vtyt), moneyDefCu("kiem_ke_vpkm", (r) => r.kiem_ke_vpkm),
+    moneyDefCu("luy_ke", (r) => r.luy_ke), moneyDefCu("uoc_tinh_truy_thu", (r) => tinhUocTinhTruyThu(r)), moneyDefCu("truy_thu_thanh_ly", (r) => r.truy_thu_thanh_ly),
+    { key: "nv_kiem_ke", get: (r) => r.nv_kiem_ke || "-" },
+  ];
+  const dkDefsMoi = [
     { key: "vung", get: (r) => r.vung || "-" },
     { key: "ten_shop", get: (r) => `${r.ma_shop || ""}${r.ten_shop ? ` - ${r.ten_shop}` : ""}${r.so_ngay_gui_tre ? ` - gửi trễ ${r.so_ngay_gui_tre} ngày` : ""}` || "-", menu: 380 },
     { key: "ngay_kiem_ke", get: (r) => fmtNgayThang(r.ngay_kiem_ke) || "-", rank: (r) => r.ngay_kiem_ke || "", desc: true },
@@ -1036,9 +1052,11 @@ export default function TheoDoiKiemKePage() {
     ...[...DK_MONEY_KEYS, ...DK_CLEARED_KEYS].map((k) => moneyDef(k)),
     { key: "nv_kiem_ke", get: (r) => r.nv_kiem_ke || "-" },
   ];
+  const dkDefs = daKiemCu ? dkDefsCu : dkDefsMoi;
   function dkFilterBtn(key) { return dkMcf.button(dkDefs, searchedRows, key); }
   const filteredRows = dkMcf.filterRows(dkDefs, searchedRows);
-  const displayRows = DK_CLEARED_KEYS.includes(sortKey) ? filteredRows
+  const displayRows = daKiemCu ? sortDaKiemRows(filteredRows, sortKey === "tong_gia_tri_kk" ? "uoc_tinh_truy_thu" : sortKey, sortDir) // bản cũ: đúng sắp xếp/công thức của lib/daKiem
+    : DK_CLEARED_KEYS.includes(sortKey) ? filteredRows
     : (sortKey === "uoc_tinh_truy_thu" || sortKey === "tong_gia_tri_kk") ? [...filteredRows].sort((a, b) => ((a[sortKey] || 0) - (b[sortKey] || 0)) * (sortDir === "desc" ? -1 : 1)) // theo giá trị mới (không dùng công thức cũ trong lib/daKiem)
     : sortDaKiemRows(filteredRows, sortKey, sortDir); // cột số đã clear -> không sắp xếp theo giá trị ẩn
   // Đổi kỳ / nhóm / tab thì bỏ lọc cột (giá trị và cột khác nhau)
@@ -1050,6 +1068,39 @@ export default function TheoDoiKiemKePage() {
   const [exportBusy, setExportBusy] = useState(false);
 
   async function handleExportDaKiem() {
+    if (daKiemCu) { // bản cũ (kỳ < 12/2026): đúng cột + công thức như trước
+      const numColsCu = nhom === "long_chau"
+        ? [["Kiểm kê Non CL", (r) => r.gia_tri_non_cl], ["Cân tồn Non CL", (r) => r.can_ton_non_cl],
+           ["Kiểm kê Cắt liều", (r) => r.gia_tri_cat_lieu], ["Cân tồn Cắt liều", (r) => r.can_ton_cat_lieu]]
+        : [["Kiểm kê VX", (r) => r.kiem_ke_vx], ["Kiểm kê VTYT", (r) => r.kiem_ke_vtyt], ["Kiểm kê VPKM", (r) => r.kiem_ke_vpkm]];
+      const colsCu = [
+        ["Vùng", (r) => r.vung, "text"],
+        ["Mã shop", (r) => r.ma_shop, "text"],
+        ["Tên shop", (r) => r.ten_shop, "text"],
+        ["Số ngày gửi trễ", (r) => r.so_ngay_gui_tre || "", "text"],
+        ["Ngày kiểm kê", (r) => r.ngay_kiem_ke, "text"],
+        ...(isAdmin ? [["Ngày chốt kiểm kê", (r) => r.ngay_chot_kiem_ke, "text"]] : []),
+        ["Ngày gửi báo cáo", (r) => r.ngay_gui, "text"],
+        ...numColsCu.map(([label, get]) => [label, get, "number"]),
+        ["Lũy Kế", (r) => r.luy_ke, "number"],
+        ["Ước tính truy thu", (r) => tinhUocTinhTruyThu(r), "number"],
+        ["Truy thu thanh lý", (r) => r.truy_thu_thanh_ly, "number"],
+        ["NV kiểm kê", (r) => r.nv_kiem_ke, "text"],
+      ];
+      setExportBusy(true);
+      try {
+        await exportDaKiemExcel({
+          period, nhom,
+          columns: colsCu.map(([label, , type]) => ({ label, type })),
+          rows: displayRows.map((r) => colsCu.map(([, get]) => get(r) ?? null)),
+        });
+      } catch (e) {
+        alert("❌ " + e.message);
+      } finally {
+        setExportBusy(false);
+      }
+      return;
+    }
     const numCols = nhom === "long_chau"
       ? [["Kiểm kê Non CL", (r) => r.gia_tri_non_cl], ["Cân tồn Non CL", (r) => r.can_ton_non_cl],
          ["Kiểm kê Cắt liều", (r) => r.gia_tri_cat_lieu], ["Cân tồn Cắt liều", (r) => r.can_ton_cat_lieu]]
@@ -1338,7 +1389,7 @@ export default function TheoDoiKiemKePage() {
             </div>
           </div>
           <div className="card-body">
-            {nhom === "long_chau" && t12Da && !t12Da.co_thang && (
+            {!daKiemCu && nhom === "long_chau" && t12Da && !t12Da.co_thang && (
               <div style={{ marginBottom: 8, fontSize: 12.5, color: "var(--danger)" }}>
                 Chưa có data "Tải lên kết quả kiểm kê Ver T12" cho kỳ {period} — các cột số để trống.
               </div>
@@ -1350,6 +1401,7 @@ export default function TheoDoiKiemKePage() {
                   {sortTh("Tên shop", "ten_shop")}
                   {sortTh("Ngày kiểm kê", "ngay_kiem_ke")}
                   {isAdmin && sortTh(["Ngày chốt", "kiểm kê"], "ngay_chot_kiem_ke")}
+                  {daKiemCu && sortTh(["Ngày gửi", "báo cáo"], "ngay_gui")}
                   {nhom === "long_chau" ? (
                     <>
                       {sortTh(["Kiểm kê", "Non CL"], "gia_tri_non_cl")}
@@ -1364,12 +1416,22 @@ export default function TheoDoiKiemKePage() {
                       {sortTh("Kiểm kê VPKM", "kiem_ke_vpkm")}
                     </>
                   )}
-                  {sortTh(["Truy thu", "thanh lý"], "truy_thu_thanh_ly")}
-                  {sortTh(["Tổng giá trị", "kiểm kê"], "tong_gia_tri_kk")}
-                  {sortTh("Lũy Kế", "luy_ke")}
-                  {sortTh(["Ước tính", "truy thu"], "uoc_tinh_truy_thu")}
+                  {daKiemCu ? (
+                    <>
+                      {sortTh("Lũy Kế", "luy_ke")}
+                      {sortTh(["Ước tính", "truy thu"], "uoc_tinh_truy_thu")}
+                      {sortTh(["Truy thu", "thanh lý"], "truy_thu_thanh_ly")}
+                    </>
+                  ) : (
+                    <>
+                      {sortTh(["Truy thu", "thanh lý"], "truy_thu_thanh_ly")}
+                      {sortTh(["Tổng giá trị", "kiểm kê"], "tong_gia_tri_kk")}
+                      {sortTh("Lũy Kế", "luy_ke")}
+                      {sortTh(["Ước tính", "truy thu"], "uoc_tinh_truy_thu")}
+                    </>
+                  )}
                   {sortTh("NV kiểm kê", "nv_kiem_ke")}
-                  {nhom === "long_chau" && <th>Kết quả kiểm kê</th>}
+                  {!daKiemCu && nhom === "long_chau" && <th>Kết quả kiểm kê</th>}
                   {isAdmin && <th>Thao tác</th>}
                 </tr>
               </thead>
@@ -1383,26 +1445,51 @@ export default function TheoDoiKiemKePage() {
                     </td>
                     <td title={r.ngay_kiem_ke || ""}>{fmtNgayThang(r.ngay_kiem_ke)}</td>
                     {isAdmin && <td title={r.ngay_chot_kiem_ke || ""}>{fmtNgayThang(r.ngay_chot_kiem_ke)}</td>}
-                    {nhom === "long_chau" ? (
+                    {daKiemCu && <td title={r.ngay_gui || ""}>{fmtNgayThang(r.ngay_gui)}</td>}
+                    {daKiemCu ? (
                       <>
-                        {mc(r.gia_tri_non_cl)}
-                        {mc(r.can_ton_non_cl)}
-                        {mc(r.gia_tri_cat_lieu)}
-                        {mc(r.can_ton_cat_lieu)}
+                        {nhom === "long_chau" ? (
+                          <>
+                            <td className="num" style={moneyStyle(r.gia_tri_non_cl)}>{fmtMoney(r.gia_tri_non_cl)}</td>
+                            <td className="num" style={moneyStyle(r.can_ton_non_cl)}>{fmtMoney(r.can_ton_non_cl)}</td>
+                            <td className="num" style={moneyStyle(r.gia_tri_cat_lieu)}>{fmtMoney(r.gia_tri_cat_lieu)}</td>
+                            <td className="num" style={moneyStyle(r.can_ton_cat_lieu)}>{fmtMoney(r.can_ton_cat_lieu)}</td>
+                          </>
+                        ) : (
+                          <>
+                            <td className="num" style={moneyStyle(r.kiem_ke_vx)}>{fmtMoney(r.kiem_ke_vx)}</td>
+                            <td className="num" style={moneyStyle(r.kiem_ke_vtyt)}>{fmtMoney(r.kiem_ke_vtyt)}</td>
+                            <td className="num" style={moneyStyle(r.kiem_ke_vpkm)}>{fmtMoney(r.kiem_ke_vpkm)}</td>
+                          </>
+                        )}
+                        <td className="num" style={moneyStyle(r.luy_ke)}>{fmtMoney(r.luy_ke)}</td>
+                        <td className="num" style={moneyStyle(tinhUocTinhTruyThu(r))}>{fmtMoney(tinhUocTinhTruyThu(r))}</td>
+                        <td className="num" style={moneyStyle(r.truy_thu_thanh_ly)}>{fmtMoney(r.truy_thu_thanh_ly)}</td>
                       </>
                     ) : (
                       <>
-                        <td className="num" />
-                        <td className="num" />
-                        <td className="num" />
+                        {nhom === "long_chau" ? (
+                          <>
+                            {mc(r.gia_tri_non_cl)}
+                            {mc(r.can_ton_non_cl)}
+                            {mc(r.gia_tri_cat_lieu)}
+                            {mc(r.can_ton_cat_lieu)}
+                          </>
+                        ) : (
+                          <>
+                            <td className="num" />
+                            <td className="num" />
+                            <td className="num" />
+                          </>
+                        )}
+                        {mc(r.truy_thu_thanh_ly)}
+                        {mc(r.tong_gia_tri_kk)}
+                        {mc(r.luy_ke)}
+                        {mc(r.uoc_tinh_truy_thu)}
                       </>
                     )}
-                    {mc(r.truy_thu_thanh_ly)}
-                    {mc(r.tong_gia_tri_kk)}
-                    {mc(r.luy_ke)}
-                    {mc(r.uoc_tinh_truy_thu)}
                     <td>{r.nv_kiem_ke || "-"}</td>
-                    {nhom === "long_chau" && (() => {
+                    {!daKiemCu && nhom === "long_chau" && (() => {
                       // Chốt 09/12 — cùng rule nút "Kết quả kiểm kê" ở tab Đang kiểm: chưa có ngày chốt / chưa tới 09:00 ngày D+1 thì mờ, không bấm được
                       const kq = ketQuaStatus(r);
                       return (
@@ -1430,7 +1517,7 @@ export default function TheoDoiKiemKePage() {
                   </tr>
                 ))}
                 {displayRows.length === 0 && (
-                  <tr><td colSpan={(nhom === "long_chau" ? 13 : 11) + (isAdmin ? 2 : 0)} style={{ textAlign: "center", color: "var(--text-400)" }}>
+                  <tr><td colSpan={(daKiemCu ? (nhom === "long_chau" ? 12 : 11) : (nhom === "long_chau" ? 13 : 11)) + (isAdmin ? 2 : 0)} style={{ textAlign: "center", color: "var(--text-400)" }}>
                     {dkMcf.active ? "Không tìm thấy shop nào khớp" : "Không có shop nào trong tháng này"}
                   </td></tr>
                 )}
