@@ -10,7 +10,7 @@ import {
   downloadDanhSachShopTemplate, downloadKiemKeThangTemplate, getTruyThuStatus, uploadTruyThu, downloadTruyThuTemplate,
   uploadDsThanhLyTong, getDsThanhLyTongStatus, deleteDsThanhLyTong,
   uploadKetQuaKiemKeT12, getKetQuaKiemKeT12Status, downloadKetQuaKiemKeT12, deleteKetQuaKiemKeT12,
-  uploadXknkTongHop, getXknkTongHopStatus, deleteXknkTongHop,
+  uploadXknkTongHop, getXknkTongHopStatus, deleteXknkTongHop, downloadXknkTongHop,
 } from "../lib/api";
 import { llv2BridgeLogin, llv2UploadDanhSach, llv2DownloadDanhSachUrl } from "../lib/llv2Api";
 
@@ -931,6 +931,10 @@ function XknkTongHopCard({ visible }) {
     }
   }
 
+  async function onDownload(m) {
+    try { await downloadXknkTongHop(m.thang); } catch (err) { alert(err.message || "Tải file thất bại"); }
+  }
+
   async function onDelete(m) {
     if (!confirm(`Xoá toàn bộ dữ liệu tổng hợp giá trị XK-NK của tháng ${thangLabel(m.thang)} (${m.filename}, ${m.so_dong.toLocaleString("vi-VN")} dòng)? Không khôi phục được. Các tháng khác không bị ảnh hưởng.`)) return;
     try { await deleteXknkTongHop(m.thang); setMsg({ ok: true, text: `✅ Đã xoá dữ liệu tháng ${thangLabel(m.thang)}.` }); reload(); } catch (err) { alert(err.message || "Xoá thất bại"); }
@@ -984,7 +988,10 @@ function XknkTongHopCard({ visible }) {
                     <td>{m.so_shop?.toLocaleString("vi-VN")}</td>
                     <td>{m.uploaded_at ? new Date(m.uploaded_at).toLocaleString("vi-VN") : "-"}</td>
                     <td>{m.uploaded_by || "-"}</td>
-                    <td style={{ whiteSpace: "nowrap" }}><button style={deleteBtnStyle} onClick={() => onDelete(m)}>Xoá</button></td>
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      <button className="fbtn" style={{ marginRight: 6 }} onClick={() => onDownload(m)}>📥 Tải về</button>
+                      <button style={deleteBtnStyle} onClick={() => onDelete(m)}>Xoá</button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
