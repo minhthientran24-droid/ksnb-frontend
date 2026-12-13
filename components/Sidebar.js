@@ -12,7 +12,6 @@ const NAV_ITEMS = [
   // CẢ role (không có hideForRoles), tab đầu tiên "Hỗ trợ check lệch tồn VX".
   { href: "/ho-tro-shop", icon: "🛟", label: "Hỗ trợ shop" },
   // Chốt 18/11 — "Kiểm kê LAB" đã dời vào menu LAB HOUSE (tab con, tạm chỉ super_admin).
-  { href: "/gui-mail-bcks", icon: "📧", label: "Gửi mail BCKS" },
   { href: "/tong-hop-mail", icon: "🤖", label: "Tổng hợp mail AI" }, // menu thử nghiệm: chỉ super_admin (backend menu_permissions DEFAULT_DENY)
   // Chốt 08/10 — tra cứu thông tin shop theo Mã shop, dành cho TẤT CẢ role
   // (không hideForRoles, menu_permissions mặc định cho phép mọi role).
@@ -59,6 +58,10 @@ const GUEST_ITEMS = [
   { href: "/tra-cuu-truy-thu", icon: "💰", label: "Tra cứu thông tin Truy thu", guestMenu: true, hideForRoles: ["admin", "editor", "editor_base", "viewer"] },
   { href: "/thong-ke-kiem-ke", icon: "📊", label: "Thống kê Kiểm Kê", guestMenu: true, hideForRoles: ["admin", "editor", "editor_base", "viewer"] },
   { href: "/quan-ly-tk", icon: "⚙️", label: "Cài đặt TK", guestMenu: true, hideForRoles: ["admin", "editor", "editor_base", "viewer"] },
+];
+// Chốt 13/12 — "Gửi mail BCKS" đứng DƯỚI CÙNG sidebar, chỉ super_admin thấy (khoá cứng + backend menu_permissions chặn các role khác).
+const BOTTOM_ITEMS = [
+  { href: "/gui-mail-bcks", icon: "📧", label: "Gửi mail BCKS", superOnly: true },
 ];
 const STORAGE_KEY = "ksnb_sidebar_collapsed";
 
@@ -146,6 +149,7 @@ export default function Sidebar() {
   const visibleAdminItems = ADMIN_ITEMS.filter(isVisible);
   const visibleLegacyItems = LEGACY_ITEMS.filter(isVisible);
   const visibleGuestItems = GUEST_ITEMS.filter(isVisible);
+  const visibleBottomItems = BOTTOM_ITEMS.filter(isVisible);
 
   return (
     <>
@@ -184,6 +188,13 @@ export default function Sidebar() {
             <>
               <div style={{ height: 1, background: "rgba(255,255,255,0.08)", margin: "10px 14px" }} />
               {visibleGuestItems.map(renderItem)}
+            </>
+          )}
+
+          {visibleBottomItems.length > 0 && (
+            <>
+              <div style={{ height: 1, background: "rgba(255,255,255,0.08)", margin: "10px 14px" }} />
+              {visibleBottomItems.map(renderItem)}
             </>
           )}
         </nav>
