@@ -924,9 +924,10 @@ function DsThanhLyTongCard({ visible }) {
       </div>
       <div className="card-body" style={cTl.bodyStyle({ padding: "16px 20px" })}>
         <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
-          File tồn kho thanh lý của rất nhiều shop (sheet <strong>"Ton kho"</strong>, shop xác định bằng <strong>5 ký tự đầu của Mã Kho</strong>). Chọn <strong>ngày tham chiếu</strong> —
-          khi ngày tham chiếu <strong>= ngày kiểm kê</strong> của shop thì nút <strong>"Tải DS Thanh Lý"</strong> ở tab <strong>Đang kiểm</strong> (Theo dõi kiểm kê) mới tải được danh sách
-          của shop đó. Mỗi ngày tham chiếu 1 file, upload lại cùng ngày sẽ ghi đè.
+          <strong>Mẫu mới từ 14/12</strong>: file <strong>Inventory_Liquidation_Query</strong> (sheet <strong>"Data"</strong>, các cột <em>vung, ma_shop, ma_san_pham, ten_san_pham, ... ly_do_thanh_ly, lich_su_kiem_ke</em>;
+          shop xác định bằng cột <strong>ma_shop</strong>). Chọn <strong>ngày tham chiếu</strong>. Mỗi ngày tham chiếu 1 file, upload lại cùng ngày sẽ ghi đè.
+          File mẫu cũ (sheet "Ton kho", 07–10/12) giữ nguyên để tra cứu. <strong>Lưu ý:</strong> rule lấy dữ liệu từ mẫu mới (nút <strong>"Tải DS Thanh Lý"</strong> ở tab Đang kiểm)
+          đang chờ gắn — hiện upload mẫu mới chỉ lưu dữ liệu.
         </p>
         <div style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap" }}>
           <div>
@@ -936,7 +937,7 @@ function DsThanhLyTongCard({ visible }) {
           <div>
             <input ref={inputRef} type="file" accept=".xlsx" onChange={onPick} disabled={busy} style={{ display: "none" }} />
             <button type="button" className="upload-btn" disabled={busy} onClick={() => inputRef.current?.click()}>
-              📤 {busy ? "Đang xử lý..." : "Tải lên file DS Thanh Lý tổng"}
+              📤 {busy ? "Đang xử lý..." : "Tải lên file DS Thanh Lý tổng (mẫu mới)"}
             </button>
           </div>
           {busy && <span style={{ fontSize: 12.5, color: "var(--text-400)" }}>Đang xử lý (file lớn, có thể mất chút thời gian)...</span>}
@@ -945,12 +946,13 @@ function DsThanhLyTongCard({ visible }) {
         {files.length > 0 && (
           <table style={{ marginTop: 16 }}>
             <thead>
-              <tr><th>Ngày tham chiếu</th><th>File</th><th>Số dòng</th><th>Số shop</th><th>Up lần gần nhất</th><th>Người up</th><th></th></tr>
+              <tr><th>Ngày tham chiếu</th><th>Mẫu</th><th>File</th><th>Số dòng</th><th>Số shop</th><th>Up lần gần nhất</th><th>Người up</th><th></th></tr>
             </thead>
             <tbody>
               {files.map((f) => (
                 <tr key={f.ngay}>
                   <td>{f.ngay.split("-").reverse().join("/")}</td>
+                  <td>{f.mau === "moi" ? "Mới" : "Cũ"}</td>
                   <td style={{ textAlign: "left" }}>{f.filename || "-"}</td>
                   <td>{f.so_dong?.toLocaleString("vi-VN")}</td>
                   <td>{f.so_shop?.toLocaleString("vi-VN")}</td>
