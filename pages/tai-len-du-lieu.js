@@ -926,8 +926,8 @@ function DsThanhLyTongCard({ visible }) {
         <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
           <strong>Mẫu mới từ 14/12</strong>: file <strong>Inventory_Liquidation_Query</strong> (sheet <strong>"Data"</strong>, các cột <em>vung, ma_shop, ma_san_pham, ten_san_pham, ... ly_do_thanh_ly, lich_su_kiem_ke</em>;
           shop xác định bằng cột <strong>ma_shop</strong>). Chọn <strong>ngày tham chiếu</strong>. Mỗi ngày tham chiếu 1 file, upload lại cùng ngày sẽ ghi đè.
-          File mẫu cũ (sheet "Ton kho", 07–10/12) giữ nguyên để tra cứu. <strong>Lưu ý:</strong> rule lấy dữ liệu từ mẫu mới (nút <strong>"Tải DS Thanh Lý"</strong> ở tab Đang kiểm)
-          đang chờ gắn — hiện upload mẫu mới chỉ lưu dữ liệu.
+          Khi ngày tham chiếu <strong>= ngày kiểm kê</strong> của shop thì nút <strong>"Tải DS Thanh Lý"</strong> ở tab <strong>Đang kiểm</strong> (Theo dõi kiểm kê) lấy <strong>toàn bộ dòng</strong> của shop
+          trong file (không loại trừ thêm — nhớ loại trừ trước khi up). File mẫu cũ (sheet "Ton kho", 07–10/12) giữ nguyên, vẫn tải theo rule cũ.
         </p>
         <div style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap" }}>
           <div>
