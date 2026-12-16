@@ -702,7 +702,7 @@ export default function TheoDoiChuDePage() {
     }
     return true;
   }
-  const canSeeUploader = can("/theo-doi-chu-de::xem-nguoi-upload");
+  const canSeeUploader = me?.role === "super_admin"; // chốt 16/12: "Người upload" CHỈ super_admin thấy (bỏ quyền ::xem-nguoi-upload của admin/role khác)
   // Tìm kiếm (chốt 08/09) — gõ 1 từ khoá, khớp bất kỳ đâu trong TẤT CẢ
   // thông tin đang hiển thị trên bảng (đúng field đang render ở mỗi cột —
   // "Người upload" chỉ đưa vào khi viewer thật sự thấy được cột đó, tránh

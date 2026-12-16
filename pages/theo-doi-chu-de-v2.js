@@ -986,6 +986,7 @@ export default function TheoDoiChuDeV2Page() {
   // theo đúng yêu cầu anh Thiện — giữ tên biến isSuperAdmin để đỡ đổi tên
   // ở các chỗ dùng prop (BulkUploadCard...) bên dưới, chỉ đổi điều kiện.
   const isSuperAdmin = ADMIN_ROLES.includes(me?.role);
+  const canSeeUploader = me?.role === "super_admin"; // chốt 16/12: "Người upload" CHỈ super_admin thấy (admin không thấy)
   const topicNames = topics.map((t) => t.ten_chu_de);
 
   useEffect(() => {
@@ -1099,7 +1100,7 @@ export default function TheoDoiChuDeV2Page() {
       job.ket_qua_vi_pham,
       job.tien_do,
       job.ghi_chu,
-      job.nguoi_upload,
+      canSeeUploader ? job.nguoi_upload : "",
     ].filter(Boolean).join(" ");
     return stripDiacritics(haystack).includes(stripDiacritics(query));
   }
@@ -1338,13 +1339,13 @@ export default function TheoDoiChuDeV2Page() {
                   <SortTh label="Ngày Check" sortKey="ngay_bat_dau_check" sortState={sort.state} onSort={sort.onSort} filter={filterBtn("ngay_bat_dau_check")} />
                   <SortTh label="Số ngày xử lý" sortKey="so_ngay_xu_ly" sortState={sort.state} onSort={sort.onSort} filter={filterBtn("so_ngay_xu_ly")} />
                   <SortTh label="Kết quả" sortKey="ket_qua_vi_pham" sortState={sort.state} onSort={sort.onSort} filter={filterBtn("ket_qua_vi_pham")} />
-                  <SortTh label="Người upload" sortKey="nguoi_upload" sortState={sort.state} onSort={sort.onSort} filter={filterBtn("nguoi_upload")} align="left" />
+                  {canSeeUploader && <SortTh label="Người upload" sortKey="nguoi_upload" sortState={sort.state} onSort={sort.onSort} filter={filterBtn("nguoi_upload")} align="left" />}
                   <th></th>
                 </tr>
               </thead>
               <tbody>
                 {visibleJobs.length === 0 && (
-                  <tr><td colSpan={12} style={{ textAlign: "center", color: "var(--text-400)" }}>
+                  <tr><td colSpan={canSeeUploader ? 12 : 11} style={{ textAlign: "center", color: "var(--text-400)" }}>
                     {searchQuery || colFilterActive ? "Không có task nào khớp bộ lọc / từ khoá tìm kiếm." : "Không có task nào ở tình trạng này."}
                   </td></tr>
                 )}
@@ -1401,7 +1402,7 @@ export default function TheoDoiChuDeV2Page() {
                           </div>
                         )}
                       </td>
-                      <td style={{ textAlign: "left" }}>{job.nguoi_upload || "-"}</td>
+                      {canSeeUploader && <td style={{ textAlign: "left" }}>{job.nguoi_upload || "-"}</td>}
                       <td>
                         <div className="nowrap-actions" style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "stretch" }}>
                           {job.trang_thai === "Chưa nhận" && (
