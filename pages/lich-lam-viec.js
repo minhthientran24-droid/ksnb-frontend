@@ -158,7 +158,7 @@ export default function LichLamViecPage() {
   const [shops, setShops] = useState(null);
   const [candidates, setCandidates] = useState(null);
   // Chốt 10/11 — tick "Gồm shop chưa tới hạn": {on, date} (mặc định không tick); date = Ngày kiểm đang chọn để quét đúng tháng
-  const [earlyScan, setEarlyScan] = useState({ on: false, som: false, date: "" }); // som = tick "Gồm shop sớm hơn 10 ngày" (chốt 25/11)
+  const [earlyScan, setEarlyScan] = useState({ on: false, som: false, date: "", somNgay: 10 }); // som = tick "Gồm shop sớm hơn N ngày" (chốt 25/11; N chỉnh được từ 21/12, mặc định 10)
   const [scheduledToday, setScheduledToday] = useState(null);
   const [thongKeMonth, setThongKeMonth] = useState(currentMonthStr());
   const [thongKeData, setThongKeData] = useState(null);
@@ -190,7 +190,7 @@ export default function LichLamViecPage() {
 
   useEffect(() => {
     if (checked) reload();
-  }, [checked, group, view, thongKeMonth, earlyScan.on, earlyScan.som, earlyScan.date]);
+  }, [checked, group, view, thongKeMonth, earlyScan.on, earlyScan.som, earlyScan.date, earlyScan.somNgay]);
 
   function reload() {
     setLoading(true);
@@ -201,7 +201,7 @@ export default function LichLamViecPage() {
     } else if (view === "list") {
       llv2GetShops(group).then(setShops).catch((e) => setError(e.message)).finally(done);
     } else if (view === "schedule") {
-      llv2GetCandidates(group, earlyScan.on || earlyScan.som ? earlyScan.date : "", earlyScan.on, earlyScan.som).then(setCandidates).catch((e) => setError(e.message)).finally(done);
+      llv2GetCandidates(group, earlyScan.on || earlyScan.som ? earlyScan.date : "", earlyScan.on, earlyScan.som, earlyScan.somNgay || 10).then(setCandidates).catch((e) => setError(e.message)).finally(done);
     } else if (view === "today") {
       llv2GetScheduledToday(group).then(setScheduledToday).catch((e) => setError(e.message)).finally(done);
     }
@@ -801,6 +801,7 @@ function ScheduleView({ data, group, onDone, earlyScan, onEarlyScan }) {
         manual_selection: selected.size > 0,
         include_chua_den_han: earlyScan.on,
         include_som_10_ngay: !!earlyScan.som,
+        som_ngay: earlyScan.somNgay || 10,
       });
       setResult(r);
       setSelected(new Set());
@@ -840,12 +841,20 @@ function ScheduleView({ data, group, onDone, earlyScan, onEarlyScan }) {
               onChange={(e) => onEarlyScan({ ...earlyScan, som: e.target.checked, date: ngayKiem >= todayIso() ? ngayKiem : "" })}
             />
             <span>
-              <b>Gồm shop sớm hơn 10 ngày</b> — hiện thêm các shop sẽ tới hạn kiểm trong vòng 10 ngày nữa (tính từ Ngày kiểm đang chọn) để chia lịch trước
+              <b>Gồm shop sớm hơn</b>{" "}
+              <input
+                type="number" min={1} max={365} value={earlyScan.somNgay ?? 10}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => { const n = parseInt(e.target.value, 10); onEarlyScan({ ...earlyScan, somNgay: Number.isFinite(n) ? Math.max(1, Math.min(365, n)) : "" }); }}
+                onBlur={() => { if (!earlyScan.somNgay) onEarlyScan({ ...earlyScan, somNgay: 10 }); }}
+                style={{ width: 60, padding: "2px 6px", border: "1px solid var(--border, #c9ced6)", borderRadius: 6, fontWeight: 600 }}
+              />{" "}
+              <b>ngày</b> — hiện thêm các shop sẽ tới hạn kiểm trong vòng {earlyScan.somNgay || 10} ngày nữa (tính từ Ngày kiểm đang chọn) để chia lịch trước
             </span>
           </label>
           {earlyScan.som && (
             <div style={{ fontSize: 11.5, color: "var(--text-600)", marginTop: 4 }}>
-              Đang bật: bảng có thêm các shop tới mốc chia trong vòng 10 ngày sau {ngayKiem || data.scan_date} (đánh dấu “Chưa tới hạn”). Bỏ tick để quay lại danh sách bình thường.
+              Đang bật: bảng có thêm các shop tới mốc chia trong vòng {earlyScan.somNgay || 10} ngày sau {ngayKiem || data.scan_date} (đánh dấu “Chưa tới hạn”). Bỏ tick để quay lại danh sách bình thường.
             </div>
           )}
         </div>
