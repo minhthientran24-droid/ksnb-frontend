@@ -4,7 +4,7 @@ import Layout from "../components/Layout";
 import {
   getUser, lookupChuDeShop, listChuDeTopicsV2, completeChuDeJobV2,
   listViPhamCasesV2, createViPhamCaseV2, updateViPhamCaseV2, deleteViPhamCaseV2,
-  downloadViPhamCaseV2File, deleteViPhamCaseV2File,
+  downloadViPhamCaseV2File, deleteViPhamCaseV2File, downloadViPhamCasesV2Excel,
 } from "../lib/api";
 
 // "Ghi nhận case vi phạm" (chốt 06/09) — menu THỬ NGHIỆM, chỉ
@@ -291,12 +291,21 @@ function CaseForm({
   );
 }
 
+const fmtNgayGio = (iso) => (iso ? new Date(iso).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" }) : "-");
+
 export default function GhiNhanCaseV2Page() {
   const router = useRouter();
   const [checked, setChecked] = useState(false);
   const [cases, setCases] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [exporting, setExporting] = useState(false);
+  async function handleExportAll() {
+    setExporting(true);
+    try { await downloadViPhamCasesV2Excel(); }
+    catch (err) { alert(err.message || "Tải file thất bại"); }
+    finally { setExporting(false); }
+  }
   // "Chủ Đề vi phạm" (chốt 06/09 lần 2) — CHỈ ĐỌC danh sách "Tên chủ đề"
   // của "Theo dõi chủ đề" (Quản lý chủ đề), không sửa/thêm gì ở đây.
   const [topics, setTopics] = useState([]);
@@ -490,6 +499,17 @@ export default function GhiNhanCaseV2Page() {
         </div>
       )}
 
+      <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
+        {cases.length > 0 && (
+          <span style={{ fontSize: 12.5, color: "var(--text-600)" }}>
+            {cases.length.toLocaleString("vi-VN")} case · cập nhật gần nhất: <strong>{fmtNgayGio(cases.reduce((m, c) => { const t = c.updated_at || c.created_at; return !m || new Date(t) > new Date(m) ? t : m; }, null))}</strong>
+          </span>
+        )}
+        <button type="button" className="upload-btn" disabled={exporting || loading || cases.length === 0} onClick={handleExportAll}>
+          📥 {exporting ? "Đang tạo file..." : "Tải tất cả case (Excel)"}
+        </button>
+      </div>
+
       <div className="card">
         <div className="card-head"><h3>+ Ghi nhận case mới (nhập tay)</h3></div>
         <CaseForm
@@ -558,7 +578,10 @@ export default function GhiNhanCaseV2Page() {
                     ))}
                   </div>
                 )}
-                {c.nguoi_tao && <p style={{ fontSize: 11, color: "var(--text-400)", marginTop: 8 }}>Người tạo: {c.nguoi_tao}</p>}
+                <p style={{ fontSize: 11, color: "var(--text-400)", marginTop: 8 }}>
+                  {c.nguoi_tao && <>Người tạo: {c.nguoi_tao} · </>}
+                  Ghi nhận: {fmtNgayGio(c.created_at)} · Cập nhật: {fmtNgayGio(c.updated_at || c.created_at)}
+                </p>
               </div>
             )}
           </div>
