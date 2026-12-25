@@ -159,3 +159,37 @@ export function LinhVatDe({ className }) {
     </svg>
   );
 }
+
+// Đèn lồng đỏ viền vàng, tua rua
+export function DenLong({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 80 200" aria-hidden="true">
+      <path d="M40,0 V34" stroke="#FFD75E" strokeWidth="2.5" />
+      <rect x="25" y="32" width="30" height="11" rx="3" fill="#F2B632" stroke="#A86B00" strokeWidth="1.5" />
+      <ellipse cx="40" cy="80" rx="36" ry="39" fill="#D7262E" stroke="#FFD75E" strokeWidth="2" />
+      {[24, 12].map((r) => <ellipse key={r} cx="40" cy="80" rx={r} ry="39" fill="none" stroke="#FFB238" strokeWidth="1.4" opacity="0.85" />)}
+      <path d="M40,41 V119" stroke="#FFB238" strokeWidth="1.4" opacity="0.85" />
+      <ellipse cx="28" cy="66" rx="8" ry="14" fill="#fff" opacity="0.18" />
+      <circle cx="40" cy="80" r="13" fill="#FFD75E" />
+      <text x="40" y="85.5" textAnchor="middle" fontSize="15" fontWeight="900" fill="#B3141B">Lộc</text>
+      <rect x="25" y="117" width="30" height="11" rx="3" fill="#F2B632" stroke="#A86B00" strokeWidth="1.5" />
+      <path d="M40,128 V144" stroke="#FFD75E" strokeWidth="2.5" />
+      <circle cx="40" cy="147" r="6" fill="#F2B632" />
+      {[-12, -7, -2, 3, 8, 12].map((d) => <path key={d} d={`M${40 + d / 3},151 Q${40 + d},170 ${40 + d},${190 - Math.abs(d)}`} fill="none" stroke="#E0353C" strokeWidth="2.6" strokeLinecap="round" />)}
+    </svg>
+  );
+}
+
+// Mây lành màu vàng kim
+export function MayVang({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 120 50" aria-hidden="true">
+      <g fill="none" stroke="#FFD75E" strokeWidth="3.2" strokeLinecap="round">
+        <path d="M4,38 H76 C92,38 92,18 78,18 C70,18 66,26 72,30 C75,32 79,30 78,27" />
+        <path d="M34,38 C22,36 22,20 36,20 C38,6 62,4 66,20" />
+        <path d="M40,30 C36,26 40,20 46,22 C50,24 48,29 44,28" />
+        <path d="M14,46 H104" />
+      </g>
+    </svg>
+  );
+}

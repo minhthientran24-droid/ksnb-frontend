@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
+import Head from "next/head";
 import { duongDanNhacTet, getThemeTet } from "../lib/api";
 import { taoNhacFile, taoNhacTet } from "../lib/nhacTet";
-import { BanhChung, CanhHoa, Hoa, LinhVatDe } from "./TetHinh";
+import { BanhChung, CanhHoa, DenLong, Hoa, LinhVatDe, MayVang } from "./TetHinh";
 
 // Theme Tết 2027 (chốt 25/12): cành đào, cành mai, bánh chưng, linh vật dê, mai + đào rơi, nhạc đón năm mới. CHỈ thêm hình trang trí, KHÔNG đổi màu giao diện.
 // Admin / super_admin bật tắt chung cho mọi người ở "Tải lên dữ liệu"; mỗi người vẫn tự ẩn trên máy mình được.
@@ -52,7 +53,8 @@ export default function TetTheme() {
   // Trong web: chừa chỗ ở hai góc trên cho hai cành hoa (class chỉ đổi khoảng đệm, không đổi màu)
   useEffect(() => {
     document.body.classList.toggle("tet-on", hien && !login);
-    return () => document.body.classList.remove("tet-on");
+    document.body.classList.toggle("tet-login-on", hien && login); // trang đăng nhập: chừa chỗ cho tiêu đề Tết phía trên
+    return () => document.body.classList.remove("tet-on", "tet-login-on");
   }, [hien, login]);
 
   // Nhạc TỰ BẬT (chốt 25/12), trừ khi người dùng đã bấm tắt trên máy này (tetNhac = "0")
@@ -91,6 +93,12 @@ export default function TetTheme() {
 
   return (
     <>
+      {hien && login && (
+        <Head>
+          {/* Phông chữ thư pháp có dấu tiếng Việt cho tiêu đề Tết */}
+          <link key="tet-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" />
+        </Head>
+      )}
       {hien && (
         <div className={`tet-lop ${login ? "tet-login" : "tet-trong"}`} aria-hidden="true">
           <CanhHoa loai="mai" className="tet-canh tet-canh-phai" />
@@ -106,7 +114,23 @@ export default function TetTheme() {
           <div className="tet-dao-choi">
             <div className="tet-quay"><LinhVatDe className="tet-de" /></div>
           </div>
-          {login && <div className="tet-chuc">Chúc Mừng Năm Mới {NAM}</div>}
+          {login && (
+            <div className="tet-tieude">
+              <DenLong className="tet-den" />
+              <div className="tet-tieude-chu">
+                <div className="tet-chuc1">Chúc Mừng Năm Mới</div>
+                <div className="tet-hang-nam">
+                  <MayVang className="tet-may" />
+                  <div className="tet-nam">{NAM}</div>
+                  <MayVang className="tet-may phai" />
+                </div>
+                <div className="tet-xuan">Xuân Đinh Mùi</div>
+                <div className="tet-loi">An Khang ✦ Thịnh Vượng ✦ Vạn Sự Như Ý</div>
+                {[1, 2, 3, 4, 5, 6].map((i) => <i key={i} className={`tet-lapla l${i}`}>✦</i>)}
+              </div>
+              <DenLong className="tet-den phai" />
+            </div>
+          )}
         </div>
       )}
       <div className="tet-ctrl">
