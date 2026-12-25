@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getEhoStatus, ehoIngest, ehoAllshopIngest, ehoCodIngest, ehoCodPendingPush, ehoCodPushResult, xknkEhoIngest, xknkEhoFinalize, xknkEhoSourceTypes } from "../lib/api";
+import { getEhoStatus, ehoIngest, ehoAllshopIngest, ehoCodIngest, ehoCodPendingPush, ehoCodPushResult, xknkEhoIngest, xknkEhoFinalize, xknkEhoSourceTypes, ehoPricePending, ehoPriceIngest } from "../lib/api";
 import { launchEhoAgent } from "../lib/ehoAgentLaunch";
 
 // Popup "Đồng bộ dữ liệu EHO" (chốt 26/10; gộp cả "Xuất Khác - Nhập Khác EHO" 27/10) — chỉ admin/super_admin. Làm việc với EHO Agent chạy
@@ -8,13 +8,15 @@ import { launchEhoAgent } from "../lib/ehoAgentLaunch";
 //   (2) cảnh báo Đơn Hàng COD chưa tiếp nhận -> tự đăng chủ đề vào Theo dõi chủ đề;
 //   (3) đẩy kết quả Có/Không vi phạm (NV KSNB đã Hoàn tất trên web) của chủ đề COD sang EHO;
 //   (4) giao dịch Xuất khác / Nhập khác theo Loại yêu cầu đã tick -> menu "Đồng bộ EHO" (tab Xuất Khác - Nhập Khác EHO);
-//   (5) phiếu Kiểm kê All shop (mọi trạng thái, mọi kho, từ 01/12/2026) -> menu "Đồng bộ EHO" (tab Theo dõi Kiểm kê All shop).
+//   (5) phiếu Kiểm kê All shop (mọi trạng thái, mọi kho, từ 01/12/2026) -> menu "Đồng bộ EHO" (tab Theo dõi Kiểm kê All shop);
+//   (6) đơn giá trong chi tiết phiếu All shop Hoàn tất -> cột "Đơn giá" ở tab Xuất Khác - Nhập Khác EHO (chỉ lấy phiếu chưa lấy).
 // Khoảng ngày (Từ ngày / Đến ngày) dùng chung cho (1), (2), (4); bước (5) luôn quét từ 01/12/2026 tới "Đến ngày".
 const AGENT = "http://127.0.0.1:8765";
 const COD_MIN_AGENT = "2.4"; // bản agent có /cod/fetch (đồng bộ Đơn Hàng COD) + /cod/push (đẩy kết quả Có/Không vi phạm sang EHO)
 const ALLSHOP_MIN_AGENT = "2.5"; // bản agent có /allshop/fetch (đồng bộ phiếu Kiểm kê All shop cho tab "Theo dõi Kiểm kê All shop")
 const ALLSHOP_FROM = "2026-12-01"; // chỉ đồng bộ phiếu All shop từ ngày này trở đi (chốt 10/12); mỗi lần quét lại từ đây để cập nhật trạng thái phiếu
-const AGENT_ZIP = "/downloads/EHO-Agent-Setup-2.5.zip";
+const PRICE_MIN_AGENT = "2.6"; // bản agent có /allshop/prices (đơn giá từ chi tiết phiếu All shop)
+const AGENT_ZIP = "/downloads/EHO-Agent-Setup-2.6.zip";
 // Chạy thử đẩy kết quả (chỉ đọc EHO, không ghi): localStorage.codPushDryRun = "1"
 const codPushDry = () => { try { return localStorage.getItem("codPushDryRun") === "1"; } catch (e) { return false; } };
 const verLt = (a, b) => { const x = String(a || "0").split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0; } return false; };
@@ -221,6 +223,31 @@ export default function EhoSyncModal({ onClose }) {
     return { type: "ok", text: `Kiểm kê All shop (từ 01/12/2026): lấy ${vn(res.fetched)} phiếu mọi trạng thái, mọi kho: thêm mới ${vn(moi)} phiếu, cập nhật ${vn(nhan - moi)} phiếu đã có.` };
   }
 
+  // Đơn giá: lấy chi tiết các phiếu All shop Hoàn tất chưa lấy (theo đợt 20 phiếu; dừng giữa chừng thì lần sau lấy tiếp)
+  async function stepGia() {
+    if (verLt(agentVer, PRICE_MIN_AGENT)) {
+      return { type: "warn", text: `Chưa lấy đơn giá: EHO Agent trên máy này là bản ${agentVer || "cũ"}, cần bản ${PRICE_MIN_AGENT} trở lên (tải file cài bên dưới).` };
+    }
+    let phieu = 0, dong = 0, conLai = 0;
+    while (alive.current && !cancelRef.current) {
+      const pend = await ehoPricePending(20);
+      conLai = pend.con_lai;
+      if (!pend.phieu.length) break;
+      setStage(`Đơn giá (6/6) — còn ${vn(conLai)} phiếu`);
+      const res = await agentCall("/allshop/prices", { method: "POST", body: { tickets: pend.phieu }, timeoutMs: 10 * 60 * 1000 });
+      if (!res || !res.ok) {
+        if (res && (res.error === "not_logged_in" || res.error === "no_browser")) throw new Error("login");
+        throw new Error(`EHO trả lỗi (${(res && res.error) || "không rõ"})`);
+      }
+      if (!res.tickets.length) break; // cả đợt đều lỗi -> dừng, lần đồng bộ sau thử lại
+      const r = await ehoPriceIngest(res.tickets, res.rows, res.khop || []);
+      phieu += r.phieu;
+      dong += r.dong;
+      conLai = r.con_lai;
+    }
+    return { type: conLai ? "warn" : "ok", text: `Đơn giá: lấy thêm ${vn(phieu)} phiếu Kiểm kê All shop (${vn(dong)} giá sản phẩm)${conLai ? `, còn ${vn(conLai)} phiếu chưa lấy — bấm Đồng bộ lần nữa để lấy tiếp` : ""}.` };
+  }
+
   async function stepCod(fromIso, toIso) {
     if (verLt(agentVer, COD_MIN_AGENT)) {
       return { type: "warn", text: `Chưa đồng bộ Đơn Hàng COD: EHO Agent trên máy này là bản ${agentVer || "cũ"}, cần bản ${COD_MIN_AGENT} trở lên (tải file cài bên dưới).` };
@@ -323,11 +350,12 @@ export default function EhoSyncModal({ onClose }) {
     const out = [];
     const push = (r) => { if (r) { out.push(r); if (alive.current) setReport([...out]); } };
     const steps = [
-      ["Kiểm kê (1/5)", () => stepKiemKe(fromIso, toIso)],
-      ["Kiểm kê All shop (2/5)", () => stepAllshop(toIso)],
-      ["Đơn Hàng COD (3/5)", () => stepCod(fromIso, toIso)],
-      ["Đẩy kết quả COD sang EHO (4/5)", () => stepCodPush()],
-      ["Xuất khác - Nhập khác (5/5)", () => stepXknk(picked)],
+      ["Kiểm kê (1/6)", () => stepKiemKe(fromIso, toIso)],
+      ["Kiểm kê All shop (2/6)", () => stepAllshop(toIso)],
+      ["Đơn Hàng COD (3/6)", () => stepCod(fromIso, toIso)],
+      ["Đẩy kết quả COD sang EHO (4/6)", () => stepCodPush()],
+      ["Xuất khác - Nhập khác (5/6)", () => stepXknk(picked)],
+      ["Đơn giá (6/6)", () => stepGia()],
     ];
     try {
       for (const [name, fn] of steps) {
@@ -337,7 +365,7 @@ export default function EhoSyncModal({ onClose }) {
           push(await fn());
         } catch (e) {
           if (e.message === "login") { push({ type: "err", text: LOGIN_EXPIRED + " Các phần còn lại chưa chạy." }); break; }
-          push({ type: "err", text: `${name.replace(/ \(\d\/5\)/, "")}: ${e.name === "AbortError" ? "quá thời gian chờ" : (e.message || "lỗi không rõ")}.` });
+          push({ type: "err", text: `${name.replace(/ \(\d\/6\)/, "")}: ${e.name === "AbortError" ? "quá thời gian chờ" : (e.message || "lỗi không rõ")}.` });
         }
       }
     } finally {
@@ -433,16 +461,16 @@ export default function EhoSyncModal({ onClose }) {
               <button className="login-btn" style={{ width: "auto", padding: "8px 22px", opacity: login.logged_in && !busy ? 1 : 0.5 }} disabled={!login.logged_in || !!busy} onClick={handleSync}>
                 {syncing ? `Đang đồng bộ: ${stage}...` : "Đồng bộ"}
               </button>
-              {syncing && <button className="fbtn" style={{ color: "var(--danger)" }} onClick={() => { cancelRef.current = true; }} title="Dừng phần kéo Xuất khác - Nhập khác (dữ liệu đã lưu được giữ nguyên)">Dừng</button>}
+              {syncing && <button className="fbtn" style={{ color: "var(--danger)" }} onClick={() => { cancelRef.current = true; }} title="Dừng phần kéo Xuất khác - Nhập khác / Đơn giá (dữ liệu đã lưu được giữ nguyên)">Dừng</button>}
             </div>
           </>
         )}
 
-        {agent === "ok" && verLt(agentVer, ALLSHOP_MIN_AGENT) && (
+        {agent === "ok" && verLt(agentVer, PRICE_MIN_AGENT) && (
           <div style={{ ...note, marginTop: 4, marginBottom: 12, borderColor: "var(--danger)", color: "var(--danger)", background: "#FFF6F5" }}>
-            <b>⚠️ EHO Agent trên máy này là bản {agentVer || "cũ"} — cần bản {ALLSHOP_MIN_AGENT} trở lên để đồng bộ phiếu Kiểm kê All shop (và Đơn Hàng COD, đẩy kết quả sang EHO).</b> Các phần còn lại vẫn đồng bộ được. Tải file cài, giải nén, bấm đúp <code>Cai-dat-EHO-Agent.bat</code> (cài đè, giữ nguyên đăng nhập EHO).
+            <b>⚠️ EHO Agent trên máy này là bản {agentVer || "cũ"} — cần bản {PRICE_MIN_AGENT} trở lên để lấy đơn giá (và đủ các phần đồng bộ mới).</b> Các phần còn lại vẫn đồng bộ được. Tải file cài, giải nén, bấm đúp <code>Cai-dat-EHO-Agent.bat</code> (cài đè, giữ nguyên đăng nhập EHO).
             <div style={{ marginTop: 8 }}>
-              <a className="login-btn" href={AGENT_ZIP} download style={{ display: "inline-block", width: "auto", padding: "8px 18px", textDecoration: "none", textAlign: "center" }}>⬇️ Tải file cài EHO Agent 2.5</a>
+              <a className="login-btn" href={AGENT_ZIP} download style={{ display: "inline-block", width: "auto", padding: "8px 18px", textDecoration: "none", textAlign: "center" }}>⬇️ Tải file cài EHO Agent 2.6</a>
             </div>
           </div>
         )}

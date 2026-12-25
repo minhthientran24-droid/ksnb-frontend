@@ -194,6 +194,7 @@ export default function XknkEhoPage() {
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12, alignItems: "center" }}>
             {colFilterActive && <button className="fbtn" onClick={clearColFilters}>✕ Bỏ lọc cột</button>}
             <span style={{ fontSize: 12.5, color: "var(--text-600)" }}>{!searched ? "Chọn điều kiện rồi bấm Tìm kiếm (mặc định Ngày tạo là cả tháng hiện tại)" : loading ? "Đang tải..." : `${(data.total || 0).toLocaleString("vi-VN")} dòng`}</span>
+            {searched && <span style={{ fontSize: 12, color: "var(--text-400)" }}>Đơn giá (từ 01/12/2026) lấy từ phiếu Kiểm kê All shop · "≈" = tham chiếu cùng shop · "≈ *" = tham chiếu shop khác (rê chuột để xem phiếu)</span>}
             <button className="fbtn" style={{ marginLeft: "auto" }} disabled={!!exp || !searched || !(data.total > 0)} onClick={exportExcel}
               title="Xuất toàn bộ kết quả tìm kiếm (theo bộ lọc hiện tại) ra file Excel">
               {exp ? (exp.phase === "saving" ? "Đang đóng gói file..." : exp.phase === "downloading" ? "Đang tải về..." : `Đang tạo file... ${(exp.done || 0).toLocaleString("vi-VN")}/${(exp.total || 0).toLocaleString("vi-VN")}`) : "📥 Xuất Excel"}
@@ -212,14 +213,14 @@ export default function XknkEhoPage() {
             <table style={{ minWidth: 1700, fontSize: 12.5 }}>
               <thead>
                 <tr>
-                  {[["STT"], ["Trạng thái", "status"], ["Mã phiếu"], ["Loại phiếu", "loai_phieu"], ["Loại yêu cầu"], ["Shop"], ["Kho"], ["Sản phẩm"], ["Số lô - HSD"], ["Số lượng"], ["Đơn vị tính", "don_vi"], ["Ngày tạo phiếu"], ["Người tạo phiếu", "nguoi_tao"], ["Ghi chú"]].map(([h, key]) => (
+                  {[["STT"], ["Trạng thái", "status"], ["Mã phiếu"], ["Loại phiếu", "loai_phieu"], ["Loại yêu cầu"], ["Shop"], ["Kho"], ["Sản phẩm"], ["Số lô - HSD"], ["Số lượng"], ["Đơn vị tính", "don_vi"], ["Đơn giá"], ["Ngày tạo phiếu"], ["Người tạo phiếu", "nguoi_tao"], ["Ghi chú"]].map(([h, key]) => (
                     <FilterHeaderTh key={h} label={h} filter={key ? filterBtn(key) : null} style={{ fontSize: 10.5, paddingTop: 8, paddingBottom: 8, paddingLeft: key ? 24 : 8, paddingRight: key ? 26 : 8 }} />
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {data.rows.length === 0 && !loading && (
-                  <tr><td colSpan={16} style={{ textAlign: "center", color: "var(--text-400)" }}>"Không có dòng nào khớp."</td></tr>
+                  <tr><td colSpan={15} style={{ textAlign: "center", color: "var(--text-400)" }}>"Không có dòng nào khớp."</td></tr>
                 )}
                 {data.rows.map((r, i) => {
                   const sc = STATUS_COLOR[r.status_name] || ["#EEF1F6", "#44506b"];
@@ -236,6 +237,9 @@ export default function XknkEhoPage() {
                       <td>{[r.lot_number, r.expire_date ? String(r.expire_date).slice(0, 10) : ""].filter(Boolean).join(" - ") || "-"}</td>
                       <td style={{ textAlign: "right", fontWeight: 600 }}>{fmtNum(r.quantity)}</td>
                       <td>{r.unit_name || "-"}</td>
+                      <td style={{ textAlign: "right", whiteSpace: "nowrap", color: r.don_gia_loai === "shop_khac" ? "#8a5a00" : r.don_gia_loai === "shop" ? "var(--text-600)" : undefined }} title={r.don_gia_nguon || "Chưa có đơn giá từ phiếu Kiểm kê All shop"}>
+                        {r.don_gia === null || r.don_gia === undefined ? "-" : `${r.don_gia_loai === "phieu" ? "" : "≈ "}${fmtNum(r.don_gia)}${r.don_gia_loai === "shop_khac" ? " *" : ""}`}
+                      </td>
                       <td style={{ whiteSpace: "nowrap" }}>{fmtDT(r.creation_time)}</td>
                       <td style={{ textAlign: "left" }}>{r.created_by_name || "-"}</td>
                       <td style={{ textAlign: "left" }}>{r.description || ""}</td>
