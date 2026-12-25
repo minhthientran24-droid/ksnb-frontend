@@ -14,11 +14,12 @@ import { dongBoChiTiet, CHI_TIET_MIN_AGENT, KHO_THANH_LY } from "../lib/ehoChiTi
 //   (7) dòng sản phẩm của phiếu kho thanh lý Hoàn tất -> tab "Chi tiết kiểm kê All kho" + Xử lý LCNB Thanh Lý (chỉ lấy phiếu chưa lấy).
 // Khoảng ngày (Từ ngày / Đến ngày) dùng chung cho (1), (2), (4); bước (5) luôn quét từ 01/12/2026 tới "Đến ngày".
 const AGENT = "http://127.0.0.1:8765";
+const XKNK_REF_MIN_AGENT = "2.8"; // bản agent gửi Mã giao dịch của Xuất khác (cần cho LCNB Thanh Lý)
 const COD_MIN_AGENT = "2.4"; // bản agent có /cod/fetch (đồng bộ Đơn Hàng COD) + /cod/push (đẩy kết quả Có/Không vi phạm sang EHO)
 const ALLSHOP_MIN_AGENT = "2.5"; // bản agent có /allshop/fetch (đồng bộ phiếu Kiểm kê All shop cho tab "Theo dõi Kiểm kê All shop")
 const ALLSHOP_FROM = "2026-12-01"; // chỉ đồng bộ phiếu All shop từ ngày này trở đi (chốt 10/12); mỗi lần quét lại từ đây để cập nhật trạng thái phiếu
 const PRICE_MIN_AGENT = "2.6"; // bản agent có /allshop/prices (đơn giá từ chi tiết phiếu All shop)
-const AGENT_ZIP = "/downloads/EHO-Agent-Setup-2.7.zip";
+const AGENT_ZIP = "/downloads/EHO-Agent-Setup-2.8.zip";
 // Chạy thử đẩy kết quả (chỉ đọc EHO, không ghi): localStorage.codPushDryRun = "1"
 const codPushDry = () => { try { return localStorage.getItem("codPushDryRun") === "1"; } catch (e) { return false; } };
 const verLt = (a, b) => { const x = String(a || "0").split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0; } return false; };
@@ -301,6 +302,7 @@ export default function EhoSyncModal({ onClose }) {
   async function stepXknk(picked) {
     const allPicked = picked.length === srcIds.length;
     if (!allPicked && verLt(agentVer, "1.2")) throw new Error("EHO Agent trên máy là bản cũ (chưa hỗ trợ chọn Loại yêu cầu) — tải file cài bản mới bên dưới.");
+    if (verLt(agentVer, XKNK_REF_MIN_AGENT)) throw new Error(`EHO Agent trên máy là bản ${agentVer || "cũ"}, cần bản ${XKNK_REF_MIN_AGENT} để lấy Mã giao dịch — tải file cài bên dưới.`);
     const batch = `xk-${Date.now()}`;
     let saved = 0, moi = 0, last = null;
     setProg({ lines: 0, saved: 0, queries: 0, queued: 0, elapsedSec: 0 });
@@ -481,7 +483,7 @@ export default function EhoSyncModal({ onClose }) {
           <div style={{ ...note, marginTop: 4, marginBottom: 12, borderColor: "var(--danger)", color: "var(--danger)", background: "#FFF6F5" }}>
             <b>⚠️ EHO Agent trên máy này là bản {agentVer || "cũ"} — cần bản {CHI_TIET_MIN_AGENT} trở lên để lấy chi tiết kiểm kê (và đủ các phần đồng bộ mới).</b> Các phần còn lại vẫn đồng bộ được. Tải file cài, giải nén, bấm đúp <code>Cai-dat-EHO-Agent.bat</code> (cài đè, giữ nguyên đăng nhập EHO).
             <div style={{ marginTop: 8 }}>
-              <a className="login-btn" href={AGENT_ZIP} download style={{ display: "inline-block", width: "auto", padding: "8px 18px", textDecoration: "none", textAlign: "center" }}>⬇️ Tải file cài EHO Agent 2.7</a>
+              <a className="login-btn" href={AGENT_ZIP} download style={{ display: "inline-block", width: "auto", padding: "8px 18px", textDecoration: "none", textAlign: "center" }}>⬇️ Tải file cài EHO Agent 2.8</a>
             </div>
           </div>
         )}

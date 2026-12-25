@@ -17,7 +17,7 @@ function fmtD(iso) {
 }
 const lbl = { fontSize: 11.5, fontWeight: 600, color: "var(--text-600)", display: "block", marginBottom: 5 };
 const EMPTY = { q: "", sp: "", loai_dong: "", tu_ngay: "", den_ngay: "" };
-const AGENT_ZIP = "/downloads/EHO-Agent-Setup-2.7.zip";
+const AGENT_ZIP = "/downloads/EHO-Agent-Setup-2.8.zip";
 
 export default function ChiTietKiemKeTab() {
   const [loaiKho, setLoaiKho] = useState(KHO_THANH_LY);
