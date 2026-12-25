@@ -213,14 +213,14 @@ export default function XknkEhoPage() {
             <table style={{ minWidth: 1700, fontSize: 12.5 }}>
               <thead>
                 <tr>
-                  {[["STT"], ["Trạng thái", "status"], ["Mã phiếu"], ["Loại phiếu", "loai_phieu"], ["Loại yêu cầu"], ["Shop"], ["Kho"], ["Sản phẩm"], ["Số lô - HSD"], ["Số lượng"], ["Đơn vị tính", "don_vi"], ["Đơn giá"], ["Ngày tạo phiếu"], ["Người tạo phiếu", "nguoi_tao"], ["Ghi chú"]].map(([h, key]) => (
+                  {[["STT"], ["Trạng thái", "status"], ["Mã phiếu"], ["Loại phiếu", "loai_phieu"], ["Loại yêu cầu"], ["Shop"], ["Kho"], ["Sản phẩm"], ["Số lô - HSD"], ["Số lượng"], ["Đơn vị tính", "don_vi"], ["Đơn giá"], ["Thành tiền"], ["Ngày tạo phiếu"], ["Người tạo phiếu", "nguoi_tao"], ["Ghi chú"]].map(([h, key]) => (
                     <FilterHeaderTh key={h} label={h} filter={key ? filterBtn(key) : null} style={{ fontSize: 10.5, paddingTop: 8, paddingBottom: 8, paddingLeft: key ? 24 : 8, paddingRight: key ? 26 : 8 }} />
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {data.rows.length === 0 && !loading && (
-                  <tr><td colSpan={15} style={{ textAlign: "center", color: "var(--text-400)" }}>"Không có dòng nào khớp."</td></tr>
+                  <tr><td colSpan={16} style={{ textAlign: "center", color: "var(--text-400)" }}>"Không có dòng nào khớp."</td></tr>
                 )}
                 {data.rows.map((r, i) => {
                   const sc = STATUS_COLOR[r.status_name] || ["#EEF1F6", "#44506b"];
@@ -240,6 +240,7 @@ export default function XknkEhoPage() {
                       <td style={{ textAlign: "right", whiteSpace: "nowrap", color: r.don_gia_loai === "shop_khac" ? "#8a5a00" : r.don_gia_loai === "shop" ? "var(--text-600)" : undefined }} title={r.don_gia_nguon || "Chưa có đơn giá từ phiếu Kiểm kê All shop"}>
                         {r.don_gia === null || r.don_gia === undefined ? "-" : `${r.don_gia_loai === "phieu" ? "" : "≈ "}${fmtNum(r.don_gia)}${r.don_gia_loai === "shop_khac" ? " *" : ""}`}
                       </td>
+                      <td style={{ textAlign: "right", whiteSpace: "nowrap", fontWeight: 600 }}>{fmtNum(r.thanh_tien)}</td>
                       <td style={{ whiteSpace: "nowrap" }}>{fmtDT(r.creation_time)}</td>
                       <td style={{ textAlign: "left" }}>{r.created_by_name || "-"}</td>
                       <td style={{ textAlign: "left" }}>{r.description || ""}</td>
