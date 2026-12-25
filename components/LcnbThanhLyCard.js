@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { lcnbTlSummary, lcnbTlDownload } from "../lib/api";
+import { lcnbTlSummary, lcnbTlDownload, lcnbTlDoiChieu } from "../lib/api";
 
-// "Xử lý LCNB Thanh Lý" (chốt 25/12) — ở Tải lên dữ liệu. Lấy số lượng THỰC TẾ (> 0) của phiếu Kiểm kê kho thanh lý Hoàn tất (đồng bộ từ EHO),
+// "Xử lý LCNB Thanh Lý" (chốt 25/12) — ở Tải lên dữ liệu. Số chuyển = số lượng THỰC TẾ của phiếu Kiểm kê kho thanh lý Hoàn tất (đồng bộ từ EHO)
+// TRỪ Xuất khác của kho đó sau khi phiếu Hoàn tất (không tính phiếu xuất do chính phiếu kiểm kê tự sinh cho phần thiếu),
 // chia 2 miền theo Tỉnh của shop (Huế trở ra = Miền Bắc, Đà Nẵng trở vào = Miền Nam), xuất theo mẫu LCNB.
 const pad = (n) => String(n).padStart(2, "0");
 const vn = (n) => Number(n || 0).toLocaleString("vi-VN");
@@ -35,6 +36,18 @@ export default function LcnbThanhLyCard() {
     return () => { dung = true; };
   }, [open, tu, den]);
 
+  async function doiChieu(m) {
+    setBusy(`dc-${m.key}`);
+    setMsg(null);
+    try {
+      await lcnbTlDoiChieu({ mien: m.key, tu_ngay: tu, den_ngay: den });
+    } catch (e) {
+      setMsg({ ok: false, text: "❌ " + (e.message || "Tải thất bại") });
+    } finally {
+      setBusy("");
+    }
+  }
+
   async function tai(m) {
     setBusy(m.key);
     setMsg(null);
@@ -57,7 +70,7 @@ export default function LcnbThanhLyCard() {
       </div>
       <div className="card-body" style={{ padding: "16px 20px", display: open ? undefined : "none" }}>
         <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
-          Chỉ lấy phiếu kiểm kê <strong>kho thanh lý</strong> của shop có trạng thái <strong>Hoàn tất</strong>, số lượng = <strong>số lượng kiểm kê thực tế</strong> (lớn hơn 0).
+          Chỉ lấy phiếu kiểm kê <strong>kho thanh lý</strong> của shop có trạng thái <strong>Hoàn tất</strong>. Số lượng = <strong>thực tế kiểm kê trừ đi Xuất khác</strong> cùng mã sản phẩm trên kho thanh lý <strong>sau khi phiếu Hoàn tất</strong> (dòng đã xuất hết thì không đưa vào).
           Mỗi shop lấy phiếu Hoàn tất mới nhất trong khoảng ngày chọn. Dữ liệu lấy ở <Link href="/xknk-eho">Đồng bộ EHO → Chi tiết kiểm kê All kho</Link>.
         </p>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 14 }}>
@@ -74,6 +87,14 @@ export default function LcnbThanhLyCard() {
                 <div style={{ fontSize: 12, color: "var(--text-600)", margin: "2px 0 8px" }}>Shop từ {m.moTa}</div>
                 <div style={{ fontSize: 13, marginBottom: 8 }}>
                   {loading || !s ? <span style={{ color: "var(--text-400)" }}>{loading ? "Đang tính..." : "-"}</span> : <><b>{vn(s.phieu)}</b> phiếu · <b>{vn(s.dong)}</b> dòng</>}
+                  {s && s.dong_bi_tru > 0 && (
+                    <div style={{ fontSize: 12.5, color: "var(--text-600)" }}>
+                      Đã trừ xuất khác ở {vn(s.dong_bi_tru)} dòng (trong đó {vn(s.dong_het)} dòng xuất hết).{" "}
+                      <button type="button" onClick={() => doiChieu(m)} disabled={!!busy} style={{ background: "none", border: "none", padding: 0, color: "var(--blue-accent, #2F6FED)", cursor: "pointer", fontSize: 12.5, textDecoration: "underline" }}>
+                        {busy === `dc-${m.key}` ? "Đang tạo..." : "Tải bảng đối chiếu"}
+                      </button>
+                    </div>
+                  )}
                   {s && s.chua_lay > 0 && <div style={{ color: "#8a5a00", fontSize: 12.5 }}>⚠️ Còn {vn(s.chua_lay)} phiếu chưa lấy chi tiết từ EHO — đồng bộ xong mới tải được.</div>}
                 </div>
                 <button type="button" className="upload-btn" disabled={!!busy || loading || sai || !s || !s.dong || s.chua_lay > 0} onClick={() => tai(m)}
@@ -84,6 +105,13 @@ export default function LcnbThanhLyCard() {
             );
           })}
         </div>
+        {sum && (
+          <div style={{ marginTop: 10, fontSize: 12.5, color: sum.phieu_sau_dong_bo_xuat_khac > 0 ? "#8a5a00" : "var(--text-600)" }}>
+            Xuất khác đã đồng bộ tới: <b>{sum.xuat_khac_dong_bo ? new Date(sum.xuat_khac_dong_bo).toLocaleString("vi-VN") : "chưa đồng bộ"}</b>. Bấm "Đồng bộ dữ liệu EHO" ở Trang chủ ngay trước khi tải để trừ đủ.
+            {sum.phieu_sau_dong_bo_xuat_khac > 0 && <> ⚠️ {vn(sum.phieu_sau_dong_bo_xuat_khac)} phiếu hoàn tất sau lần đồng bộ này nên chưa trừ được xuất khác.</>}
+            {sum.khac_don_vi > 0 && <> ⚠️ {vn(sum.khac_don_vi)} dòng xuất khác khác đơn vị tính, chưa trừ được.</>}
+          </div>
+        )}
         {sum && sum.shop_khong_ro_kho.length > 0 && (
           <div style={{ marginTop: 10, fontSize: 12.5, color: "var(--danger)" }}>
             ⚠️ {sum.shop_khong_ro_kho.length} shop chưa xác định được miền (thiếu Tỉnh trong "Danh sách shop mở bán"), không nằm trong 2 file: {sum.shop_khong_ro_kho.slice(0, 20).join(", ")}{sum.shop_khong_ro_kho.length > 20 ? "…" : ""}
