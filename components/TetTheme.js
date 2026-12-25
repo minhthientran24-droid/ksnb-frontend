@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
-import { getThemeTet } from "../lib/api";
-import { taoNhacTet } from "../lib/nhacTet";
+import { duongDanNhacTet, getThemeTet } from "../lib/api";
+import { taoNhacFile, taoNhacTet } from "../lib/nhacTet";
 import { BanhChung, CanhHoa, Hoa, LinhVatDe } from "./TetHinh";
 
 // Theme Tết 2027 (chốt 25/12): cành đào, cành mai, bánh chưng, linh vật dê, mai + đào rơi, nhạc đón năm mới. CHỈ thêm hình trang trí, KHÔNG đổi màu giao diện.
@@ -31,10 +31,16 @@ export default function TetTheme() {
   const [rieng, setRieng] = useState(true);  // máy này có muốn xem?
   const [nhac, setNhac] = useState(false);
   const may = useRef(null);
+  const baiNhac = useRef([]); // nhạc admin tải lên; trống thì dùng nhạc mặc định
+  const [maNhac, setMaNhac] = useState("");
 
   useEffect(() => {
     setRieng(luu.get("tetTat") !== "1");
-    const hoi = () => getThemeTet().then((r) => setChung(!!r.bat)).catch(() => {});
+    const hoi = () => getThemeTet().then((r) => {
+      baiNhac.current = (r.nhac || []).map((b) => b.id);
+      setMaNhac(baiNhac.current.join(","));
+      setChung(!!r.bat);
+    }).catch(() => {});
     hoi();
     window.addEventListener(SU_KIEN_TET, hoi);
     return () => window.removeEventListener(SU_KIEN_TET, hoi);
@@ -50,7 +56,9 @@ export default function TetTheme() {
   }, [hien, login]);
 
   function phat() {
-    if (!may.current) may.current = taoNhacTet();
+    if (!may.current) {
+      may.current = baiNhac.current.length ? taoNhacFile(baiNhac.current.map(duongDanNhacTet), () => dung()) : taoNhacTet();
+    }
     if (may.current) { may.current.play(); setNhac(true); }
   }
   function dung() {
@@ -67,6 +75,13 @@ export default function TetTheme() {
     return () => window.removeEventListener("pointerdown", go);
   }, [hien]);
   useEffect(() => () => may.current?.stop(), []);
+  // Admin đổi danh sách nhạc khi đang phát -> phát lại theo danh sách mới
+  useEffect(() => {
+    if (!may.current) return;
+    may.current.stop();
+    may.current = null;
+    phat();
+  }, [maNhac]);
 
   if (!chung) return null;
 
