@@ -140,7 +140,7 @@ export default function ChiTietKiemKeTab() {
         </div>
         {msg && (
           <div style={{ marginBottom: 12, border: "1px solid", borderColor: MSG_C[msg.type][0], color: MSG_C[msg.type][1], borderRadius: 8, padding: "8px 12px", fontSize: 13 }}>
-            {msg.text}{msg.agent && <> <a href={AGENT_ZIP} download style={{ fontWeight: 700 }}>⬇️ Tải file cài EHO Agent {CHI_TIET_MIN_AGENT}</a></>}
+            {msg.text}{msg.agent && <> <a href={AGENT_ZIP} download style={{ fontWeight: 700 }}>⬇️ Tải file cài EHO Agent</a></>}
           </div>
         )}
 

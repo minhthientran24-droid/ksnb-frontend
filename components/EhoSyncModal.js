@@ -19,6 +19,7 @@ const COD_MIN_AGENT = "2.4"; // bản agent có /cod/fetch (đồng bộ Đơn H
 const ALLSHOP_MIN_AGENT = "2.5"; // bản agent có /allshop/fetch (đồng bộ phiếu Kiểm kê All shop cho tab "Theo dõi Kiểm kê All shop")
 const ALLSHOP_FROM = "2026-12-01"; // chỉ đồng bộ phiếu All shop từ ngày này trở đi (chốt 10/12); mỗi lần quét lại từ đây để cập nhật trạng thái phiếu
 const PRICE_MIN_AGENT = "2.6"; // bản agent có /allshop/prices (đơn giá từ chi tiết phiếu All shop)
+const AGENT_LATEST = "2.8"; // bản mới nhất trong AGENT_ZIP — máy chạy bản cũ hơn đều được mời tải
 const AGENT_ZIP = "/downloads/EHO-Agent-Setup-2.8.zip";
 // Chạy thử đẩy kết quả (chỉ đọc EHO, không ghi): localStorage.codPushDryRun = "1"
 const codPushDry = () => { try { return localStorage.getItem("codPushDryRun") === "1"; } catch (e) { return false; } };
@@ -479,11 +480,11 @@ export default function EhoSyncModal({ onClose }) {
           </>
         )}
 
-        {agent === "ok" && verLt(agentVer, CHI_TIET_MIN_AGENT) && (
+        {agent === "ok" && verLt(agentVer, AGENT_LATEST) && (
           <div style={{ ...note, marginTop: 4, marginBottom: 12, borderColor: "var(--danger)", color: "var(--danger)", background: "#FFF6F5" }}>
-            <b>⚠️ EHO Agent trên máy này là bản {agentVer || "cũ"} — cần bản {CHI_TIET_MIN_AGENT} trở lên để lấy chi tiết kiểm kê (và đủ các phần đồng bộ mới).</b> Các phần còn lại vẫn đồng bộ được. Tải file cài, giải nén, bấm đúp <code>Cai-dat-EHO-Agent.bat</code> (cài đè, giữ nguyên đăng nhập EHO).
+            <b>⚠️ EHO Agent trên máy này là bản {agentVer || "cũ"} — cần bản {AGENT_LATEST} để lấy Mã giao dịch của Xuất khác - Nhập khác (và đủ các phần đồng bộ mới).</b> Phần Xuất khác - Nhập khác sẽ không chạy cho tới khi cập nhật. Tải file cài, giải nén, bấm đúp <code>Cai-dat-EHO-Agent.bat</code> (cài đè, giữ nguyên đăng nhập EHO).
             <div style={{ marginTop: 8 }}>
-              <a className="login-btn" href={AGENT_ZIP} download style={{ display: "inline-block", width: "auto", padding: "8px 18px", textDecoration: "none", textAlign: "center" }}>⬇️ Tải file cài EHO Agent 2.8</a>
+              <a className="login-btn" href={AGENT_ZIP} download style={{ display: "inline-block", width: "auto", padding: "8px 18px", textDecoration: "none", textAlign: "center" }}>⬇️ Tải file cài EHO Agent {AGENT_LATEST}</a>
             </div>
           </div>
         )}

@@ -96,7 +96,7 @@ export default function LcnbThanhLyCard() {
                     </div>
                   )}
                   {s && s.chua_lay > 0 && <div style={{ color: "#8a5a00", fontSize: 12.5 }}>⚠️ Còn {vn(s.chua_lay)} phiếu chưa lấy chi tiết từ EHO — đồng bộ xong mới tải được.</div>}
-                  {s && s.chua_ma_gd > 0 && <div style={{ color: "#8a5a00", fontSize: 12.5 }}>⚠️ Còn {vn(s.chua_ma_gd)} dòng xuất khác chưa có Mã giao dịch — cài EHO Agent 2.8 rồi đồng bộ lại Xuất khác từ ngày hoàn tất phiếu đầu tiên mới tải được.</div>}
+                  {s && s.chua_ma_gd > 0 && <div style={{ color: "#8a5a00", fontSize: 12.5 }}>⚠️ Còn {vn(s.chua_ma_gd)} dòng xuất khác chưa có Mã giao dịch — <a href="/downloads/EHO-Agent-Setup-2.8.zip" download style={{ fontWeight: 700 }}>cài EHO Agent 2.8</a> rồi đồng bộ lại Xuất khác từ ngày hoàn tất phiếu đầu tiên mới tải được.</div>}
                 </div>
                 <button type="button" className="upload-btn" disabled={!!busy || loading || sai || !s || !s.dong || s.chua_lay > 0 || s.chua_ma_gd > 0} onClick={() => tai(m)}
                   style={{ opacity: !s || !s.dong || s.chua_lay > 0 || s.chua_ma_gd > 0 ? 0.5 : 1 }}>
