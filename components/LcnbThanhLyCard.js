@@ -3,7 +3,7 @@ import Link from "next/link";
 import { lcnbTlSummary, lcnbTlDownload, lcnbTlDoiChieu } from "../lib/api";
 
 // "Xử lý LCNB Thanh Lý" (chốt 25/12) — ở Tải lên dữ liệu. Số chuyển = số lượng THỰC TẾ của phiếu Kiểm kê kho thanh lý Hoàn tất (đồng bộ từ EHO)
-// TRỪ Xuất khác XUẤT TAY (Mã giao dịch bắt đầu "GRIR") của kho đó sau khi phiếu Hoàn tất; "FLC-IC…" là hệ thống xử lý kiểm kê nên không trừ,
+// TRỪ Xuất khác XUẤT TAY (Mã giao dịch bắt đầu "GRIR") của kho đó từ 5 ngày trước khi phiếu Hoàn tất trở về sau; "FLC-IC…" là hệ thống xử lý kiểm kê nên không trừ,
 // chia 2 miền theo Tỉnh của shop (Huế trở ra = Miền Bắc, Đà Nẵng trở vào = Miền Nam), xuất theo mẫu LCNB.
 const pad = (n) => String(n).padStart(2, "0");
 const vn = (n) => Number(n || 0).toLocaleString("vi-VN");
@@ -70,7 +70,7 @@ export default function LcnbThanhLyCard() {
       </div>
       <div className="card-body" style={{ padding: "16px 20px", display: open ? undefined : "none" }}>
         <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
-          Chỉ lấy phiếu kiểm kê <strong>kho thanh lý</strong> của shop có trạng thái <strong>Hoàn tất</strong>. Số lượng = <strong>thực tế kiểm kê trừ đi Xuất khác xuất tay</strong> (mã giao dịch bắt đầu <strong>GRIR</strong>) cùng mã sản phẩm trên kho thanh lý <strong>sau khi phiếu Hoàn tất</strong> (dòng đã xuất hết thì không đưa vào).
+          Chỉ lấy phiếu kiểm kê <strong>kho thanh lý</strong> của shop có trạng thái <strong>Hoàn tất</strong>. Số lượng = <strong>thực tế kiểm kê trừ đi Xuất khác xuất tay</strong> (mã giao dịch bắt đầu <strong>GRIR</strong>) cùng mã sản phẩm trên kho thanh lý, tính từ <strong>5 ngày trước khi phiếu Hoàn tất</strong> trở về sau (dòng đã xuất hết thì không đưa vào).
           Mỗi shop lấy phiếu Hoàn tất mới nhất trong khoảng ngày chọn. Dữ liệu lấy ở <Link href="/xknk-eho">Đồng bộ EHO → Chi tiết kiểm kê All kho</Link>.
         </p>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 14 }}>
@@ -96,7 +96,7 @@ export default function LcnbThanhLyCard() {
                     </div>
                   )}
                   {s && s.chua_lay > 0 && <div style={{ color: "#8a5a00", fontSize: 12.5 }}>⚠️ Còn {vn(s.chua_lay)} phiếu chưa lấy chi tiết từ EHO — đồng bộ xong mới tải được.</div>}
-                  {s && s.chua_ma_gd > 0 && <div style={{ color: "#8a5a00", fontSize: 12.5 }}>⚠️ Còn {vn(s.chua_ma_gd)} dòng xuất khác chưa có Mã giao dịch — <a href="/downloads/EHO-Agent-Setup-2.8.zip" download style={{ fontWeight: 700 }}>cài EHO Agent 2.8</a> rồi đồng bộ lại Xuất khác từ ngày hoàn tất phiếu đầu tiên mới tải được.</div>}
+                  {s && s.chua_ma_gd > 0 && <div style={{ color: "#8a5a00", fontSize: 12.5 }}>⚠️ Còn {vn(s.chua_ma_gd)} dòng xuất khác chưa có Mã giao dịch — <a href="/downloads/EHO-Agent-Setup-2.8.zip" download style={{ fontWeight: 700 }}>cài EHO Agent 2.8</a> rồi đồng bộ lại Xuất khác từ ngày {sum?.can_dong_bo_tu ? sum.can_dong_bo_tu.split("-").reverse().join("/") : "trước phiếu đầu tiên 5 ngày"} mới tải được.</div>}
                 </div>
                 <button type="button" className="upload-btn" disabled={!!busy || loading || sai || !s || !s.dong || s.chua_lay > 0 || s.chua_ma_gd > 0} onClick={() => tai(m)}
                   style={{ opacity: !s || !s.dong || s.chua_lay > 0 || s.chua_ma_gd > 0 ? 0.5 : 1 }}>
