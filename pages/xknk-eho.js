@@ -3,6 +3,7 @@ import Layout from "../components/Layout";
 import ColumnMultiFilter from "../components/ColumnMultiFilter";
 import FilterHeaderTh from "../components/FilterHeaderTh";
 import AllshopTab from "../components/AllshopTab";
+import ChiTietKiemKeTab from "../components/ChiTietKiemKeTab";
 import { getUser, xknkEhoFilters, xknkEhoRows, xknkEhoExportStart, xknkEhoExportStatus, xknkEhoExportDownload } from "../lib/api";
 
 // Menu "Đồng bộ EHO" (đổi tên 09/12 từ "Xuất Khác - Nhập Khác EHO"; có 2 tab: "Xuất Khác - Nhập Khác EHO" và "Theo dõi Kiểm kê All shop") (chốt 26/10; mở cho admin 27/10) — admin + super_admin. Toàn bộ giao dịch Nhập khác / Xuất khác kéo từ EHO
@@ -160,9 +161,11 @@ export default function XknkEhoPage() {
       <div className="month-tabs">
         <div className={`month-tab ${tab === "xknk" ? "active" : ""}`} onClick={() => setTab("xknk")}>🧾 Xuất Khác - Nhập Khác EHO</div>
         <div className={`month-tab ${tab === "all_shop" ? "active" : ""}`} onClick={() => setTab("all_shop")}>📋 Theo dõi Kiểm kê All shop</div>
+        <div className={`month-tab ${tab === "chi_tiet" ? "active" : ""}`} onClick={() => setTab("chi_tiet")}>📦 Chi tiết kiểm kê All kho</div>
       </div>
 
       {tab === "all_shop" && <AllshopTab />}
+      {tab === "chi_tiet" && <ChiTietKiemKeTab />}
 
       {/* ------- Dữ liệu ------- */}
       {tab === "xknk" && (
