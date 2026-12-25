@@ -237,7 +237,7 @@ export default function EhoSyncModal({ onClose }) {
       const pend = await ehoPricePending(20);
       conLai = pend.con_lai;
       if (!pend.phieu.length) break;
-      setStage(`Đơn giá (6/7) — còn ${vn(conLai)} phiếu`);
+      setStage(`Đơn giá (7/7) — còn ${vn(conLai)} phiếu`);
       const res = await agentCall("/allshop/prices", { method: "POST", body: { tickets: pend.phieu }, timeoutMs: 10 * 60 * 1000 });
       if (!res || !res.ok) {
         if (res && (res.error === "not_logged_in" || res.error === "no_browser")) throw new Error("login");
@@ -256,7 +256,7 @@ export default function EhoSyncModal({ onClose }) {
     if (verLt(agentVer, CHI_TIET_MIN_AGENT)) {
       return { type: "warn", text: `Chưa lấy chi tiết kiểm kê kho thanh lý: EHO Agent trên máy này là bản ${agentVer || "cũ"}, cần bản ${CHI_TIET_MIN_AGENT} trở lên (tải file cài bên dưới).` };
     }
-    const r = await dongBoChiTiet({ loaiKho: KHO_THANH_LY, onProgress: (p) => alive.current && setStage(`Chi tiết kho thanh lý (7/7) — còn ${vn(p.conLai)} phiếu`), isCancelled: () => !alive.current || cancelRef.current });
+    const r = await dongBoChiTiet({ loaiKho: KHO_THANH_LY, onProgress: (p) => alive.current && setStage(`Chi tiết kho thanh lý (6/7) — còn ${vn(p.conLai)} phiếu`), isCancelled: () => !alive.current || cancelRef.current });
     return { type: r.conLai ? "warn" : "ok", text: `Chi tiết kiểm kê kho thanh lý: lấy thêm ${vn(r.phieu)} phiếu (${vn(r.dong)} dòng)${r.conLai ? `, còn ${vn(r.conLai)} phiếu chưa lấy — bấm Đồng bộ lần nữa để lấy tiếp` : ""}.` };
   }
 
@@ -368,13 +368,14 @@ export default function EhoSyncModal({ onClose }) {
       ["Đơn Hàng COD (3/7)", () => stepCod(fromIso, toIso)],
       ["Đẩy kết quả COD sang EHO (4/7)", () => stepCodPush()],
       ["Xuất khác - Nhập khác (5/7)", () => stepXknk(picked)],
-      ["Đơn giá (6/7)", () => stepGia()],
-      ["Chi tiết kho thanh lý (7/7)", () => stepChiTiet()],
+      ["Chi tiết kho thanh lý (6/7)", () => stepChiTiet()], // trước Đơn giá: LCNB Thanh Lý cần, chạy nhanh
+      ["Đơn giá (7/7)", () => stepGia()], // chạy lâu nhất nên để cuối
     ];
     try {
       for (const [name, fn] of steps) {
         if (!alive.current) break;
         setStage(name);
+        setProg(null); // thanh tiến độ chỉ của phần đang chạy
         try {
           push(await fn());
         } catch (e) {
