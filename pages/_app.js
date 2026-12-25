@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { logMenuView } from "../lib/api";
+import TetTheme from "../components/TetTheme";
 import "../styles/globals.css";
 
 export default function App({ Component, pageProps }) {
@@ -42,6 +43,7 @@ export default function App({ Component, pageProps }) {
         <meta name="apple-mobile-web-app-title" content="KSNB Long Châu" />
       </Head>
       <Component {...pageProps} />
+      <TetTheme />
     </>
   );
 }

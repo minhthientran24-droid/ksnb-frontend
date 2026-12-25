@@ -163,7 +163,7 @@ export default function Sidebar() {
 
       <aside className={`sidebar ${collapsed ? "collapsed" : ""} ${mobileOpen ? "mobile-open" : ""}`}>
         <div className="sb-logo">
-          {!collapsed && <div className="logo-text">Phòng Kiểm Soát Nội Bộ</div>}
+          {!collapsed && <div className="logo-text"><span className="ten-day">Phòng Kiểm Soát Nội Bộ</span><span className="ten-gon">Phòng KSNB</span></div>}
         </div>
 
         <nav className="sb-nav">

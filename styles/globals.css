@@ -427,3 +427,67 @@ td.neg{color:var(--danger); font-weight:600;}
 }
 .schedule-grid-table tbody tr:nth-child(even) td:not(.name-col){background:#FAFBFD;}
 .schedule-grid-table tbody tr:nth-child(even) td.name-col{background:#FAFBFD;}
+
+/* ---------- Theme Tết (components/TetTheme.js) — chỉ thêm trang trí, không đổi màu giao diện ---------- */
+.sb-logo .ten-gon{display:none;} /* tên rút gọn, chỉ dùng khi bật theme Tết */
+.tet-lop{position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:900;}
+.tet-canh{position:absolute; top:-8px; opacity:.95; animation:tet-lac 6s ease-in-out infinite; filter:drop-shadow(0 3px 4px rgba(30,20,0,.22));}
+.tet-canh-phai{right:-18px; transform-origin:100% 0;}
+.tet-canh-trai{left:-18px; transform-origin:50% 0; animation-name:tet-lac-trai;}
+.tet-login .tet-canh{width:min(350px, 30vw);}
+/* Trong web: cành đào ở góc trên bên trái, cành mai ở góc trên bên phải; tên phòng ban và nút Đăng xuất được đẩy vào trong để không bị che */
+.tet-trong .tet-canh{width:124px;}
+.tet-trong .tet-canh-phai{right:-8px;}
+.tet-trong .tet-canh-trai{left:-8px;}
+@media (min-width:861px){
+  body.tet-on .sidebar:not(.collapsed) .sb-logo{padding-left:112px;}
+  body.tet-on .sb-logo .ten-day{display:none;}
+  body.tet-on .sb-logo .ten-gon{display:inline;}
+  body.tet-on .topbar{padding-right:120px;}
+  body.tet-on:has(.sidebar.collapsed) .tet-trong .tet-canh-trai{width:66px;}
+}
+@keyframes tet-lac{0%,100%{transform:rotate(0)} 50%{transform:rotate(-2.5deg)}}
+@keyframes tet-lac-trai{0%,100%{transform:scaleX(-1) rotate(0)} 50%{transform:scaleX(-1) rotate(-2.5deg)}}
+.tet-roi{position:absolute; top:-40px; animation-name:tet-roi; animation-timing-function:linear; animation-iteration-count:infinite; opacity:.85;}
+.tet-roi > span{display:block; animation:tet-xoay linear infinite alternate;}
+.tet-canhhoa{display:block; border-radius:60% 60% 55% 55% / 70% 70% 40% 40%;}
+.tet-canhhoa.mai{background:linear-gradient(160deg,#FFE766,#FFC400);}
+.tet-canhhoa.dao{background:linear-gradient(160deg,#FFC4D6,#F76E9A);}
+@keyframes tet-roi{from{transform:translate(0,0)} to{transform:translate(var(--drift), calc(100vh + 80px))}}
+@keyframes tet-xoay{from{transform:rotate(-70deg)} to{transform:rotate(110deg)}}
+/* Linh vật dê đi qua đi lại dưới đáy màn hình; .tet-quay lật mặt khi tới cuối đường */
+.tet-dao-choi{position:absolute; bottom:4px; left:var(--tu); animation:tet-di 40s linear infinite;}
+.tet-login .tet-dao-choi{--tu:8px; --den:calc(100% - 390px);}
+.tet-trong .tet-dao-choi{--tu:258px; --den:calc(100% - 200px); bottom:44px;}
+.tet-quay{animation:tet-quaymat 40s linear infinite;}
+.tet-de{display:block; animation:tet-nhun .7s ease-in-out infinite;}
+.tet-login .tet-de{width:min(190px, 22vw);}
+.tet-trong .tet-de{width:104px;}
+@keyframes tet-di{0%{left:var(--tu)} 48%,50%{left:var(--den)} 98%,100%{left:var(--tu)}}
+@keyframes tet-quaymat{0%,48.9%{transform:scaleX(1)} 49%,98.9%{transform:scaleX(-1)} 99%,100%{transform:scaleX(1)}}
+@keyframes tet-nhun{0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)}}
+.de-chan, .de-duoi, .de-dau{transform-box:view-box;}
+.de-chan{animation:de-buoc .7s ease-in-out infinite;}
+.de-chan.b{animation-delay:-.35s;}
+@keyframes de-buoc{0%,100%{transform:rotate(16deg)} 50%{transform:rotate(-16deg)}}
+.de-duoi{animation:de-vay .5s ease-in-out infinite alternate;}
+@keyframes de-vay{from{transform:rotate(-8deg)} to{transform:rotate(14deg)}}
+.de-dau{animation:de-gat 1.4s ease-in-out infinite;}
+@keyframes de-gat{0%,100%{transform:rotate(0)} 50%{transform:rotate(5deg)}}
+.tet-banh{position:absolute;}
+.tet-login .tet-banh{right:24px; bottom:52px; width:min(160px, 16vw);}
+.tet-trong .tet-banh{right:12px; bottom:52px; width:68px;}
+.tet-chuc{position:absolute; top:4vh; left:0; right:0; text-align:center; font-size:clamp(22px, 4vw, 40px); font-weight:900; color:#FFD94A; letter-spacing:1px; text-shadow:0 3px 10px rgba(0,0,0,.45);}
+.tet-ctrl{position:fixed; right:14px; bottom:14px; z-index:950; display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end;}
+.tet-ctrl button, .tet-loichuc{border:1px solid #E8B923; background:#FFF6D6; color:#8E1116; border-radius:20px; padding:6px 12px; font-size:12.5px; font-weight:700; box-shadow:0 3px 10px rgba(60,30,0,.18);}
+.tet-ctrl button{cursor:pointer;}
+@media (max-width:860px){ .tet-trong .tet-canh{display:none;} }
+@media (max-width:700px){
+  .tet-trong .tet-dao-choi, .tet-trong .tet-banh, .tet-loichuc{display:none;}
+  .tet-login .tet-banh{display:none;}
+  .tet-login .tet-de{width:96px;}
+  .tet-login .tet-dao-choi{--den:calc(100% - 104px);}
+  .tet-roi:nth-of-type(n+11){display:none;}
+}
+@media (prefers-reduced-motion:reduce){ .tet-roi{display:none;} .tet-canh, .tet-dao-choi, .tet-quay, .tet-de, .de-chan, .de-duoi, .de-dau{animation:none;} }
+@media print{ .tet-lop, .tet-ctrl{display:none;} }

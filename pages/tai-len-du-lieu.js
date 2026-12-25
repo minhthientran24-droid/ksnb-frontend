@@ -1,3 +1,4 @@
+import TetThemeCard from "../components/TetThemeCard";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -264,6 +265,8 @@ export default function TaiLenDuLieuPage() {
       <div className="page-head">
         <h1>Tải lên dữ liệu</h1>
       </div>
+
+      {can("/tai-len-du-lieu::theme-tet") && <TetThemeCard />}
 
       {/* ---- Dữ liệu tham chiếu — gộp cả 4 nhóm (Kiểm kê Thanh Lý/Gửi mail
           BCKS/Cắt liều/VX) thành 1 lưới duy nhất, bỏ hết tiêu đề/ghi chú
