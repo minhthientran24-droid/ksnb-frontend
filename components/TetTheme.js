@@ -29,7 +29,7 @@ export default function TetTheme() {
   const router = useRouter();
   const [chung, setChung] = useState(false); // admin đang bật?
   const [rieng, setRieng] = useState(true);  // máy này có muốn xem?
-  const [nhac, setNhac] = useState(false);
+  const [nhac, setNhac] = useState(false); // nhạc đang kêu thật
   const may = useRef(null);
   const baiNhac = useRef([]); // nhạc admin tải lên; trống thì dùng nhạc mặc định
   const [maNhac, setMaNhac] = useState("");
@@ -55,33 +55,34 @@ export default function TetTheme() {
     return () => document.body.classList.remove("tet-on");
   }, [hien, login]);
 
+  // Nhạc TỰ BẬT (chốt 25/12), trừ khi người dùng đã bấm tắt trên máy này (tetNhac = "0")
+  const muonNghe = () => luu.get("tetNhac") !== "0";
   function phat() {
     if (!may.current) {
-      may.current = baiNhac.current.length ? taoNhacFile(baiNhac.current.map(duongDanNhacTet), () => dung()) : taoNhacTet();
+      const keu = () => setNhac(true);
+      may.current = baiNhac.current.length ? taoNhacFile(baiNhac.current.map(duongDanNhacTet), () => dung(), keu) : taoNhacTet(keu);
     }
-    if (may.current) { may.current.play(); setNhac(true); }
+    may.current?.play();
   }
   function dung() {
     may.current?.stop();
     may.current = null;
     setNhac(false);
   }
-  // Lần trước đang bật nhạc -> phát lại ở cú bấm đầu tiên (trình duyệt không cho tự phát khi chưa bấm gì)
+  // Bật theme / admin đổi danh sách nhạc -> phát (lại) theo danh sách hiện tại
   useEffect(() => {
-    if (!hien) { dung(); return undefined; }
-    if (luu.get("tetNhac") !== "1") return undefined;
-    const go = (e) => { if (!e.target.closest?.(".tet-ctrl")) phat(); };
-    window.addEventListener("pointerdown", go, { once: true });
-    return () => window.removeEventListener("pointerdown", go);
-  }, [hien]);
+    dung();
+    if (hien && muonNghe()) phat();
+  }, [hien, maNhac]);
+  // Trình duyệt chặn tự phát khi chưa chạm vào trang -> phát ở cú bấm / phím đầu tiên
+  useEffect(() => {
+    if (!hien || nhac || !muonNghe()) return undefined;
+    const go = (e) => { if (!e.target.closest?.(".tet-ctrl")) may.current?.play(); };
+    const kieu = ["pointerup", "touchend", "click", "keydown"];
+    kieu.forEach((k) => window.addEventListener(k, go, true));
+    return () => kieu.forEach((k) => window.removeEventListener(k, go, true));
+  }, [hien, nhac]);
   useEffect(() => () => may.current?.stop(), []);
-  // Admin đổi danh sách nhạc khi đang phát -> phát lại theo danh sách mới
-  useEffect(() => {
-    if (!may.current) return;
-    may.current.stop();
-    may.current = null;
-    phat();
-  }, [maNhac]);
 
   if (!chung) return null;
 
