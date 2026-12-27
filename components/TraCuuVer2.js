@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
-import { getThongTinNhanVien, timNhanVienVer2, shopNhanVienVer2, asmNhanVienVer2 } from "../lib/api";
-import { fmtDate, fmtMoney, fmtThang, fmtHeSo, REDMONEY } from "./TruyThuCards";
+import { getThongTinNhanVien, timNhanVienVer2, shopNhanVienVer2, asmNhanVienVer2, lichSuNhanVienVer2 } from "../lib/api";
+import { fmtDate, fmtMoney, fmtThang, fmtHeSo, moneyStyle, REDMONEY } from "./TruyThuCards";
 
 const so = (n) => (n || 0).toLocaleString("vi-VN");
 const soDienThoai = (s) => String(s || "").replace(/[^\d+]/g, "");
@@ -227,7 +227,7 @@ const doiThang = (s) => String(s).replace(/(\d+)M\s*-\s*(\d+)M/, "$1 - $2 Tháng
 const gonChucVu = (s) => String(s || "").replace(/quản lý/gi, "QL").replace(/nhân viên/gi, "NV");
 
 // Truy thu thực tế theo nhân viên, 3 đợt gần nhất: đợt mới nhất mở sẵn.
-function TruyThuNhanVien({ ky }) {
+function TruyThuNhanVien({ ky, onNv }) {
   const [mo, setMo] = useState({ 0: true });
   return (
     <div className="ttv2-card">
@@ -243,7 +243,8 @@ function TruyThuNhanVien({ ky }) {
             <strong style={REDMONEY}>{fmtMoney(k.tong_truy_thu_shop)}</strong>
           </button>
           {mo[i] && k.nhan_vien.map((n, j) => (
-            <div className="ttv2-nguoi" key={`${n.ma_nv}-${j}`}>
+            <div className="ttv2-nguoi ttv2-bam" key={`${n.ma_nv}-${j}`} role="button" tabIndex={0} title="Xem lịch sử truy thu"
+              onClick={() => onNv(n.ma_nv)} onKeyDown={(e) => { if (e.key === "Enter") onNv(n.ma_nv); }}>
               <div className="ttv2-tt1" title={[n.ma_nv, n.ten_nv, n.chuc_danh].filter(Boolean).join(" - ")}>
                 {n.ma_nv} - <b>{n.ten_nv}</b>{n.chuc_danh ? ` - ${gonChucVu(n.chuc_danh)}` : ""}
               </div>
@@ -259,7 +260,25 @@ function TruyThuNhanVien({ ky }) {
   );
 }
 
-function ShopSheet({ ma, onClose }) {
+// Ngày kiểm kê gần nhất + trạng thái, kèm giá trị nếu có (kỳ từ 12/2026 có thêm Tổng giá trị kiểm kê).
+function KiemKeGanNhat({ kk }) {
+  if (!kk) return <div className="ttv2-kk"><span>Kiểm kê gần nhất: chưa có dữ liệu</span></div>;
+  const gia = [
+    ["Tổng giá trị kiểm kê", kk.tong_gia_tri],
+    ["Ước tính truy thu", kk.uoc_tinh],
+    ["Truy thu thanh lý", kk.truy_thu_thanh_ly || null],
+  ].filter(([, v]) => v !== null && v !== undefined);
+  return (
+    <div className="ttv2-kk">
+      <div>Kiểm kê gần nhất: <strong>{fmtDate(kk.ngay)}</strong> <em className={kk.trang_thai === "Đã kiểm" ? "da" : "dang"}>{kk.trang_thai}</em></div>
+      {gia.map(([ten, v]) => (
+        <div className="ttv2-kk-dong" key={ten}><span>{ten}</span><strong style={moneyStyle(v)}>{fmtMoney(v)}</strong></div>
+      ))}
+    </div>
+  );
+}
+
+function ShopSheet({ ma, onClose, onNv }) {
   const { data: d, error } = useTai(shopNhanVienVer2, ma);
   const [xem, setXem] = useState("nv"); // "nv" | "tt" (truy thu)
   return (
@@ -271,6 +290,7 @@ function ShopSheet({ ma, onClose }) {
           <div className="ttv2-card">
             <div className="ttv2-title">{d.ma} {d.vx && <Vx />}</div>
             <div className="ttv2-note" style={{ color: "var(--text-900)" }}>{[d.ten, d.tinh, d.region].filter(Boolean).join(" · ")}</div>
+            <KiemKeGanNhat kk={d.kiem_ke} />
             <div className="ttv2-ql-khoi">
             <DongQuanLy vai="ASM" ten={d.asm || "Chưa có ASM"} email={d.email_asm} sdt={d.sdt_asm} />
             {(d.rsm || []).map((p, i) => <DongQuanLy key={`rsm-${i}`} vai="RSM" ten={p.ten} email={p.email} />)}
@@ -285,7 +305,7 @@ function ShopSheet({ ma, onClose }) {
             </div>
           )}
           {!d.truy_thu && <div className="ttv2-nhom-head" style={{ marginTop: 16 }}><span>Nhân viên ({so(d.nhan_vien.length)})</span></div>}
-          {xem === "tt" && d.truy_thu && <TruyThuNhanVien ky={d.truy_thu} />}
+          {xem === "tt" && d.truy_thu && <TruyThuNhanVien ky={d.truy_thu} onNv={onNv} />}
           <div className="ttv2-card" style={{ display: xem === "nv" ? undefined : "none" }}>
             {d.nhan_vien.length === 0 && <div className="ttv2-note">Shop chưa có nhân viên trong dữ liệu.</div>}
             {d.nhan_vien.map((p, i) => (
@@ -332,6 +352,72 @@ function AsmSheet({ asmKey, onClose, onShop }) {
   );
 }
 
+// Người khớp Tên / Mã NV trong dữ liệu truy thu (gồm cả người không còn trong danh sách hiện tại).
+function KetQuaTruyThu({ tt, onNv }) {
+  return (
+    <>
+      <div className="ttv2-list" style={{ marginTop: 12 }}>
+        {tt.list.map((p) => (
+          <button type="button" className="ttv2-item" key={p.ma_nv} onClick={() => onNv(p.ma_nv)}>
+            <span className="ttv2-item-main">
+              <span className="ttv2-item-title">{p.ma_nv} - {p.ten}</span>
+              {(p.chuc_danh || p.trang_thai) && <span className="ttv2-item-sub">{[p.chuc_danh, p.trang_thai].filter(Boolean).join(" · ")}</span>}
+              <span className="ttv2-item-sub ttv2-mo">
+                {p.shop_gan_nhat
+                  ? `Truy thu gần nhất: ${p.shop_gan_nhat.ma_shop} · ${p.shop_gan_nhat.ten_shop} (tháng ${fmtThang(p.shop_gan_nhat.thang)})`
+                  : `Không có truy thu${p.cua_hang ? ` · ${p.cua_hang}` : ""}`}
+              </span>
+            </span>
+            <span className="ttv2-arrow" aria-hidden="true">›</span>
+          </button>
+        ))}
+      </div>
+      <CatBot total={tt.total} shown={tt.list.length} don="người" />
+    </>
+  );
+}
+
+// Lịch sử truy thu 12 tháng của 1 nhân viên, qua các shop đã làm.
+function NvSheet({ maNv, onClose, onShop }) {
+  const { data: d, error } = useTai(lichSuNhanVienVer2, maNv);
+  const tt = d?.thong_tin || {};
+  return (
+    <Sheet title={`Mã NV ${maNv}`} onClose={onClose}>
+      {error && <div className="ttv2-card ttv2-note">{error}</div>}
+      {!d && !error && <div className="ttv2-card ttv2-note">Đang tải...</div>}
+      {d && (
+        <>
+          <div className="ttv2-card">
+            <div className="ttv2-title">{d.ma_nv} - {d.ten_nv}</div>
+            <div className="ttv2-note">
+              {[tt.chuc_danh, [tt.ma_shop, tt.cua_hang].filter(Boolean).join(" - "), tt.vung, tt.trang_thai].filter(Boolean).join(" · ") || "Không còn trong danh sách nhân viên hiện tại"}
+            </div>
+            {tt.email && <div className="ttv2-dong2"><EmailCopy email={tt.email} /></div>}
+          </div>
+          <div className="ttv2-card">
+            <div className="ttv2-title">Lịch sử truy thu (12 tháng gần nhất)</div>
+            {d.records.length === 0 && <div className="ttv2-note">Không có truy thu trong 12 tháng gần nhất.</div>}
+            {d.records.length > 0 && (
+              <div className="ttv2-tien-tong"><span>Tổng {so(d.so_thang)} tháng</span><strong style={REDMONEY}>{fmtMoney(d.tong_sau_dieu_chinh)}</strong></div>
+            )}
+            {d.records.map((r, i) => (
+              <div className="ttv2-nguoi ttv2-bam" key={`${r.thang}-${r.ma_shop}-${r.ngay_kiem_ke}-${i}`} role="button" tabIndex={0}
+                onClick={() => onShop(r.ma_shop)} onKeyDown={(e) => { if (e.key === "Enter") onShop(r.ma_shop); }}>
+                <div className="ttv2-tt1"><b>Tháng {fmtThang(r.thang)}</b> · Kiểm kê {fmtDate(r.ngay_kiem_ke)}</div>
+                <div className="ttv2-tt1">{r.ma_shop}{r.ten_shop ? ` - ${r.ten_shop}` : ""}</div>
+                <div className="ttv2-tt2">
+                  <span>{[r.thoi_gian_lam_viec && `Thời gian làm việc: ${doiThang(r.thoi_gian_lam_viec)}`, r.he_so != null && `Hệ Số ${fmtHeSo(r.he_so)}`].filter(Boolean).join(" - ")}</span>
+                  <strong>{fmtMoney(r.sau_dieu_chinh)}</strong>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </Sheet>
+  );
+}
+
 // Tab "Tra cứu thông tin Ver2" (chốt 27/12) — giao diện ưu tiên iPhone, chỉ dùng dữ liệu "Thông tin nhân viên".
 // 1 ô tìm chung: tỉnh, mã shop, tên shop, tên hoặc email nhân viên / ASM; kết quả tự phân nhóm bên dưới.
 export default function TraCuuVer2() {
@@ -371,13 +457,16 @@ export default function TraCuuVer2() {
 
   const shopMo = typeof router.query.shop === "string" ? router.query.shop : "";
   const asmMo = typeof router.query.asm === "string" ? router.query.asm : "";
+  const nvMo = typeof router.query.nv === "string" ? router.query.nv : "";
   const chuyen = (query, cach) => router[cach]({ pathname: router.pathname, query }, undefined, { shallow: true, scroll: false });
   const mo = (them) => { daMo.current += 1; chuyen({ ...router.query, tab: "ver2", ...them }, "push"); };
-  const moShop = (ma) => mo({ shop: ma });
+  // mở shop thì đóng màn lịch sử cá nhân đang phủ trên cùng ("Quay lại" sẽ trở về đó)
+  const moShop = (ma) => { daMo.current += 1; const { nv, ...con } = router.query; chuyen({ ...con, tab: "ver2", shop: ma }, "push"); };
+  const moNv = (ma) => mo({ nv: ma });
   const moAsm = (key) => mo({ asm: key });
   const dong = () => {
     if (daMo.current > 0) { daMo.current -= 1; router.back(); return; }
-    const { shop, asm, ...con } = router.query; // mở thẳng bằng đường link: không có lịch sử để lùi
+    const { shop, asm, nv, ...con } = router.query; // mở thẳng bằng đường link: không có lịch sử để lùi
     chuyen(con, "replace");
   };
 
@@ -386,6 +475,7 @@ export default function TraCuuVer2() {
         kq.tinh.length > 0 && { key: "tinh", ten: `Tỉnh · ${so(kq.tinh[0].so_shop)}` },
         kq.shop.total > 0 && { key: "shop", ten: `Shop · ${so(kq.shop.total)}` },
         kq.asm.total + kq.nguoi.total > 0 && { key: "nguoi", ten: `ASM & NV · ${so(kq.asm.total + kq.nguoi.total)}` },
+        kq.truy_thu?.total > 0 && { key: "tt", ten: `Truy thu · ${so(kq.truy_thu.total)}` },
       ].filter(Boolean)
     : [];
   const dangXem = cacNhom.some((n) => n.key === nhom) ? nhom : cacNhom[0]?.key;
@@ -399,8 +489,8 @@ export default function TraCuuVer2() {
           autoCorrect="off"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="Tỉnh, shop, tên, email, ASM"
-          aria-label="Tỉnh, mã shop, tên shop, tên hoặc email nhân viên và ASM"
+          placeholder="Tỉnh, shop, tên, email, Mã NV"
+          aria-label="Tỉnh, mã shop, tên shop, tên, email hoặc Mã NV của nhân viên và ASM"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -418,6 +508,7 @@ export default function TraCuuVer2() {
       )}
 
       {kq && cacNhom.length === 0 && <div className="ttv2-card ttv2-note">Không tìm thấy kết quả nào cho “{kq.q}”.</div>}
+      {kq?.gan_dung && <div className="ttv2-card ttv2-note">Không có kết quả đúng với “{kq.q}” — đang hiện gợi ý gần giống.</div>}
       {dangXem === "tinh" && <KetQuaTinh key={kq.q} tinh={kq.tinh} onShop={moShop} />}
       {dangXem === "shop" && (
         <>
@@ -428,6 +519,7 @@ export default function TraCuuVer2() {
         </>
       )}
       {dangXem === "nguoi" && <KetQuaNguoi asm={kq.asm} nguoi={kq.nguoi} onShop={moShop} onAsm={moAsm} />}
+      {dangXem === "tt" && <KetQuaTruyThu tt={kq.truy_thu} onNv={moNv} />}
 
       {info === null && <div className="ttv2-card ttv2-note">Chưa có dữ liệu. Tải file ở menu Tải lên dữ liệu → Thông tin nhân viên.</div>}
       {info && (
@@ -436,7 +528,9 @@ export default function TraCuuVer2() {
         </div>
       )}
 
-      {shopMo ? <ShopSheet ma={shopMo} onClose={dong} /> : asmMo ? <AsmSheet asmKey={asmMo} onClose={dong} onShop={moShop} /> : null}
+      {shopMo ? <ShopSheet key={shopMo} ma={shopMo} onClose={dong} onNv={moNv} /> : asmMo ? <AsmSheet asmKey={asmMo} onClose={dong} onShop={moShop} /> : null}
+      {/* phủ trên màn shop để "Quay lại" vẫn giữ đúng chỗ đang xem */}
+      {nvMo && <NvSheet maNv={nvMo} onClose={dong} onShop={moShop} />}
     </div>
   );
 }
