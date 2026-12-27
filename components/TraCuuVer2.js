@@ -188,17 +188,27 @@ function KetQuaNguoi({ asm, nguoi, onShop, onAsm }) {
   );
 }
 
-// Màn hình chi tiết phủ toàn trang (kiểu iPhone), đóng bằng "Quay lại" hoặc vuốt back của trình duyệt.
-function Sheet({ title, onClose, children }) {
+// Cùng ngưỡng với @media của .ttv2-sheet trong globals.css: từ đây trở lên chi tiết nằm trong trang (PC).
+const MAN_HINH_RONG = "(min-width:1024px)";
+
+// Khung chi tiết. Điện thoại: phủ toàn trang (kiểu iPhone). PC: nằm ngay trong trang, cạnh danh sách kết quả.
+// an = đang bị màn khác nằm đè (PC không chồng được nên phải ẩn); nhieuCap = đã mở sâu hơn 1 cấp.
+function Sheet({ title, onClose, an, nhieuCap, children }) {
   useEffect(() => {
+    const pc = window.matchMedia(MAN_HINH_RONG);
     const cu = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = cu; };
+    const dat = () => { document.body.style.overflow = pc.matches ? cu : "hidden"; }; // điện thoại mới khoá cuộn trang nền
+    dat();
+    pc.addEventListener("change", dat);
+    return () => { pc.removeEventListener("change", dat); document.body.style.overflow = cu; };
   }, []);
   return (
-    <div className="ttv2-sheet" role="dialog" aria-modal="true" aria-label={title}>
+    <div className={an ? "ttv2-sheet ttv2-an" : "ttv2-sheet"} role="region" aria-label={title}>
       <div className="ttv2-sheet-head">
-        <button type="button" onClick={onClose}>‹ Quay lại</button>
+        <button type="button" onClick={onClose}>
+          <span className="ttv2-mb">‹ Quay lại</span>
+          <span className="ttv2-pc">{nhieuCap ? "‹ Quay lại" : "✕ Đóng"}</span>
+        </button>
         <strong>{title}</strong>
       </div>
       <div className="ttv2-sheet-body">
@@ -278,11 +288,11 @@ function KiemKeGanNhat({ kk }) {
   );
 }
 
-function ShopSheet({ ma, onClose, onNv }) {
+function ShopSheet({ ma, onNv, ...khung }) {
   const { data: d, error } = useTai(shopNhanVienVer2, ma);
   const [xem, setXem] = useState("nv"); // "nv" | "tt" (truy thu)
   return (
-    <Sheet title={`Shop ${ma}`} onClose={onClose}>
+    <Sheet title={`Shop ${ma}`} {...khung}>
       {error && <div className="ttv2-card ttv2-note">{error}</div>}
       {!d && !error && <div className="ttv2-card ttv2-note">Đang tải...</div>}
       {d && (
@@ -329,10 +339,10 @@ function gomTheoTinh(shops) {
   return nhom;
 }
 
-function AsmSheet({ asmKey, onClose, onShop }) {
+function AsmSheet({ asmKey, onShop, ...khung }) {
   const { data: d, error } = useTai(asmNhanVienVer2, asmKey);
   return (
-    <Sheet title="ASM phụ trách" onClose={onClose}>
+    <Sheet title="ASM phụ trách" {...khung}>
       {error && <div className="ttv2-card ttv2-note">{error}</div>}
       {!d && !error && <div className="ttv2-card ttv2-note">Đang tải...</div>}
       {d && (
@@ -378,11 +388,11 @@ function KetQuaTruyThu({ tt, onNv }) {
 }
 
 // Lịch sử truy thu 12 tháng của 1 nhân viên, qua các shop đã làm.
-function NvSheet({ maNv, onClose, onShop }) {
+function NvSheet({ maNv, onShop, ...khung }) {
   const { data: d, error } = useTai(lichSuNhanVienVer2, maNv);
   const tt = d?.thong_tin || {};
   return (
-    <Sheet title={`Mã NV ${maNv}`} onClose={onClose}>
+    <Sheet title={`Mã NV ${maNv}`} {...khung}>
       {error && <div className="ttv2-card ttv2-note">{error}</div>}
       {!d && !error && <div className="ttv2-card ttv2-note">Đang tải...</div>}
       {d && (
@@ -418,7 +428,7 @@ function NvSheet({ maNv, onClose, onShop }) {
   );
 }
 
-// Màn "Tra cứu thông tin" (bản Ver2, chốt 27/12) — giao diện ưu tiên iPhone; dùng chung cho menu "Tra cứu thông tin Truy thu" của Guest.
+// Màn "Tra cứu thông tin" (bản Ver2, chốt 27/12) — điện thoại ưu tiên iPhone, PC hiện chi tiết cạnh danh sách; dùng chung cho menu "Tra cứu thông tin Truy thu" của Guest.
 // 1 ô tìm chung: tỉnh, mã shop, tên shop, tên hoặc email nhân viên / ASM; kết quả tự phân nhóm bên dưới.
 export default function TraCuuVer2() {
   const router = useRouter();
@@ -449,6 +459,7 @@ export default function TraCuuVer2() {
       if (lan !== lanTim.current) return;
       setKq(r);
       setNhom("");
+      if (coChiTiet) { daMo.current = 0; chuyen(khongChiTiet(), "replace"); } // tìm mới thì đóng chi tiết cũ (PC)
     } catch (err) {
       if (lan === lanTim.current) { setKq(null); setError(err.message || "Tra cứu thất bại"); }
     } finally {
@@ -464,11 +475,20 @@ export default function TraCuuVer2() {
   // mở shop thì đóng màn lịch sử cá nhân đang phủ trên cùng ("Quay lại" sẽ trở về đó)
   const moShop = (ma) => { daMo.current += 1; const { nv, ...con } = router.query; chuyen({ ...con, shop: ma }, "push"); };
   const moNv = (ma) => mo({ nv: ma });
-  const moAsm = (key) => mo({ asm: key });
+  const coChiTiet = !!(shopMo || asmMo || nvMo);
+  const khongChiTiet = () => { const { shop, asm, nv, ...con } = router.query; return con; };
+  // bấm ở danh sách kết quả = chọn cái mới; đang mở sẵn chi tiết (PC) thì thay luôn, không chồng thêm lịch sử
+  const chon = (them) => {
+    if (!coChiTiet) daMo.current += 1;
+    chuyen({ ...khongChiTiet(), ...them }, coChiTiet ? "replace" : "push");
+  };
+  const chonShop = (ma) => chon({ shop: ma });
+  const chonNv = (ma) => chon({ nv: ma });
+  const chonAsm = (key) => chon({ asm: key });
+  useEffect(() => { if (!coChiTiet) daMo.current = 0; }, [coChiTiet]);
   const dong = () => {
     if (daMo.current > 0) { daMo.current -= 1; router.back(); return; }
-    const { shop, asm, nv, ...con } = router.query; // mở thẳng bằng đường link: không có lịch sử để lùi
-    chuyen(con, "replace");
+    chuyen(khongChiTiet(), "replace"); // mở thẳng bằng đường link: không có lịch sử để lùi
   };
 
   const cacNhom = kq
@@ -482,7 +502,7 @@ export default function TraCuuVer2() {
   const dangXem = cacNhom.some((n) => n.key === nhom) ? nhom : cacNhom[0]?.key;
 
   return (
-    <div className="ttv2">
+    <div className={coChiTiet ? "ttv2 ttv2-goc ttv2-co-ct" : "ttv2 ttv2-goc"}>
       <form className="ttv2-search" onSubmit={onSubmit} role="search">
         <input
           type="search"
@@ -498,6 +518,7 @@ export default function TraCuuVer2() {
         <button type="submit" disabled={!q.trim() || busy}>{busy ? "..." : "Tìm"}</button>
       </form>
 
+      <div className="ttv2-trai">
       {vung && vung !== "All" && <div className="ttv2-vung">Vùng của bạn: <strong>{vung}</strong> — chỉ tra cứu được shop và nhân viên thuộc vùng này.</div>}
       {error && <div className="ttv2-card ttv2-note" style={{ color: "var(--danger)" }}>{error}</div>}
       {kq?.canh_bao && <div className="ttv2-card ttv2-note" style={{ color: "var(--danger)", fontWeight: 700 }}>{kq.canh_bao}</div>}
@@ -512,28 +533,30 @@ export default function TraCuuVer2() {
 
       {kq && !kq.canh_bao && cacNhom.length === 0 && <div className="ttv2-card ttv2-note">Không tìm thấy kết quả nào cho “{kq.q}”.</div>}
       {kq?.gan_dung && <div className="ttv2-card ttv2-note">Không có kết quả đúng với “{kq.q}” — đang hiện gợi ý gần giống.</div>}
-      {dangXem === "tinh" && <KetQuaTinh key={kq.q} tinh={kq.tinh} onShop={moShop} />}
+      {dangXem === "tinh" && <KetQuaTinh key={kq.q} tinh={kq.tinh} onShop={chonShop} />}
       {dangXem === "shop" && (
         <>
           <div className="ttv2-list" style={{ marginTop: 12 }}>
-            {kq.shop.list.map((s) => <ShopRow key={s.ma} s={s} phu={s.tinh} onOpen={moShop} />)}
+            {kq.shop.list.map((s) => <ShopRow key={s.ma} s={s} phu={s.tinh} onOpen={chonShop} />)}
           </div>
           <CatBot total={kq.shop.total} shown={kq.shop.list.length} don="shop" />
         </>
       )}
-      {dangXem === "nguoi" && <KetQuaNguoi asm={kq.asm} nguoi={kq.nguoi} onShop={moShop} onAsm={moAsm} />}
-      {dangXem === "tt" && <KetQuaTruyThu tt={kq.truy_thu} onNv={moNv} />}
+      {dangXem === "nguoi" && <KetQuaNguoi asm={kq.asm} nguoi={kq.nguoi} onShop={chonShop} onAsm={chonAsm} />}
+      {dangXem === "tt" && <KetQuaTruyThu tt={kq.truy_thu} onNv={chonNv} />}
 
       {info === null && <div className="ttv2-card ttv2-note">Chưa có dữ liệu. Tải file ở menu Tải lên dữ liệu → Thông tin nhân viên.</div>}
-      {info && (
-        <div className="ttv2-chan">
-          Dữ liệu {so(info.so_shop_tra_cuu)} shop{info.uploaded_at ? ` · cập nhật ${new Date(info.uploaded_at).toLocaleDateString("vi-VN")}` : ""}
+      </div>
+
+      {coChiTiet && (
+        <div className="ttv2-phai">
+          {shopMo
+            ? <ShopSheet key={shopMo} ma={shopMo} onClose={dong} onNv={moNv} an={!!nvMo} nhieuCap={daMo.current > 1} />
+            : asmMo ? <AsmSheet asmKey={asmMo} onClose={dong} onShop={moShop} an={!!nvMo} nhieuCap={daMo.current > 1} /> : null}
+          {/* phủ trên màn shop để "Quay lại" vẫn giữ đúng chỗ đang xem */}
+          {nvMo && <NvSheet maNv={nvMo} onClose={dong} onShop={moShop} nhieuCap={daMo.current > 1} />}
         </div>
       )}
-
-      {shopMo ? <ShopSheet key={shopMo} ma={shopMo} onClose={dong} onNv={moNv} /> : asmMo ? <AsmSheet asmKey={asmMo} onClose={dong} onShop={moShop} /> : null}
-      {/* phủ trên màn shop để "Quay lại" vẫn giữ đúng chỗ đang xem */}
-      {nvMo && <NvSheet maNv={nvMo} onClose={dong} onShop={moShop} />}
     </div>
   );
 }

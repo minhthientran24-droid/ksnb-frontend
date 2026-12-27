@@ -619,10 +619,25 @@ body.tet-login-on .login-card{position:relative; z-index:901;} /* dê và hoa r�
 .ttv2-bam{cursor:pointer; touch-action:manipulation;}
 .ttv2-bam:active{opacity:.6;}
 .ttv2-vung{margin:10px 2px 0; font-size:13px; line-height:1.5; color:var(--text-600);}
-.ttv2-chan{margin-top:14px; font-size:12px; color:var(--text-400); text-align:center;}
 .ttv2-sheet{position:fixed; inset:0; z-index:80; display:flex; flex-direction:column; background:var(--bg);}
 .ttv2-sheet-head{display:flex; align-items:center; gap:8px; padding:calc(8px + env(safe-area-inset-top)) 12px 8px; background:#fff; border-bottom:1px solid var(--border);}
 .ttv2-sheet-head button{flex-shrink:0; min-height:44px; padding:0 10px 0 0; border:0; background:transparent; font-family:inherit; font-size:16px; font-weight:700; color:var(--navy-700); cursor:pointer; touch-action:manipulation;}
 .ttv2-sheet-head strong{flex:1; min-width:0; font-size:16px; color:var(--navy-900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .ttv2-sheet-body{flex:1; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:0 14px calc(32px + env(safe-area-inset-bottom));}
 .ttv2-sheet-body .ttv2{margin:0 auto;}
+.ttv2-pc{display:none;}
+/* PC (chốt 27/12): chi tiết nằm ngay trong trang, bên phải danh sách kết quả — không phủ toàn màn hình như điện thoại.
+   Đổi ngưỡng 1024px thì đổi cả MAN_HINH_RONG trong components/TraCuuVer2.js. */
+@media (min-width:1024px){
+  .ttv2-goc.ttv2-co-ct{display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); grid-template-rows:auto 1fr; column-gap:20px; max-width:1100px;}
+  .ttv2-co-ct > .ttv2-search{grid-column:1; grid-row:1;}
+  .ttv2-co-ct > .ttv2-trai{grid-column:1; grid-row:2; min-width:0;}
+  .ttv2-phai{grid-column:2; grid-row:1 / span 2; align-self:start; position:sticky; top:74px; min-width:0;}
+  .ttv2-sheet{position:static; max-height:calc(100vh - 90px); border:1px solid var(--border); border-radius:16px; overflow:hidden;}
+  .ttv2-sheet.ttv2-an{display:none;}
+  .ttv2-sheet-head{padding:2px 16px;}
+  .ttv2-sheet-body{min-height:0; overscroll-behavior:auto; padding:0 14px 16px;}
+  .ttv2-sheet-body .ttv2{max-width:none;}
+  .ttv2-mb{display:none;}
+  .ttv2-pc{display:inline;}
+}
