@@ -440,6 +440,7 @@ export default function TraCuuVer2() {
   const [nhom, setNhom] = useState("");
   const [busy, setBusy] = useState(false);
   const lanTim = useRef(0);
+  const phai = useRef(null); // khung chi tiết bên phải (PC)
   const daMo = useRef(0); // số màn chi tiết đã mở bằng nút bấm (để "Quay lại" lùi đúng lịch sử)
 
   useEffect(() => {
@@ -486,6 +487,11 @@ export default function TraCuuVer2() {
   const chonNv = (ma) => chon({ nv: ma });
   const chonAsm = (key) => chon({ asm: key });
   useEffect(() => { if (!coChiTiet) daMo.current = 0; }, [coChiTiet]);
+  // PC: chi tiết cuộn chung với trang — đang cuộn sâu trong danh sách mà mở cái khác thì kéo về đầu khung chi tiết cho thấy.
+  useEffect(() => {
+    const khung = phai.current;
+    if (khung && window.matchMedia(MAN_HINH_RONG).matches && khung.getBoundingClientRect().top < 62) khung.scrollIntoView();
+  }, [shopMo, asmMo, nvMo]);
   const dong = () => {
     if (daMo.current > 0) { daMo.current -= 1; router.back(); return; }
     chuyen(khongChiTiet(), "replace"); // mở thẳng bằng đường link: không có lịch sử để lùi
@@ -549,7 +555,7 @@ export default function TraCuuVer2() {
       </div>
 
       {coChiTiet && (
-        <div className="ttv2-phai">
+        <div className="ttv2-phai" ref={phai}>
           {shopMo
             ? <ShopSheet key={shopMo} ma={shopMo} onClose={dong} onNv={moNv} an={!!nvMo} nhieuCap={daMo.current > 1} />
             : asmMo ? <AsmSheet asmKey={asmMo} onClose={dong} onShop={moShop} an={!!nvMo} nhieuCap={daMo.current > 1} /> : null}
