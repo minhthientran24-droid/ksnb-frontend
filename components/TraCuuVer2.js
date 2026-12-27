@@ -1,25 +1,279 @@
-import { useEffect, useState } from "react";
-import { getThongTinNhanVien } from "../lib/api";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/router";
+import { getThongTinNhanVien, timNhanVienVer2, shopNhanVienVer2, asmNhanVienVer2 } from "../lib/api";
 
 const so = (n) => (n || 0).toLocaleString("vi-VN");
+const soDienThoai = (s) => String(s || "").replace(/[^\d+]/g, "");
 
-// Tab "Tra cứu thông tin Ver2" (chốt 27/12) — giao diện ưu tiên iPhone. Chỉ dùng dữ liệu "Thông tin nhân viên" upload riêng.
-// Quy tắc lấy dữ liệu bổ sung sau: hiện mới có khung tìm kiếm + tình trạng dữ liệu.
+function Vx() {
+  return <span className="ttv2-vx">VX</span>;
+}
+
+function Goi({ sdt }) {
+  return sdt ? <a className="ttv2-lien-he" href={`tel:${soDienThoai(sdt)}`}>📞 {sdt}</a> : null;
+}
+
+// 1 dòng shop bấm được. phu = dòng chữ phụ bên dưới.
+function ShopRow({ s, phu, onOpen }) {
+  return (
+    <button type="button" className="ttv2-item" onClick={() => onOpen(s.ma)}>
+      <span className="ttv2-item-main">
+        <span className="ttv2-item-title">{s.ma} {s.vx && <Vx />}</span>
+        <span className="ttv2-item-sub">{s.ten}</span>
+        {phu && <span className="ttv2-item-sub ttv2-mo">{phu}</span>}
+      </span>
+      <span className="ttv2-arrow" aria-hidden="true">›</span>
+    </button>
+  );
+}
+
+function CatBot({ total, shown, don }) {
+  if (total <= shown) return null;
+  return <div className="ttv2-card ttv2-note">Đang hiện {so(shown)}/{so(total)} {don} đầu — gõ cụ thể hơn để thu hẹp.</div>;
+}
+
+// Theo tỉnh: gom theo ASM phụ trách, trong cùng ASM shop VX lên trên (backend đã xếp).
+function KetQuaTinh({ tinh, onShop }) {
+  const [chon, setChon] = useState(0);
+  const t = tinh[chon] || tinh[0];
+  return (
+    <>
+      {tinh.length > 1 && (
+        <div className="seg">
+          {tinh.map((x, i) => (
+            <button type="button" key={`${x.loai}-${x.ten}`} className={x === t ? "active" : ""} onClick={() => setChon(i)}>
+              {x.loai === "moi" ? "Tỉnh mới" : "Tỉnh cũ"} · {so(x.so_shop)} shop
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="ttv2-card">
+        <div className="ttv2-title">{t.ten} <span className="ttv2-mo">({t.loai === "moi" ? "tỉnh mới" : "tỉnh cũ"})</span></div>
+        <div className="ttv2-note">
+          {so(t.so_shop)} shop, trong đó {so(t.so_vx)} shop VX · {so(t.so_asm)} ASM
+          {t.thuoc_tinh_moi ? ` · nay thuộc ${t.thuoc_tinh_moi}` : ""}
+        </div>
+      </div>
+      {t.nhom.map((g) => (
+        <section className="ttv2-nhom" key={`${g.asm || ""}|${g.sdt || ""}`}>
+          <div className="ttv2-nhom-head">
+            <span>{g.asm ? `ASM ${g.asm}` : "Chưa có ASM"} <span className="ttv2-mo">· {so(g.shops.length)} shop</span></span>
+            <Goi sdt={g.sdt} />
+          </div>
+          <div className="ttv2-list">
+            {g.shops.map((s) => <ShopRow key={s.ma} s={s} onOpen={onShop} />)}
+          </div>
+        </section>
+      ))}
+    </>
+  );
+}
+
+function NguoiRow({ p, onShop }) {
+  return (
+    <button type="button" className="ttv2-item" onClick={() => onShop(p.ma_shop)}>
+      <span className="ttv2-item-main">
+        <span className="ttv2-item-title">{p.ten}</span>
+        <span className="ttv2-item-sub">{p.chuc_danh || "Chưa có chức danh"}</span>
+        <span className="ttv2-item-sub ttv2-mo">{p.ma_shop} {p.vx && <Vx />} · {p.ten_shop}</span>
+      </span>
+      <span className="ttv2-arrow" aria-hidden="true">›</span>
+    </button>
+  );
+}
+
+// ASM trước, rồi quản lý, rồi nhân viên còn lại.
+function KetQuaNguoi({ asm, nguoi, onShop, onAsm }) {
+  const quanLy = nguoi.list.filter((p) => p.quan_ly);
+  const conLai = nguoi.list.filter((p) => !p.quan_ly);
+  return (
+    <>
+      {asm.list.length > 0 && (
+        <section className="ttv2-nhom">
+          <div className="ttv2-nhom-head"><span>ASM <span className="ttv2-mo">· {so(asm.total)}</span></span></div>
+          <div className="ttv2-list">
+            {asm.list.map((a) => (
+              <button type="button" className="ttv2-item" key={a.key} onClick={() => onAsm(a.key)}>
+                <span className="ttv2-item-main">
+                  <span className="ttv2-item-title">{a.ten}</span>
+                  <span className="ttv2-item-sub">Phụ trách {so(a.so_shop)} shop ({so(a.so_vx)} VX)</span>
+                  {a.sdt && <span className="ttv2-item-sub ttv2-mo">SĐT {a.sdt}</span>}
+                </span>
+                <span className="ttv2-arrow" aria-hidden="true">›</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {quanLy.length > 0 && (
+        <section className="ttv2-nhom">
+          <div className="ttv2-nhom-head"><span>Quản lý <span className="ttv2-mo">· {so(nguoi.so_quan_ly)}</span></span></div>
+          <div className="ttv2-list">{quanLy.map((p, i) => <NguoiRow key={`${p.ma_shop}-${p.email || p.ten}-${i}`} p={p} onShop={onShop} />)}</div>
+        </section>
+      )}
+      {conLai.length > 0 && (
+        <section className="ttv2-nhom">
+          <div className="ttv2-nhom-head"><span>Nhân viên <span className="ttv2-mo">· {so(nguoi.total - (nguoi.so_quan_ly || 0))}</span></span></div>
+          <div className="ttv2-list">{conLai.map((p, i) => <NguoiRow key={`${p.ma_shop}-${p.email || p.ten}-${i}`} p={p} onShop={onShop} />)}</div>
+        </section>
+      )}
+      <CatBot total={nguoi.total} shown={nguoi.list.length} don="người" />
+    </>
+  );
+}
+
+// Màn hình chi tiết phủ toàn trang (kiểu iPhone), đóng bằng "Quay lại" hoặc vuốt back của trình duyệt.
+function Sheet({ title, onClose, children }) {
+  useEffect(() => {
+    const cu = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = cu; };
+  }, []);
+  return (
+    <div className="ttv2-sheet" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="ttv2-sheet-head">
+        <button type="button" onClick={onClose}>‹ Quay lại</button>
+        <strong>{title}</strong>
+      </div>
+      <div className="ttv2-sheet-body">
+        <div className="ttv2">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function useTai(loader, key) {
+  const [state, setState] = useState({ key: null, data: null, error: "" });
+  useEffect(() => {
+    let huy = false;
+    loader(key)
+      .then((data) => { if (!huy) setState({ key, data, error: "" }); })
+      .catch((e) => { if (!huy) setState({ key, data: null, error: e.message || "Không tải được dữ liệu" }); });
+    return () => { huy = true; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return state.key === key ? state : { data: null, error: "" };
+}
+
+function ShopSheet({ ma, onClose }) {
+  const { data: d, error } = useTai(shopNhanVienVer2, ma);
+  return (
+    <Sheet title={`Shop ${ma}`} onClose={onClose}>
+      {error && <div className="ttv2-card ttv2-note">{error}</div>}
+      {!d && !error && <div className="ttv2-card ttv2-note">Đang tải...</div>}
+      {d && (
+        <>
+          <div className="ttv2-card">
+            <div className="ttv2-title">{d.ma} {d.vx && <Vx />}</div>
+            <div className="ttv2-note" style={{ color: "var(--text-900)", marginBottom: 8 }}>{d.ten}</div>
+            <div className="ttv2-row"><span>Tỉnh mới</span><strong>{d.tinh_moi || "—"}</strong></div>
+            <div className="ttv2-row"><span>Tỉnh cũ</span><strong>{d.tinh_cu || "—"}</strong></div>
+            <div className="ttv2-row"><span>Vùng</span><strong>{d.region || "—"}</strong></div>
+            <div className="ttv2-row"><span>Khu vực</span><strong>{d.area || "—"}</strong></div>
+          </div>
+          <div className="ttv2-card">
+            <div className="ttv2-title">ASM phụ trách</div>
+            <div className="ttv2-nguoi">
+              <strong>{d.asm || "Chưa có ASM"}</strong>
+              <Goi sdt={d.sdt_asm} />
+            </div>
+          </div>
+          <div className="ttv2-card">
+            <div className="ttv2-title">Nhân viên ({so(d.nhan_vien.length)})</div>
+            {d.nhan_vien.length === 0 && <div className="ttv2-note">Shop chưa có nhân viên trong dữ liệu.</div>}
+            {d.nhan_vien.map((p, i) => (
+              <div className="ttv2-nguoi" key={`${p.email || p.ten}-${i}`}>
+                <strong>{p.ten}</strong>
+                <span className={p.quan_ly ? "ttv2-chuc ttv2-ql" : "ttv2-chuc"}>{p.chuc_danh || "Chưa có chức danh"}</span>
+                {p.email && <a className="ttv2-lien-he" href={`mailto:${p.email}`}>✉️ {p.email}</a>}
+                <Goi sdt={p.sdt} />
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+function AsmSheet({ asmKey, onClose, onShop }) {
+  const { data: d, error } = useTai(asmNhanVienVer2, asmKey);
+  return (
+    <Sheet title="ASM phụ trách" onClose={onClose}>
+      {error && <div className="ttv2-card ttv2-note">{error}</div>}
+      {!d && !error && <div className="ttv2-card ttv2-note">Đang tải...</div>}
+      {d && (
+        <>
+          <div className="ttv2-card ttv2-nguoi">
+            <strong>{d.ten}</strong>
+            <span className="ttv2-chuc">Phụ trách {so(d.so_shop)} shop ({so(d.so_vx)} VX)</span>
+            <Goi sdt={d.sdt} />
+          </div>
+          <div className="ttv2-list" style={{ marginTop: 12 }}>
+            {d.shops.map((s) => <ShopRow key={s.ma} s={s} phu={s.tinh_moi} onOpen={onShop} />)}
+          </div>
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+// Tab "Tra cứu thông tin Ver2" (chốt 27/12) — giao diện ưu tiên iPhone, chỉ dùng dữ liệu "Thông tin nhân viên".
+// 1 ô tìm chung: tỉnh (mới/cũ), mã shop, tên shop, tên nhân viên, tên ASM; kết quả tự phân nhóm bên dưới.
 export default function TraCuuVer2() {
+  const router = useRouter();
   const [info, setInfo] = useState(undefined); // undefined = đang tải, null = chưa có file
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
-  const [searched, setSearched] = useState("");
+  const [kq, setKq] = useState(null);
+  const [nhom, setNhom] = useState("");
+  const [busy, setBusy] = useState(false);
+  const lanTim = useRef(0);
+  const daMo = useRef(0); // số màn chi tiết đã mở bằng nút bấm (để "Quay lại" lùi đúng lịch sử)
 
   useEffect(() => {
     getThongTinNhanVien().then((r) => setInfo(r.file)).catch((e) => setError(e.message || "Không tải được dữ liệu"));
   }, []);
 
-  function onSubmit(e) {
+  async function onSubmit(e) {
     e.preventDefault();
-    setSearched(q.trim());
+    const tu = q.trim();
     document.activeElement?.blur(); // ẩn bàn phím iPhone để thấy kết quả
+    if (tu.length < 2) { setError("Gõ ít nhất 2 ký tự."); return; }
+    const lan = ++lanTim.current;
+    setBusy(true);
+    setError("");
+    try {
+      const r = await timNhanVienVer2(tu);
+      if (lan !== lanTim.current) return;
+      setKq(r);
+      setNhom("");
+    } catch (err) {
+      if (lan === lanTim.current) { setKq(null); setError(err.message || "Tra cứu thất bại"); }
+    } finally {
+      if (lan === lanTim.current) setBusy(false);
+    }
   }
+
+  const shopMo = typeof router.query.shop === "string" ? router.query.shop : "";
+  const asmMo = typeof router.query.asm === "string" ? router.query.asm : "";
+  const chuyen = (query, cach) => router[cach]({ pathname: router.pathname, query }, undefined, { shallow: true, scroll: false });
+  const mo = (them) => { daMo.current += 1; chuyen({ ...router.query, tab: "ver2", ...them }, "push"); };
+  const moShop = (ma) => mo({ shop: ma });
+  const moAsm = (key) => mo({ asm: key });
+  const dong = () => {
+    if (daMo.current > 0) { daMo.current -= 1; router.back(); return; }
+    const { shop, asm, ...con } = router.query; // mở thẳng bằng đường link: không có lịch sử để lùi
+    chuyen(con, "replace");
+  };
+
+  const cacNhom = kq
+    ? [
+        kq.tinh.length > 0 && { key: "tinh", ten: `Tỉnh · ${so(kq.tinh[0].so_shop)}` },
+        kq.shop.total > 0 && { key: "shop", ten: `Shop · ${so(kq.shop.total)}` },
+        kq.asm.total + kq.nguoi.total > 0 && { key: "nguoi", ten: `ASM & NV · ${so(kq.asm.total + kq.nguoi.total)}` },
+      ].filter(Boolean)
+    : [];
+  const dangXem = cacNhom.some((n) => n.key === nhom) ? nhom : cacNhom[0]?.key;
 
   return (
     <div className="ttv2">
@@ -30,36 +284,44 @@ export default function TraCuuVer2() {
           autoCorrect="off"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="Mã shop, tên shop, nhân viên"
-          aria-label="Tìm kiếm"
+          placeholder="Tỉnh, shop, nhân viên, ASM"
+          aria-label="Tỉnh, mã shop, tên shop, tên nhân viên hoặc ASM"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
-        <button type="submit" disabled={!q.trim()}>Tìm</button>
+        <button type="submit" disabled={!q.trim() || busy}>{busy ? "..." : "Tìm"}</button>
       </form>
-
-      {searched && (
-        <div className="ttv2-card ttv2-note">
-          Chưa có quy tắc lấy dữ liệu nên chưa hiện được kết quả cho “{searched}”.
-        </div>
-      )}
 
       {error && <div className="ttv2-card ttv2-note" style={{ color: "var(--danger)" }}>{error}</div>}
 
-      {!error && info !== undefined && (
-        <div className="ttv2-card">
-          <div className="ttv2-title">Dữ liệu nhân viên</div>
-          {info ? (
-            <>
-              <div className="ttv2-row"><span>Số dòng</span><strong>{so(info.so_dong)}</strong></div>
-              <div className="ttv2-row"><span>Số shop</span><strong>{so(info.so_shop)}</strong></div>
-              <div className="ttv2-row"><span>Cập nhật</span><strong>{info.uploaded_at ? new Date(info.uploaded_at).toLocaleString("vi-VN") : "—"}</strong></div>
-            </>
-          ) : (
-            <div className="ttv2-note">Chưa có dữ liệu. Tải file ở menu Tải lên dữ liệu → Thông tin nhân viên.</div>
-          )}
+      {cacNhom.length > 1 && (
+        <div className="ttv2-chips">
+          {cacNhom.map((n) => (
+            <button type="button" key={n.key} className={n.key === dangXem ? "active" : ""} onClick={() => setNhom(n.key)}>{n.ten}</button>
+          ))}
         </div>
       )}
+
+      {kq && cacNhom.length === 0 && <div className="ttv2-card ttv2-note">Không tìm thấy kết quả nào cho “{kq.q}”.</div>}
+      {dangXem === "tinh" && <KetQuaTinh key={kq.q} tinh={kq.tinh} onShop={moShop} />}
+      {dangXem === "shop" && (
+        <>
+          <div className="ttv2-list" style={{ marginTop: 12 }}>
+            {kq.shop.list.map((s) => <ShopRow key={s.ma} s={s} phu={s.tinh_moi} onOpen={moShop} />)}
+          </div>
+          <CatBot total={kq.shop.total} shown={kq.shop.list.length} don="shop" />
+        </>
+      )}
+      {dangXem === "nguoi" && <KetQuaNguoi asm={kq.asm} nguoi={kq.nguoi} onShop={moShop} onAsm={moAsm} />}
+
+      {info === null && <div className="ttv2-card ttv2-note">Chưa có dữ liệu. Tải file ở menu Tải lên dữ liệu → Thông tin nhân viên.</div>}
+      {info && (
+        <div className="ttv2-chan">
+          Dữ liệu {so(info.so_shop)} shop{info.uploaded_at ? ` · cập nhật ${new Date(info.uploaded_at).toLocaleDateString("vi-VN")}` : ""}
+        </div>
+      )}
+
+      {shopMo ? <ShopSheet ma={shopMo} onClose={dong} /> : asmMo ? <AsmSheet asmKey={asmMo} onClose={dong} onShop={moShop} /> : null}
     </div>
   );
 }
