@@ -158,10 +158,7 @@ function ShopSheet({ ma, onClose }) {
         <>
           <div className="ttv2-card">
             <div className="ttv2-title">{d.ma} {d.vx && <Vx />}</div>
-            <div className="ttv2-note" style={{ color: "var(--text-900)", marginBottom: 8 }}>{d.ten}</div>
-            <div className="ttv2-row"><span>Tỉnh</span><strong>{d.tinh || "—"}</strong></div>
-            <div className="ttv2-row"><span>Vùng</span><strong>{d.region || "—"}</strong></div>
-            <div className="ttv2-row"><span>Khu vực</span><strong>{d.area || "—"}</strong></div>
+            <div className="ttv2-note" style={{ color: "var(--text-900)" }}>{[d.ten, d.tinh, d.region].filter(Boolean).join(" · ")}</div>
           </div>
           <div className="ttv2-card">
             <div className="ttv2-title">ASM phụ trách</div>
