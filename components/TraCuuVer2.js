@@ -9,12 +9,63 @@ function Vx() {
   return <span className="ttv2-vx">VX</span>;
 }
 
-function Mail({ email }) {
-  return email ? <a className="ttv2-lien-he" href={`mailto:${email}`}>✉️ {email}</a> : null;
-}
-
 function Goi({ sdt }) {
   return sdt ? <a className="ttv2-lien-he" href={`tel:${soDienThoai(sdt)}`}>📞 {sdt}</a> : null;
+}
+
+// Chép vào bộ nhớ tạm; cách 2 dành cho trình duyệt cũ / không cho dùng clipboard API.
+async function chep(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const o = document.createElement("textarea");
+    o.value = text;
+    o.setAttribute("readonly", "");
+    o.style.position = "fixed";
+    o.style.opacity = "0";
+    document.body.appendChild(o);
+    o.select();
+    o.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy");
+    o.remove();
+    return ok;
+  }
+}
+
+function EmailCopy({ email }) {
+  const [bao, setBao] = useState("");
+  const hen = useRef(null);
+  useEffect(() => () => clearTimeout(hen.current), []);
+  async function onClick() {
+    const ok = await chep(email);
+    setBao(ok ? "✓ Đã copy" : "Không copy được");
+    clearTimeout(hen.current);
+    hen.current = setTimeout(() => setBao(""), 1500);
+  }
+  return (
+    <button type="button" className="ttv2-email" onClick={onClick} title="Chạm để copy email">
+      <span aria-live="polite">{bao || `⧉ ${email}`}</span>
+    </button>
+  );
+}
+
+// 1 người gọn trong 2 dòng: tên + chức danh; email (chạm để copy) + số điện thoại (chạm để gọi).
+function NguoiGon({ ten, chuc, quanLy, email, sdt, className = "" }) {
+  return (
+    <div className={`ttv2-nguoi ${className}`}>
+      <div className="ttv2-dong1">
+        <strong>{ten}</strong>
+        {chuc && <span className={quanLy ? "ttv2-chuc ttv2-ql" : "ttv2-chuc"} title={chuc}>{chuc}</span>}
+      </div>
+      {(email || sdt) && (
+        <div className="ttv2-dong2">
+          {email && <EmailCopy email={email} />}
+          <Goi sdt={sdt} />
+        </div>
+      )}
+    </div>
+  );
 }
 
 // 1 dòng shop bấm được. phu = dòng chữ phụ bên dưới.
@@ -162,22 +213,13 @@ function ShopSheet({ ma, onClose }) {
           </div>
           <div className="ttv2-card">
             <div className="ttv2-title">ASM phụ trách</div>
-            <div className="ttv2-nguoi">
-              <strong>{d.asm || "Chưa có ASM"}</strong>
-              <Mail email={d.email_asm} />
-              <Goi sdt={d.sdt_asm} />
-            </div>
+            <NguoiGon ten={d.asm || "Chưa có ASM"} email={d.email_asm} sdt={d.sdt_asm} />
           </div>
           <div className="ttv2-card">
             <div className="ttv2-title">Nhân viên ({so(d.nhan_vien.length)})</div>
             {d.nhan_vien.length === 0 && <div className="ttv2-note">Shop chưa có nhân viên trong dữ liệu.</div>}
             {d.nhan_vien.map((p, i) => (
-              <div className="ttv2-nguoi" key={`${p.email || p.ten}-${i}`}>
-                <strong>{p.ten}</strong>
-                <span className={p.quan_ly ? "ttv2-chuc ttv2-ql" : "ttv2-chuc"}>{p.chuc_danh || "Chưa có chức danh"}</span>
-                <Mail email={p.email} />
-                <Goi sdt={p.sdt} />
-              </div>
+              <NguoiGon key={`${p.email || p.ten}-${i}`} ten={p.ten} chuc={p.chuc_danh || "Chưa có chức danh"} quanLy={p.quan_ly} email={p.email} sdt={p.sdt} />
             ))}
           </div>
         </>
@@ -205,12 +247,7 @@ function AsmSheet({ asmKey, onClose, onShop }) {
       {!d && !error && <div className="ttv2-card ttv2-note">Đang tải...</div>}
       {d && (
         <>
-          <div className="ttv2-card ttv2-nguoi">
-            <strong>{d.ten}</strong>
-            <span className="ttv2-chuc">Phụ trách {so(d.so_shop)} shop ({so(d.so_vx)} VX)</span>
-            <Mail email={d.email} />
-            <Goi sdt={d.sdt} />
-          </div>
+          <NguoiGon className="ttv2-card" ten={d.ten} chuc={`Phụ trách ${so(d.so_shop)} shop (${so(d.so_vx)} VX)`} email={d.email} sdt={d.sdt} />
           {gomTheoTinh(d.shops).map((g) => (
             <section className="ttv2-nhom" key={g.tinh}>
               <div className="ttv2-nhom-head">

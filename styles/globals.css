@@ -580,10 +580,17 @@ body.tet-login-on .login-card{position:relative; z-index:901;} /* dê và hoa r�
 .ttv2-arrow{flex-shrink:0; font-size:22px; color:var(--text-400);}
 .ttv2-mo{color:var(--text-600); font-weight:500;}
 .ttv2-vx{display:inline-block; padding:0 7px; border-radius:6px; background:#1F4E79; color:#fff; font-size:11px; font-weight:800; line-height:18px; vertical-align:1px;}
-.ttv2-nguoi{display:flex; flex-direction:column; align-items:flex-start; font-size:15px; overflow-wrap:anywhere;}
-.ttv2-nguoi + .ttv2-nguoi{margin-top:10px; padding-top:10px; border-top:1px solid var(--border);}
-.ttv2-chuc{font-size:13.5px; color:var(--text-600); margin-top:2px;}
+.ttv2-nguoi{display:flex; flex-direction:column; font-size:15px;}
+.ttv2-nguoi + .ttv2-nguoi{margin-top:6px; padding-top:8px; border-top:1px solid var(--border);}
+.ttv2-dong1{display:flex; align-items:baseline; gap:8px; min-width:0; white-space:nowrap;}
+.ttv2-dong1 strong{flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;}
+.ttv2-chuc{flex:1 1 0; min-width:0; overflow:hidden; text-overflow:ellipsis; font-size:12px; color:var(--text-600);}
 .ttv2-chuc.ttv2-ql{color:#1F4E79; font-weight:700;}
+.ttv2-dong2{display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0;}
+.ttv2-dong2 .ttv2-lien-he{flex-shrink:0; margin-left:auto; min-height:38px; white-space:nowrap;}
+.ttv2-email{flex:0 1 auto; min-width:0; min-height:38px; padding:0; border:0; background:transparent; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; text-align:left; font-family:inherit; font-size:14px; font-weight:600; color:var(--navy-700); cursor:pointer; touch-action:manipulation;}
+.ttv2-email span{display:block; overflow:hidden; text-overflow:ellipsis;}
+.ttv2-email:active{opacity:.55;}
 .ttv2-lien-he{display:inline-flex; align-items:center; min-height:40px; font-size:14.5px; font-weight:600; color:var(--navy-700); text-decoration:none; overflow-wrap:anywhere;}
 .ttv2-chan{margin-top:14px; font-size:12px; color:var(--text-400); text-align:center;}
 .ttv2-sheet{position:fixed; inset:0; z-index:80; display:flex; flex-direction:column; background:var(--bg);}
