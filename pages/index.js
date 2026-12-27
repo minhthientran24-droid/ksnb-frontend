@@ -55,9 +55,12 @@ function TreHanModal({ shops, onTat, onDongY }) {
   return (
     <div style={overlayStyle} onClick={onTat}>
       <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
-        <h3 style={{ color: "var(--danger)", fontSize: 16.5, fontWeight: 800, marginBottom: 14, flexShrink: 0 }}>
-          ⚠️ Cảnh báo shop sắp/đã trễ hạn kiểm kê
-        </h3>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, marginBottom: 14, flexShrink: 0 }}>
+          <h3 style={{ color: "var(--danger)", fontSize: 16.5, fontWeight: 800, margin: 0 }}>
+            ⚠️ Cảnh báo shop sắp/đã trễ hạn kiểm kê
+          </h3>
+          <button type="button" className="login-btn" style={{ width: "auto", flexShrink: 0, margin: 0, padding: "9px 26px" }} onClick={onTat}>Đóng</button>
+        </div>
         {/* Chỉ khối bảng này cuộn riêng (chốt 08/09 lần 3) — minHeight:0 bắt
             buộc để flexbox cho phép con cuộn thay vì tự giãn theo nội dung. */}
         <div style={{ border: "1px solid var(--border)", borderRadius: 8, overflow: "auto", minHeight: 0, flex: "0 1 auto" }}>
@@ -88,7 +91,6 @@ function TreHanModal({ shops, onTat, onDongY }) {
         </div>
         <div style={{ display: "flex", gap: 10, marginTop: 18, flexShrink: 0 }}>
           <button onClick={onDongY} style={saveBtnStyle}>Đồng ý — vào Đang kiểm</button>
-          <button onClick={onTat} style={cancelBtnStyle}>Tắt</button>
         </div>
       </div>
     </div>

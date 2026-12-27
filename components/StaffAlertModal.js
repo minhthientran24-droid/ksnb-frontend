@@ -54,9 +54,13 @@ export default function StaffAlertModal({ data, onClose }) {
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 style={{ marginBottom: 16, color: "#B26A00" }}>
-          {caNhan ? "📣 Cảnh Báo Xử lý Task Theo dõi chủ đề — Thông tin của bạn" : "📣 Cảnh Báo Xử lý Task Theo dõi chủ đề"}
-        </h3>
+        {/* Nút Đóng ở góc trên phải (chốt 27/12), ghim cùng tiêu đề để cuộn danh sách dài vẫn thấy */}
+        <div style={{ position: "sticky", top: -24, zIndex: 1, background: "#fff", margin: "-24px -26px 4px", padding: "20px 26px 12px", display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 14 }}>
+          <h3 style={{ color: "#B26A00", margin: 0, alignSelf: "center" }}>
+            {caNhan ? "📣 Cảnh Báo Xử lý Task Theo dõi chủ đề — Thông tin của bạn" : "📣 Cảnh Báo Xử lý Task Theo dõi chủ đề"}
+          </h3>
+          <button type="button" className="login-btn" style={{ width: "auto", flexShrink: 0, margin: 0, padding: "9px 26px" }} onClick={onClose}>Đóng</button>
+        </div>
 
         {(!caNhan || nIdle > 0) && (
           <div style={{ marginBottom: 22 }}>
@@ -140,8 +144,6 @@ export default function StaffAlertModal({ data, onClose }) {
             )}
           </div>
         )}
-
-        <button type="button" className="login-btn" style={{ width: "auto", padding: "9px 26px" }} onClick={onClose}>Đóng</button>
       </div>
     </div>
   );
