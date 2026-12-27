@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import { getThongTinNhanVien, timNhanVienVer2, shopNhanVienVer2, asmNhanVienVer2 } from "../lib/api";
-import { fmtDate, fmtMoney, fmtThang, fmtHeSo, moneyStyle, REDMONEY } from "./TruyThuCards";
+import { fmtDate, fmtMoney, fmtThang, fmtHeSo, REDMONEY } from "./TruyThuCards";
 
 const so = (n) => (n || 0).toLocaleString("vi-VN");
 const soDienThoai = (s) => String(s || "").replace(/[^\d+]/g, "");
@@ -200,27 +200,6 @@ function useTai(loader, key) {
   return state.key === key ? state : { data: null, error: "" };
 }
 
-// 3 kỳ kiểm kê "Đã kiểm" gần nhất (cùng số liệu với tab Tra cứu thông tin cũ).
-function KyKiemKe({ ky }) {
-  return (
-    <div className="ttv2-card">
-      <div className="ttv2-title">3 kỳ kiểm kê gần nhất</div>
-      {ky.length === 0 && <div className="ttv2-note">Shop chưa có kỳ kiểm kê nào ở trạng thái "Đã kiểm".</div>}
-      {ky.map((k, i) => (
-        <div className="ttv2-nguoi" key={`${k.ky}-${k.ngay_kiem_ke}-${i}`}>
-          <div className="ttv2-dong1">
-            <strong>Kỳ {fmtThang(k.ky)}</strong>
-            <span className="ttv2-chuc">{fmtDate(k.ngay_kiem_ke)}{k.nv_kiem_ke ? ` · ${k.nv_kiem_ke}` : ""}</span>
-          </div>
-          <div className="ttv2-tien"><span>Giá trị thất thoát</span><strong style={moneyStyle(k.gia_tri_that_thoat)}>{fmtMoney(k.gia_tri_that_thoat)}</strong></div>
-          <div className="ttv2-tien"><span>Truy thu thanh lý</span><strong style={moneyStyle(k.truy_thu_thanh_ly)}>{fmtMoney(k.truy_thu_thanh_ly)}</strong></div>
-        </div>
-      ))}
-      {ky.length > 0 && <div className="ttv2-chan">Giá trị thất thoát là ước tính tại ngày kiểm kê, chưa phải số chốt truy thu.</div>}
-    </div>
-  );
-}
-
 // Truy thu thực tế theo nhân viên, 3 đợt gần nhất: đợt mới nhất mở sẵn.
 function TruyThuNhanVien({ ky }) {
   const [mo, setMo] = useState({ 0: true });
@@ -257,7 +236,7 @@ function TruyThuNhanVien({ ky }) {
 
 function ShopSheet({ ma, onClose }) {
   const { data: d, error } = useTai(shopNhanVienVer2, ma);
-  const [xem, setXem] = useState("nv"); // "nv" | "tt"
+  const [xem, setXem] = useState("nv"); // "nv" | "tt" (truy thu)
   return (
     <Sheet title={`Shop ${ma}`} onClose={onClose}>
       {error && <div className="ttv2-card ttv2-note">{error}</div>}
@@ -272,17 +251,15 @@ function ShopSheet({ ma, onClose }) {
             <div className="ttv2-title">ASM phụ trách</div>
             <NguoiGon ten={d.asm || "Chưa có ASM"} email={d.email_asm} sdt={d.sdt_asm} />
           </div>
-          <div className="seg">
-            <button type="button" className={xem === "nv" ? "active" : ""} onClick={() => setXem("nv")}>Nhân viên ({so(d.nhan_vien.length)})</button>
-            <button type="button" className={xem === "tt" ? "active" : ""} onClick={() => setXem("tt")}>Kiểm kê - Truy thu</button>
-          </div>
-          {xem === "tt" && (
-            <>
-              <KyKiemKe ky={d.ky_kiem_ke} />
-              {/* null = tài khoản không có quyền xem Truy thu thực tế */}
-              {d.truy_thu && <TruyThuNhanVien ky={d.truy_thu} />}
-            </>
+          {/* truy_thu = null: tài khoản không có quyền xem Truy thu thực tế */}
+          {d.truy_thu && (
+            <div className="seg">
+              <button type="button" className={xem === "nv" ? "active" : ""} onClick={() => setXem("nv")}>Nhân viên ({so(d.nhan_vien.length)})</button>
+              <button type="button" className={xem === "tt" ? "active" : ""} onClick={() => setXem("tt")}>Truy thu</button>
+            </div>
           )}
+          {!d.truy_thu && <div className="ttv2-nhom-head" style={{ marginTop: 16 }}><span>Nhân viên ({so(d.nhan_vien.length)})</span></div>}
+          {xem === "tt" && d.truy_thu && <TruyThuNhanVien ky={d.truy_thu} />}
           <div className="ttv2-card" style={{ display: xem === "nv" ? undefined : "none" }}>
             {d.nhan_vien.length === 0 && <div className="ttv2-note">Shop chưa có nhân viên trong dữ liệu.</div>}
             {d.nhan_vien.map((p, i) => (
