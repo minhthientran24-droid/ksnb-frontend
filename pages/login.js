@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/router";
 import { login, getToken, getUser } from "../lib/api";
+import { luuDangNhap, docDangNhap, xoaDangNhap, quenMatKhauDaNho } from "../lib/ghiNhoDangNhap";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -8,6 +9,18 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [ghiNho, setGhiNho] = useState(false);
+  const daNho = useRef(null); // tài khoản đang được ghi nhớ trên máy này
+
+  useEffect(() => {
+    docDangNhap().then((d) => {
+      if (!d) return;
+      daNho.current = d;
+      setGhiNho(true);
+      setEmail((cu) => cu || d.email);
+      setPassword((cu) => cu || d.password);
+    });
+  }, []);
 
   // Đăng nhập xong quay lại trang đang định vào (?next=/kiem-ke-lab/xxx). Chỉ nhận đường dẫn nội bộ ("/..." không phải "//...").
   const nextRaw = typeof router.query.next === "string" ? router.query.next : "";
@@ -27,8 +40,18 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const data = await login(email, password);
+      // Mật khẩu tạm (bắt đổi ngay) thì không lưu.
+      if (ghiNho && !data.must_change_password) await luuDangNhap(email, password);
+      else if (!ghiNho) await xoaDangNhap();
       router.push(data.must_change_password ? "/doi-mat-khau" : homeFor(getUser()));
     } catch (err) {
+      // Mật khẩu đã lưu không còn đúng (đã đổi / được reset) -> xoá để khỏi điền sẵn sai lần sau.
+      const d = daNho.current;
+      if (d && d.email === email && d.password === password && String(err.message).includes("Sai email hoặc mật khẩu")) {
+        await quenMatKhauDaNho();
+        daNho.current = null;
+        setPassword("");
+      }
       setError(err.message || "Đăng nhập thất bại");
     } finally {
       setLoading(false);
@@ -57,9 +80,16 @@ export default function LoginPage() {
             <label>Tên đăng nhập (email)</label>
             <input
               type="email"
+              name="username"
+              autoComplete="username"
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                // Gõ sang tài khoản khác thì bỏ mật khẩu đã điền sẵn của tài khoản cũ.
+                const d = daNho.current;
+                if (d && password && password === d.password && e.target.value !== d.email) setPassword("");
+              }}
               placeholder="thientm@fpt.com"
             />
           </div>
@@ -67,12 +97,25 @@ export default function LoginPage() {
             <label>Mật khẩu</label>
             <input
               type="password"
+              name="password"
+              autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
             />
           </div>
+          <label className="login-nho">
+            <input
+              type="checkbox"
+              checked={ghiNho}
+              onChange={(e) => {
+                setGhiNho(e.target.checked);
+                if (!e.target.checked) { daNho.current = null; xoaDangNhap(); }
+              }}
+            />
+            Ghi nhớ đăng nhập trên máy này
+          </label>
           <button className="login-btn" type="submit" disabled={loading}>
             {loading ? "Đang đăng nhập..." : "Đăng nhập"}
           </button>
