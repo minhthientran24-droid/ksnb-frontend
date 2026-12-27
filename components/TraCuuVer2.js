@@ -57,14 +57,16 @@ function EmailGon({ email }) {
   return i > 0 ? <>{email.slice(0, i)}<span className="ttv2-duoi">{email.slice(i)}</span></> : email;
 }
 
-// ASM / RSM / PRSM của shop: mỗi người 1 dòng (chức danh, tên, email, số điện thoại).
+// ASM / RSM / PRSM của shop: mỗi người 1 dòng (chức danh, tên, email, số điện thoại). Hẹp quá thì email + SĐT xuống cùng nhau.
 function DongQuanLy({ vai, ten, email, sdt }) {
   return (
     <div className="ttv2-ql-dong">
       <span className="ttv2-vai">{vai}</span>
       <strong>{ten}</strong>
-      {email && <EmailCopy email={email} gon />}
-      {sdt && <a className="ttv2-ql-sdt" href={`tel:${sdt}`}>{sdt}</a>}
+      <span className="ttv2-ql-lh">
+        {email && <EmailCopy email={email} gon />}
+        {sdt && <a className="ttv2-lien-he" href={`tel:${soDienThoai(sdt)}`}>{sdt}</a>}
+      </span>
     </div>
   );
 }
@@ -269,11 +271,11 @@ function ShopSheet({ ma, onClose }) {
           <div className="ttv2-card">
             <div className="ttv2-title">{d.ma} {d.vx && <Vx />}</div>
             <div className="ttv2-note" style={{ color: "var(--text-900)" }}>{[d.ten, d.tinh, d.region].filter(Boolean).join(" · ")}</div>
-          </div>
-          <div className="ttv2-card ttv2-ql-card">
+            <div className="ttv2-ql-khoi">
             <DongQuanLy vai="ASM" ten={d.asm || "Chưa có ASM"} email={d.email_asm} sdt={d.sdt_asm} />
             {(d.rsm || []).map((p, i) => <DongQuanLy key={`rsm-${i}`} vai="RSM" ten={p.ten} email={p.email} />)}
             {(d.prsm || []).map((p, i) => <DongQuanLy key={`prsm-${i}`} vai="PRSM" ten={p.ten} email={p.email} />)}
+            </div>
           </div>
           {/* truy_thu = null: tài khoản không có quyền xem Truy thu thực tế */}
           {d.truy_thu && (
