@@ -200,6 +200,12 @@ function useTai(loader, key) {
   return state.key === key ? state : { data: null, error: "" };
 }
 
+// "Trên 3M" -> "Trên 3 Tháng", "Từ 1M - 3M" -> "Từ 1 - 3 Tháng"
+const doiThang = (s) => String(s).replace(/(\d+)M\s*-\s*(\d+)M/, "$1 - $2 Tháng").replace(/(\d+)M\b/g, "$1 Tháng");
+
+// Viết tắt chức vụ dài cho vừa 1 dòng điện thoại
+const gonChucVu = (s) => String(s || "").replace(/quản lý/gi, "QL").replace(/nhân viên/gi, "NV");
+
 // Truy thu thực tế theo nhân viên, 3 đợt gần nhất: đợt mới nhất mở sẵn.
 function TruyThuNhanVien({ ky }) {
   const [mo, setMo] = useState({ 0: true });
@@ -218,13 +224,12 @@ function TruyThuNhanVien({ ky }) {
           </button>
           {mo[i] && k.nhan_vien.map((n, j) => (
             <div className="ttv2-nguoi" key={`${n.ma_nv}-${j}`}>
-              <div className="ttv2-tien">
-                <span className="ttv2-ten">{n.ten_nv}</span>
-                <strong>{fmtMoney(n.sau_dieu_chinh)}</strong>
+              <div className="ttv2-tt1" title={[n.ma_nv, n.ten_nv, n.chuc_danh].filter(Boolean).join(" - ")}>
+                {n.ma_nv} - <b>{n.ten_nv}</b>{n.chuc_danh ? ` - ${gonChucVu(n.chuc_danh)}` : ""}
               </div>
-              <div className="ttv2-phu">
-                {[n.ma_nv, n.thoi_gian_lam_viec, n.he_so != null && `HS ${fmtHeSo(n.he_so)}`, n.dieu_chinh ? `ĐC ${fmtMoney(n.dieu_chinh)}` : ""]
-                  .filter(Boolean).join(" · ")}
+              <div className="ttv2-tt2">
+                <span>{[n.thoi_gian_lam_viec && `Thời gian làm việc: ${doiThang(n.thoi_gian_lam_viec)}`, n.he_so != null && `Hệ Số ${fmtHeSo(n.he_so)}`].filter(Boolean).join(" - ")}</span>
+                <strong>{fmtMoney(n.sau_dieu_chinh)}</strong>
               </div>
             </div>
           ))}

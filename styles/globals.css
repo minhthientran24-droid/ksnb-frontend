@@ -567,11 +567,13 @@ body.tet-login-on .login-card{position:relative; z-index:901;} /* dê và hoa r�
 .ttv2 .seg{margin:12px 0 0;}
 .ttv2-tien{display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:13.5px; line-height:1.6; color:var(--text-600);}
 .ttv2-tien strong{flex-shrink:0; color:var(--text-900); font-variant-numeric:tabular-nums;}
-.ttv2-ten{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14.5px; font-weight:600; color:var(--text-900);}
-.ttv2-phu{font-size:12px; line-height:1.45; color:var(--text-600);}
+.ttv2-tt1{font-size:12.5px; line-height:1.5; color:var(--text-900);}
+.ttv2-tt2{display:flex; align-items:baseline; justify-content:space-between; gap:6px; font-size:11px; line-height:1.6; color:var(--text-600);}
+.ttv2-tt2 span{min-width:0;}
+.ttv2-tt2 strong{flex-shrink:0; font-size:13px; color:var(--text-900); font-variant-numeric:tabular-nums;}
 .ttv2-ky{border-top:1px solid var(--border);}
 .ttv2-ky > button{display:flex; align-items:center; gap:10px; width:100%; min-height:52px; padding:8px 0; border:0; background:transparent; font-family:inherit; font-size:15px; text-align:left; color:var(--text-900); cursor:pointer; touch-action:manipulation;}
-.ttv2-ky .ttv2-nguoi{margin-top:0; padding:7px 0 7px 14px; border-top:1px dashed var(--border);}
+.ttv2-ky .ttv2-nguoi{margin-top:0; padding:7px 0; border-top:1px dashed var(--border);}
 .ttv2-chips{display:flex; gap:8px; overflow-x:auto; margin-top:12px; padding-bottom:2px;}
 .ttv2-chips button{flex-shrink:0; min-height:44px; padding:0 16px; border:1px solid var(--border); border-radius:22px; background:#fff; font-family:inherit; font-size:14px; font-weight:700; color:var(--text-600); cursor:pointer; touch-action:manipulation;}
 .ttv2-chips button.active{background:var(--navy-800); border-color:var(--navy-800); color:#fff;}
