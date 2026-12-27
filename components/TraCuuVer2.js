@@ -75,6 +75,7 @@ function NguoiRow({ p, onShop }) {
       <span className="ttv2-item-main">
         <span className="ttv2-item-title">{p.ten}</span>
         <span className="ttv2-item-sub">{p.chuc_danh || "Chưa có chức danh"}</span>
+        {p.email && <span className="ttv2-item-sub">{p.email}</span>}
         <span className="ttv2-item-sub ttv2-mo">{p.ma_shop} {p.vx && <Vx />} · {p.ten_shop}</span>
       </span>
       <span className="ttv2-arrow" aria-hidden="true">›</span>
@@ -218,7 +219,7 @@ function AsmSheet({ asmKey, onClose, onShop }) {
 }
 
 // Tab "Tra cứu thông tin Ver2" (chốt 27/12) — giao diện ưu tiên iPhone, chỉ dùng dữ liệu "Thông tin nhân viên".
-// 1 ô tìm chung: tỉnh (mới/cũ), mã shop, tên shop, tên nhân viên, tên ASM; kết quả tự phân nhóm bên dưới.
+// 1 ô tìm chung: tỉnh (mới/cũ), mã shop, tên shop, tên hoặc email nhân viên, tên ASM; kết quả tự phân nhóm bên dưới.
 export default function TraCuuVer2() {
   const router = useRouter();
   const [info, setInfo] = useState(undefined); // undefined = đang tải, null = chưa có file
@@ -284,8 +285,8 @@ export default function TraCuuVer2() {
           autoCorrect="off"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="Tỉnh, shop, nhân viên, ASM"
-          aria-label="Tỉnh, mã shop, tên shop, tên nhân viên hoặc ASM"
+          placeholder="Tỉnh, shop, tên, email, ASM"
+          aria-label="Tỉnh, mã shop, tên shop, tên hoặc email nhân viên, ASM"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
