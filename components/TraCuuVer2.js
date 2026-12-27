@@ -418,12 +418,13 @@ function NvSheet({ maNv, onClose, onShop }) {
   );
 }
 
-// Tab "Tra cứu thông tin Ver2" (chốt 27/12) — giao diện ưu tiên iPhone, chỉ dùng dữ liệu "Thông tin nhân viên".
+// Màn "Tra cứu thông tin" (bản Ver2, chốt 27/12) — giao diện ưu tiên iPhone; dùng chung cho menu "Tra cứu thông tin Truy thu" của Guest.
 // 1 ô tìm chung: tỉnh, mã shop, tên shop, tên hoặc email nhân viên / ASM; kết quả tự phân nhóm bên dưới.
 export default function TraCuuVer2() {
   const router = useRouter();
   const [info, setInfo] = useState(undefined); // undefined = đang tải, null = chưa có file
   const [error, setError] = useState("");
+  const [vung, setVung] = useState(""); // chỉ Guest có: vùng được xem
   const [q, setQ] = useState("");
   const [kq, setKq] = useState(null);
   const [nhom, setNhom] = useState("");
@@ -432,7 +433,7 @@ export default function TraCuuVer2() {
   const daMo = useRef(0); // số màn chi tiết đã mở bằng nút bấm (để "Quay lại" lùi đúng lịch sử)
 
   useEffect(() => {
-    getThongTinNhanVien().then((r) => setInfo(r.file)).catch((e) => setError(e.message || "Không tải được dữ liệu"));
+    getThongTinNhanVien().then((r) => { setInfo(r.file); setVung(r.vung || ""); }).catch((e) => setError(e.message || "Không tải được dữ liệu"));
   }, []);
 
   async function onSubmit(e) {
@@ -459,9 +460,9 @@ export default function TraCuuVer2() {
   const asmMo = typeof router.query.asm === "string" ? router.query.asm : "";
   const nvMo = typeof router.query.nv === "string" ? router.query.nv : "";
   const chuyen = (query, cach) => router[cach]({ pathname: router.pathname, query }, undefined, { shallow: true, scroll: false });
-  const mo = (them) => { daMo.current += 1; chuyen({ ...router.query, tab: "ver2", ...them }, "push"); };
+  const mo = (them) => { daMo.current += 1; chuyen({ ...router.query, ...them }, "push"); };
   // mở shop thì đóng màn lịch sử cá nhân đang phủ trên cùng ("Quay lại" sẽ trở về đó)
-  const moShop = (ma) => { daMo.current += 1; const { nv, ...con } = router.query; chuyen({ ...con, tab: "ver2", shop: ma }, "push"); };
+  const moShop = (ma) => { daMo.current += 1; const { nv, ...con } = router.query; chuyen({ ...con, shop: ma }, "push"); };
   const moNv = (ma) => mo({ nv: ma });
   const moAsm = (key) => mo({ asm: key });
   const dong = () => {
@@ -497,7 +498,9 @@ export default function TraCuuVer2() {
         <button type="submit" disabled={!q.trim() || busy}>{busy ? "..." : "Tìm"}</button>
       </form>
 
+      {vung && vung !== "All" && <div className="ttv2-vung">Vùng của bạn: <strong>{vung}</strong> — chỉ tra cứu được shop và nhân viên thuộc vùng này.</div>}
       {error && <div className="ttv2-card ttv2-note" style={{ color: "var(--danger)" }}>{error}</div>}
+      {kq?.canh_bao && <div className="ttv2-card ttv2-note" style={{ color: "var(--danger)", fontWeight: 700 }}>{kq.canh_bao}</div>}
 
       {cacNhom.length > 1 && (
         <div className="ttv2-chips">
@@ -507,7 +510,7 @@ export default function TraCuuVer2() {
         </div>
       )}
 
-      {kq && cacNhom.length === 0 && <div className="ttv2-card ttv2-note">Không tìm thấy kết quả nào cho “{kq.q}”.</div>}
+      {kq && !kq.canh_bao && cacNhom.length === 0 && <div className="ttv2-card ttv2-note">Không tìm thấy kết quả nào cho “{kq.q}”.</div>}
       {kq?.gan_dung && <div className="ttv2-card ttv2-note">Không có kết quả đúng với “{kq.q}” — đang hiện gợi ý gần giống.</div>}
       {dangXem === "tinh" && <KetQuaTinh key={kq.q} tinh={kq.tinh} onShop={moShop} />}
       {dangXem === "shop" && (
