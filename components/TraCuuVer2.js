@@ -9,6 +9,14 @@ function Vx() {
   return <span className="ttv2-vx">VX</span>;
 }
 
+function Ngung() {
+  return <span className="ttv2-ngung">Ngừng HĐ</span>;
+}
+
+function Mail({ email }) {
+  return email ? <a className="ttv2-lien-he" href={`mailto:${email}`}>✉️ {email}</a> : null;
+}
+
 function Goi({ sdt }) {
   return sdt ? <a className="ttv2-lien-he" href={`tel:${soDienThoai(sdt)}`}>📞 {sdt}</a> : null;
 }
@@ -18,7 +26,7 @@ function ShopRow({ s, phu, onOpen }) {
   return (
     <button type="button" className="ttv2-item" onClick={() => onOpen(s.ma)}>
       <span className="ttv2-item-main">
-        <span className="ttv2-item-title">{s.ma} {s.vx && <Vx />}</span>
+        <span className="ttv2-item-title">{s.ma} {s.vx && <Vx />} {s.ngung && <Ngung />}</span>
         <span className="ttv2-item-sub">{s.ten}</span>
         {phu && <span className="ttv2-item-sub ttv2-mo">{phu}</span>}
       </span>
@@ -34,28 +42,17 @@ function CatBot({ total, shown, don }) {
 
 // Theo tỉnh: gom theo ASM phụ trách, trong cùng ASM shop VX lên trên (backend đã xếp).
 function KetQuaTinh({ tinh, onShop }) {
-  const [chon, setChon] = useState(0);
-  const t = tinh[chon] || tinh[0];
-  return (
-    <>
-      {tinh.length > 1 && (
-        <div className="seg">
-          {tinh.map((x, i) => (
-            <button type="button" key={`${x.loai}-${x.ten}`} className={x === t ? "active" : ""} onClick={() => setChon(i)}>
-              {x.loai === "moi" ? "Tỉnh mới" : "Tỉnh cũ"} · {so(x.so_shop)} shop
-            </button>
-          ))}
-        </div>
-      )}
+  return tinh.map((t) => (
+    <div key={t.ten}>
       <div className="ttv2-card">
-        <div className="ttv2-title">{t.ten} <span className="ttv2-mo">({t.loai === "moi" ? "tỉnh mới" : "tỉnh cũ"})</span></div>
+        <div className="ttv2-title">{t.ten}</div>
         <div className="ttv2-note">
           {so(t.so_shop)} shop, trong đó {so(t.so_vx)} shop VX · {so(t.so_asm)} ASM
-          {t.thuoc_tinh_moi ? ` · nay thuộc ${t.thuoc_tinh_moi}` : ""}
+          {t.so_ngung ? ` · ${so(t.so_ngung)} shop ngừng hoạt động` : ""}
         </div>
       </div>
       {t.nhom.map((g) => (
-        <section className="ttv2-nhom" key={`${g.asm || ""}|${g.sdt || ""}`}>
+        <section className="ttv2-nhom" key={g.key}>
           <div className="ttv2-nhom-head">
             <span>{g.asm ? `ASM ${g.asm}` : "Chưa có ASM"} <span className="ttv2-mo">· {so(g.shops.length)} shop</span></span>
             <Goi sdt={g.sdt} />
@@ -65,8 +62,8 @@ function KetQuaTinh({ tinh, onShop }) {
           </div>
         </section>
       ))}
-    </>
-  );
+    </div>
+  ));
 }
 
 function NguoiRow({ p, onShop }) {
@@ -76,7 +73,7 @@ function NguoiRow({ p, onShop }) {
         <span className="ttv2-item-title">{p.ten}</span>
         <span className="ttv2-item-sub">{p.chuc_danh || "Chưa có chức danh"}</span>
         {p.email && <span className="ttv2-item-sub">{p.email}</span>}
-        <span className="ttv2-item-sub ttv2-mo">{p.ma_shop} {p.vx && <Vx />} · {p.ten_shop}</span>
+        <span className="ttv2-item-sub ttv2-mo">{p.ma_shop} {p.vx && <Vx />} {p.ngung && <Ngung />} · {p.ten_shop}</span>
       </span>
       <span className="ttv2-arrow" aria-hidden="true">›</span>
     </button>
@@ -98,6 +95,7 @@ function KetQuaNguoi({ asm, nguoi, onShop, onAsm }) {
                 <span className="ttv2-item-main">
                   <span className="ttv2-item-title">{a.ten}</span>
                   <span className="ttv2-item-sub">Phụ trách {so(a.so_shop)} shop ({so(a.so_vx)} VX)</span>
+                  {a.email && <span className="ttv2-item-sub">{a.email}</span>}
                   {a.sdt && <span className="ttv2-item-sub ttv2-mo">SĐT {a.sdt}</span>}
                 </span>
                 <span className="ttv2-arrow" aria-hidden="true">›</span>
@@ -164,10 +162,10 @@ function ShopSheet({ ma, onClose }) {
       {d && (
         <>
           <div className="ttv2-card">
-            <div className="ttv2-title">{d.ma} {d.vx && <Vx />}</div>
+            <div className="ttv2-title">{d.ma} {d.vx && <Vx />} {d.ngung && <Ngung />}</div>
             <div className="ttv2-note" style={{ color: "var(--text-900)", marginBottom: 8 }}>{d.ten}</div>
-            <div className="ttv2-row"><span>Tỉnh mới</span><strong>{d.tinh_moi || "—"}</strong></div>
-            <div className="ttv2-row"><span>Tỉnh cũ</span><strong>{d.tinh_cu || "—"}</strong></div>
+            <div className="ttv2-row"><span>Trạng thái</span><strong>{d.trang_thai || "—"}</strong></div>
+            <div className="ttv2-row"><span>Tỉnh</span><strong>{d.tinh || "—"}</strong></div>
             <div className="ttv2-row"><span>Vùng</span><strong>{d.region || "—"}</strong></div>
             <div className="ttv2-row"><span>Khu vực</span><strong>{d.area || "—"}</strong></div>
           </div>
@@ -175,6 +173,7 @@ function ShopSheet({ ma, onClose }) {
             <div className="ttv2-title">ASM phụ trách</div>
             <div className="ttv2-nguoi">
               <strong>{d.asm || "Chưa có ASM"}</strong>
+              <Mail email={d.email_asm} />
               <Goi sdt={d.sdt_asm} />
             </div>
           </div>
@@ -185,7 +184,7 @@ function ShopSheet({ ma, onClose }) {
               <div className="ttv2-nguoi" key={`${p.email || p.ten}-${i}`}>
                 <strong>{p.ten}</strong>
                 <span className={p.quan_ly ? "ttv2-chuc ttv2-ql" : "ttv2-chuc"}>{p.chuc_danh || "Chưa có chức danh"}</span>
-                {p.email && <a className="ttv2-lien-he" href={`mailto:${p.email}`}>✉️ {p.email}</a>}
+                <Mail email={p.email} />
                 <Goi sdt={p.sdt} />
               </div>
             ))}
@@ -207,10 +206,11 @@ function AsmSheet({ asmKey, onClose, onShop }) {
           <div className="ttv2-card ttv2-nguoi">
             <strong>{d.ten}</strong>
             <span className="ttv2-chuc">Phụ trách {so(d.so_shop)} shop ({so(d.so_vx)} VX)</span>
+            <Mail email={d.email} />
             <Goi sdt={d.sdt} />
           </div>
           <div className="ttv2-list" style={{ marginTop: 12 }}>
-            {d.shops.map((s) => <ShopRow key={s.ma} s={s} phu={s.tinh_moi} onOpen={onShop} />)}
+            {d.shops.map((s) => <ShopRow key={s.ma} s={s} phu={s.tinh} onOpen={onShop} />)}
           </div>
         </>
       )}
@@ -219,7 +219,7 @@ function AsmSheet({ asmKey, onClose, onShop }) {
 }
 
 // Tab "Tra cứu thông tin Ver2" (chốt 27/12) — giao diện ưu tiên iPhone, chỉ dùng dữ liệu "Thông tin nhân viên".
-// 1 ô tìm chung: tỉnh (mới/cũ), mã shop, tên shop, tên hoặc email nhân viên, tên ASM; kết quả tự phân nhóm bên dưới.
+// 1 ô tìm chung: tỉnh, mã shop, tên shop, tên hoặc email nhân viên / ASM; kết quả tự phân nhóm bên dưới.
 export default function TraCuuVer2() {
   const router = useRouter();
   const [info, setInfo] = useState(undefined); // undefined = đang tải, null = chưa có file
@@ -286,7 +286,7 @@ export default function TraCuuVer2() {
           autoCapitalize="none"
           spellCheck={false}
           placeholder="Tỉnh, shop, tên, email, ASM"
-          aria-label="Tỉnh, mã shop, tên shop, tên hoặc email nhân viên, ASM"
+          aria-label="Tỉnh, mã shop, tên shop, tên hoặc email nhân viên và ASM"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -308,7 +308,7 @@ export default function TraCuuVer2() {
       {dangXem === "shop" && (
         <>
           <div className="ttv2-list" style={{ marginTop: 12 }}>
-            {kq.shop.list.map((s) => <ShopRow key={s.ma} s={s} phu={s.tinh_moi} onOpen={moShop} />)}
+            {kq.shop.list.map((s) => <ShopRow key={s.ma} s={s} phu={s.tinh} onOpen={moShop} />)}
           </div>
           <CatBot total={kq.shop.total} shown={kq.shop.list.length} don="shop" />
         </>

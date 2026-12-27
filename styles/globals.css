@@ -580,6 +580,7 @@ body.tet-login-on .login-card{position:relative; z-index:901;} /* dê và hoa r�
 .ttv2-arrow{flex-shrink:0; font-size:22px; color:var(--text-400);}
 .ttv2-mo{color:var(--text-600); font-weight:500;}
 .ttv2-vx{display:inline-block; padding:0 7px; border-radius:6px; background:#1F4E79; color:#fff; font-size:11px; font-weight:800; line-height:18px; vertical-align:1px;}
+.ttv2-ngung{display:inline-block; padding:0 7px; border-radius:6px; background:#FDEAEA; color:var(--danger); font-size:11px; font-weight:800; line-height:18px; vertical-align:1px;}
 .ttv2-nguoi{display:flex; flex-direction:column; align-items:flex-start; font-size:15px; overflow-wrap:anywhere;}
 .ttv2-nguoi + .ttv2-nguoi{margin-top:10px; padding-top:10px; border-top:1px solid var(--border);}
 .ttv2-chuc{font-size:13.5px; color:var(--text-600); margin-top:2px;}

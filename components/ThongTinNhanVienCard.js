@@ -46,8 +46,8 @@ export default function ThongTinNhanVienCard() {
       </div>
       <div className="card-body" style={{ padding: "16px 20px", display: open ? undefined : "none" }}>
         <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
-          Dữ liệu cho tab <strong>Tra cứu thông tin Ver2</strong> (tách riêng, không dùng chung dữ liệu cũ). File <strong>Shop_Employee_List</strong> (.xlsx)
-          gồm các cột <em>stt, shop_code, shop_name, region_name, area_name, Tên tỉnh cũ, Tên tỉnh mới, asm_name, sdt_asm, chuc_danh, ho_ten, email, so_dien_thoai</em>.
+          Dữ liệu cho tab <strong>Tra cứu thông tin Ver2</strong> (tách riêng, không dùng chung dữ liệu cũ). File <strong>Skill_DS_NV</strong> (.xlsx)
+          gồm các cột <em>stt, shop_code, shop_name, trang_thai_shop, tinh, region_name, area_name, asm_name, email_asm, sdt_asm, chuc_danh, ho_ten, email, so_dien_thoai</em>.
           Upload file mới sẽ <strong>thay thế hoàn toàn</strong> file cũ.
         </p>
         <input ref={inputRef} type="file" accept=".xlsx" onChange={onPick} disabled={busy} style={{ display: "none" }} />
