@@ -189,6 +189,17 @@ function ShopSheet({ ma, onClose }) {
   );
 }
 
+// Backend đã xếp: theo tỉnh, trong tỉnh shop VX trước.
+function gomTheoTinh(shops) {
+  const nhom = [];
+  for (const s of shops) {
+    const cuoi = nhom[nhom.length - 1];
+    if (cuoi && cuoi.tinh === s.tinh) cuoi.shops.push(s);
+    else nhom.push({ tinh: s.tinh, shops: [s] });
+  }
+  return nhom;
+}
+
 function AsmSheet({ asmKey, onClose, onShop }) {
   const { data: d, error } = useTai(asmNhanVienVer2, asmKey);
   return (
@@ -203,9 +214,14 @@ function AsmSheet({ asmKey, onClose, onShop }) {
             <Mail email={d.email} />
             <Goi sdt={d.sdt} />
           </div>
-          <div className="ttv2-list" style={{ marginTop: 12 }}>
-            {d.shops.map((s) => <ShopRow key={s.ma} s={s} phu={s.tinh} onOpen={onShop} />)}
-          </div>
+          {gomTheoTinh(d.shops).map((g) => (
+            <section className="ttv2-nhom" key={g.tinh}>
+              <div className="ttv2-nhom-head">
+                <span>{g.tinh || "Chưa có tỉnh"} <span className="ttv2-mo">· {so(g.shops.length)} shop</span></span>
+              </div>
+              <div className="ttv2-list">{g.shops.map((s) => <ShopRow key={s.ma} s={s} onOpen={onShop} />)}</div>
+            </section>
+          ))}
         </>
       )}
     </Sheet>
