@@ -947,7 +947,7 @@ export default function TheoDoiChuDeV2Page() {
   const [completingJob, setCompletingJob] = useState(null);
   const [tienDoJob, setTienDoJob] = useState(null);
   const [adjustingJob, setAdjustingJob] = useState(null);
-  const [staffAlert, setStaffAlert] = useState(null); // dữ liệu popup cảnh báo phân việc (chỉ admin)
+  const [staffAlert, setStaffAlert] = useState(null); // dữ liệu popup cảnh báo phân việc
   const router = useRouter();
   const [claimingJob, setClaimingJob] = useState(null);
   const [addingSupportersJob, setAddingSupportersJob] = useState(null);
@@ -1004,10 +1004,11 @@ export default function TheoDoiChuDeV2Page() {
     setChecked(true);
   }, []);
 
-  // Chốt 15/10 — chỉ admin/super_admin: mỗi lần vào menu hiện popup nhân viên (có Quyền Kiểm Kê)
-  // chưa nhận task nào / nhận task quá 5 ngày chưa hoàn tất. Không có gì để cảnh báo thì không hiện.
+  // Mỗi lần vào menu hiện popup nhân viên (có Quyền Kiểm Kê) chưa nhận task nào / nhận task quá 5 ngày chưa
+  // hoàn tất: admin/super_admin xem đầy đủ, user khác chỉ thấy của chính mình (backend lọc sẵn). Chốt 27/12:
+  // chỉ hiện ở đây, không còn hiện sau khi đăng nhập. Không có gì để cảnh báo thì không hiện.
   useEffect(() => {
-    if (!checked || !me || !ADMIN_ROLES.includes(me.role)) return;
+    if (!checked || !me) return;
     getChuDeV2StaffOverview()
       .then((d) => {
         if (hasStaffAlertContent(d)) setStaffAlert(d);

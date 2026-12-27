@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import Layout from "../components/Layout";
+import CanhBaoTreHan from "../components/CanhBaoTreHan";
 import {
   getKiemKePeriods, listKiemKe, deleteKiemKeRow,
   getShopChiaHomNay, getDangKiem, xemKetQuaDangKiem, doiLichShopChiaHomNay, huyDangKiem, getUser, getDsThanhLyTongNgay, downloadDsThanhLyShop,
@@ -766,7 +767,7 @@ export default function TheoDoiKiemKePage() {
   const { can, ready: permReady } = useAllowedKeys();
   const [loai, setLoai] = useState("shop_chia_hom_nay"); // "shop_chia_hom_nay" | "dang_kiem" | "da_kiem" — mặc định vào là tab "Shop được chia - Chuẩn bị kiểm kê" (chốt 22/08)
   // Cho phép mở thẳng đúng tab qua URL "?tab=dang_kiem" (chốt 08/09) —
-  // dùng bởi popup cảnh báo shop sắp/đã trễ hạn ở trang chủ (pages/index.js).
+  // (popup cảnh báo trễ hạn nay nằm ngay trong trang này: components/CanhBaoTreHan.js).
   useEffect(() => {
     if (!router.isReady) return;
     const t = router.query.tab;
@@ -1114,6 +1115,7 @@ export default function TheoDoiKiemKePage() {
 
   return (
     <Layout crumb="Theo dõi kiểm kê">
+      <CanhBaoTreHan onDongY={() => setLoai("dang_kiem")} />
       <div className="page-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
         <div>
           <h1>Theo dõi kiểm kê</h1>

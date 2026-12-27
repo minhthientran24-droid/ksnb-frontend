@@ -1,7 +1,6 @@
-// Popup "Cảnh Báo Xử lý Task Theo dõi chủ đề" (chốt 15/10; trước đó tên "Cảnh báo phân việc — Theo dõi chủ đề Ver2") — dùng chung cho:
-//  - trang Theo dõi chủ đề Ver2 (admin/super_admin xem FULL mỗi lần vào menu),
-//  - trang chủ ngay sau khi đăng nhập (admin xem FULL; user khác chỉ thấy thông tin CỦA CHÍNH MÌNH,
-//    nếu có — backend trả sẵn data đã lọc theo quyền, che_do = "admin" | "ca_nhan").
+// Popup "Cảnh Báo Xử lý Task Theo dõi chủ đề" (chốt 15/10; trước đó tên "Cảnh báo phân việc — Theo dõi chủ đề Ver2") — dùng cho:
+//  - trang Theo dõi chủ đề Ver2, mỗi lần vào menu (admin xem FULL; user khác chỉ thấy thông tin CỦA CHÍNH
+//    MÌNH, nếu có — backend trả sẵn data đã lọc theo quyền, che_do = "admin" | "ca_nhan").
 // Dữ liệu từ GET /chu-de-jobs-v2/staff-overview.
 
 const overlayStyle = {
