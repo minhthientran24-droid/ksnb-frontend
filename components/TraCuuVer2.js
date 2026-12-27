@@ -9,10 +9,6 @@ function Vx() {
   return <span className="ttv2-vx">VX</span>;
 }
 
-function Ngung() {
-  return <span className="ttv2-ngung">Ngừng HĐ</span>;
-}
-
 function Mail({ email }) {
   return email ? <a className="ttv2-lien-he" href={`mailto:${email}`}>✉️ {email}</a> : null;
 }
@@ -26,7 +22,7 @@ function ShopRow({ s, phu, onOpen }) {
   return (
     <button type="button" className="ttv2-item" onClick={() => onOpen(s.ma)}>
       <span className="ttv2-item-main">
-        <span className="ttv2-item-title">{s.ma} {s.vx && <Vx />} {s.ngung && <Ngung />}</span>
+        <span className="ttv2-item-title">{s.ma} {s.vx && <Vx />}</span>
         <span className="ttv2-item-sub">{s.ten}</span>
         {phu && <span className="ttv2-item-sub ttv2-mo">{phu}</span>}
       </span>
@@ -48,7 +44,6 @@ function KetQuaTinh({ tinh, onShop }) {
         <div className="ttv2-title">{t.ten}</div>
         <div className="ttv2-note">
           {so(t.so_shop)} shop, trong đó {so(t.so_vx)} shop VX · {so(t.so_asm)} ASM
-          {t.so_ngung ? ` · ${so(t.so_ngung)} shop ngừng hoạt động` : ""}
         </div>
       </div>
       {t.nhom.map((g) => (
@@ -73,7 +68,7 @@ function NguoiRow({ p, onShop }) {
         <span className="ttv2-item-title">{p.ten}</span>
         <span className="ttv2-item-sub">{p.chuc_danh || "Chưa có chức danh"}</span>
         {p.email && <span className="ttv2-item-sub">{p.email}</span>}
-        <span className="ttv2-item-sub ttv2-mo">{p.ma_shop} {p.vx && <Vx />} {p.ngung && <Ngung />} · {p.ten_shop}</span>
+        <span className="ttv2-item-sub ttv2-mo">{p.ma_shop} {p.vx && <Vx />} · {p.ten_shop}</span>
       </span>
       <span className="ttv2-arrow" aria-hidden="true">›</span>
     </button>
@@ -162,9 +157,8 @@ function ShopSheet({ ma, onClose }) {
       {d && (
         <>
           <div className="ttv2-card">
-            <div className="ttv2-title">{d.ma} {d.vx && <Vx />} {d.ngung && <Ngung />}</div>
+            <div className="ttv2-title">{d.ma} {d.vx && <Vx />}</div>
             <div className="ttv2-note" style={{ color: "var(--text-900)", marginBottom: 8 }}>{d.ten}</div>
-            <div className="ttv2-row"><span>Trạng thái</span><strong>{d.trang_thai || "—"}</strong></div>
             <div className="ttv2-row"><span>Tỉnh</span><strong>{d.tinh || "—"}</strong></div>
             <div className="ttv2-row"><span>Vùng</span><strong>{d.region || "—"}</strong></div>
             <div className="ttv2-row"><span>Khu vực</span><strong>{d.area || "—"}</strong></div>
@@ -318,7 +312,7 @@ export default function TraCuuVer2() {
       {info === null && <div className="ttv2-card ttv2-note">Chưa có dữ liệu. Tải file ở menu Tải lên dữ liệu → Thông tin nhân viên.</div>}
       {info && (
         <div className="ttv2-chan">
-          Dữ liệu {so(info.so_shop)} shop{info.uploaded_at ? ` · cập nhật ${new Date(info.uploaded_at).toLocaleDateString("vi-VN")}` : ""}
+          Dữ liệu {so(info.so_shop_tra_cuu)} shop{info.uploaded_at ? ` · cập nhật ${new Date(info.uploaded_at).toLocaleDateString("vi-VN")}` : ""}
         </div>
       )}
 
