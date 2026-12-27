@@ -534,3 +534,32 @@ body.tet-login-on .login-card{position:relative; z-index:901;} /* dê và hoa r�
 }
 @media (prefers-reduced-motion:reduce){ .tet-roi{display:none;} .tet-canh, .tet-dao-choi, .tet-quay, .tet-de, .de-chan, .de-duoi, .de-dau, .tet-den, .tet-chuc1, .tet-nam, .tet-lapla, .tet-tieude-chu::before{animation:none;} }
 @media print{ .tet-lop, .tet-ctrl{display:none;} }
+
+/* ---------- Tra cứu thông tin Ver2 — ưu tiên iPhone (vùng chạm ≥44px, chữ ô nhập ≥16px để Safari không tự zoom, chừa safe-area) ---------- */
+.seg{display:flex; gap:3px; padding:3px; margin-bottom:16px; max-width:480px; background:#DCE6F7; border-radius:13px;}
+.seg button{flex:1; min-width:0; min-height:44px; padding:6px 8px; border:0; border-radius:10px; background:transparent; font-family:inherit; font-size:13.5px; font-weight:700; line-height:1.25; color:var(--text-600); cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent;}
+.seg button.active{background:#fff; color:var(--navy-900); box-shadow:0 1px 4px rgba(10,25,55,.16);}
+.ttv2{max-width:560px; padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+.ttv2-search{display:flex; gap:8px;}
+.ttv2-search input{flex:1; min-width:0; height:48px; padding:0 14px; border:1px solid var(--border); border-radius:14px; background:#fff; font-family:inherit; font-size:17px; color:var(--text-900); -webkit-appearance:none; appearance:none;}
+.ttv2-search input:focus{outline:2px solid var(--blue-accent); outline-offset:0;}
+.ttv2-search button{height:48px; min-width:64px; border:0; border-radius:14px; background:var(--navy-800); color:#fff; font-family:inherit; font-size:16px; font-weight:700; cursor:pointer; touch-action:manipulation;}
+.ttv2-search button:disabled{opacity:.45;}
+.ttv2-card{margin-top:12px; padding:14px 16px; background:var(--card); border:1px solid var(--border); border-radius:16px;}
+.ttv2-title{font-size:15px; font-weight:800; color:var(--navy-900); margin-bottom:8px;}
+.ttv2-row{display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; border-top:1px solid var(--border); font-size:15px; color:var(--text-600);}
+.ttv2-row strong{color:var(--text-900); text-align:right;}
+.ttv2-note{font-size:14.5px; line-height:1.5; color:var(--text-600);}
+
+/* Thanh trên cùng ở điện thoại (chốt 27/12): tên trang 1 dòng, bỏ phần "KSNB Long Châu /" cho đỡ vỡ dòng. */
+@media (max-width:640px){
+  .tb-goc{display:none;}
+  .tb-crumb{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .topbar .tb-user{flex-shrink:0;}
+  .topbar .logout-btn{white-space:nowrap;}
+  .topbar{gap:8px; padding-right:12px;}
+  .topbar .tb-user{gap:6px;}
+  .topbar .tb-user .avatar{display:none;}
+  .topbar .tb-user > span{margin:0 2px !important;}
+  .topbar .logout-btn{padding-left:10px; padding-right:10px;}
+}

@@ -149,8 +149,8 @@ export default function Layout({ crumb, children }) {
       <Sidebar />
       <div className="main">
         <div className="topbar">
-          <div>
-            {user?.role === "lab" || user?.role === "admin_lab" ? "Long Châu Lab" : "KSNB Long Châu"} &nbsp;/&nbsp;{" "}
+          <div className="tb-crumb">
+            <span className="tb-goc">{user?.role === "lab" || user?.role === "admin_lab" ? "Long Châu Lab" : "KSNB Long Châu"} &nbsp;/&nbsp;{" "}</span>
             <span className="crumb-current">{crumb}</span>
           </div>
           <div className="tb-user">

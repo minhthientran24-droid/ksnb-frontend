@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
+import { useRouter } from "next/router";
 import Layout from "../components/Layout";
+import TraCuuVer2 from "../components/TraCuuVer2";
+import { useAllowedKeys } from "../lib/permissions";
 import { fmtDate, fmtMoney, moneyStyle, TruyThuShopCard, TruyThuNhanVienCard } from "../components/TruyThuCards";
 import { getUser, traCuuThongTinShop, traCuuTruyThuNhanVien, timShopTheoTen, timNguoi, shopCuaAsm, shopTheoTinh } from "../lib/api";
 
@@ -172,6 +175,12 @@ const labelStyle = { fontSize: 12, fontWeight: 600, color: "var(--text-600)", di
 const inputStyle = { width: "100%", padding: "9px 12px", border: "1.5px solid var(--border)", borderRadius: 8, fontSize: 14, boxSizing: "border-box" };
 
 export default function TraCuuThongTinPage() {
+  const router = useRouter();
+  const { can, ready } = useAllowedKeys();
+  const coVer2 = ready && can("/tra-cuu-thong-tin::ver2");
+  const [tab, setTab] = useState("cu"); // "cu" | "ver2" — mở thẳng Ver2 bằng ?tab=ver2
+  useEffect(() => { if (router.query.tab === "ver2") setTab("ver2"); }, [router.query.tab]);
+  const xemVer2 = coVer2 && tab === "ver2";
   const [checked, setChecked] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -358,6 +367,17 @@ export default function TraCuuThongTinPage() {
       <div className="page-head">
         <h1>🔎 Tra cứu thông tin</h1>
       </div>
+
+      {coVer2 && (
+        <div className="seg" role="tablist">
+          <button type="button" role="tab" aria-selected={!xemVer2} className={xemVer2 ? "" : "active"} onClick={() => setTab("cu")}>Tra cứu thông tin</button>
+          <button type="button" role="tab" aria-selected={xemVer2} className={xemVer2 ? "active" : ""} onClick={() => setTab("ver2")}>Tra cứu thông tin Ver2</button>
+        </div>
+      )}
+      {xemVer2 && <TraCuuVer2 />}
+
+      {/* Bản cũ: chỉ ẩn khi sang Ver2 để không mất kết quả đang xem */}
+      <div style={{ display: xemVer2 ? "none" : undefined }}>
 
       <div className="card">
         <div className="card-body" style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-end" }}>
@@ -556,6 +576,7 @@ export default function TraCuuThongTinPage() {
           {nvResult.nhan_vien.map((nv) => <TruyThuNhanVienCard key={nv.ma_nv} nv={nv} />)}
         </>
       )}
+      </div>
     </Layout>
   );
 }
