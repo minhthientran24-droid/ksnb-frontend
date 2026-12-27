@@ -253,8 +253,10 @@ function ShopSheet({ ma, onClose }) {
             <div className="ttv2-note" style={{ color: "var(--text-900)" }}>{[d.ten, d.tinh, d.region].filter(Boolean).join(" · ")}</div>
           </div>
           <div className="ttv2-card">
-            <div className="ttv2-title">ASM phụ trách</div>
-            <NguoiGon ten={d.asm || "Chưa có ASM"} email={d.email_asm} sdt={d.sdt_asm} />
+            <div className="ttv2-title">Quản lý phụ trách</div>
+            <NguoiGon ten={d.asm || "Chưa có ASM"} chuc="ASM" quanLy email={d.email_asm} sdt={d.sdt_asm} />
+            {(d.rsm || []).map((p, i) => <NguoiGon key={`rsm-${i}`} ten={p.ten} chuc="RSM" quanLy email={p.email} />)}
+            {(d.prsm || []).map((p, i) => <NguoiGon key={`prsm-${i}`} ten={p.ten} chuc="PRSM" quanLy email={p.email} />)}
           </div>
           {/* truy_thu = null: tài khoản không có quyền xem Truy thu thực tế */}
           {d.truy_thu && (
