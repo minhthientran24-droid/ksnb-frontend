@@ -286,7 +286,6 @@ export default function LichTaiGppTab() {
                     )}
                     {lh.data.quan_ly.map((p, i) => <NguoiLienHe key={i} p={p} />)}
                   </section>
-                  {!lh.data.xem_sdt && <p>Số điện thoại chỉ người nhận lịch và admin xem được.</p>}
                 </>
               )}
             </div>
