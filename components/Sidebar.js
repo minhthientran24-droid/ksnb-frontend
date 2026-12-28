@@ -11,6 +11,8 @@ const NAV_ITEMS = [
   // Chốt 09/09 — menu mới, nhiều tab hỗ trợ xử lý cho shop, dành cho TẤT
   // CẢ role (không có hideForRoles), tab đầu tiên "Hỗ trợ check lệch tồn VX".
   { href: "/ho-tro-shop", icon: "🛟", label: "Hỗ trợ shop" },
+  // Chốt 28/12 — mở cho MỌI loại user, kể cả Guest/LAB (không qua phân quyền).
+  { href: "/ho-tro-gpp", icon: "💊", label: "Hỗ Trợ GPP", moiUser: true },
   // Chốt 18/11 — "Kiểm kê LAB" đã dời vào menu LAB HOUSE (tab con, tạm chỉ super_admin).
   { href: "/tong-hop-mail", icon: "🤖", label: "Tổng hợp mail AI" }, // menu thử nghiệm: chỉ super_admin (backend menu_permissions DEFAULT_DENY)
   // Chốt 08/10 — tra cứu thông tin shop theo Mã shop, dành cho TẤT CẢ role
@@ -112,7 +114,7 @@ export default function Sidebar() {
   // sách đó. Chưa tải xong: tạm theo hideForRoles hardcode (không chớp menu).
   function isVisible(item) {
     if (item.superOnly) return myRole === "super_admin"; // khoá cứng: không phụ thuộc phân quyền động
-    if (myRole === "super_admin") return true;
+    if (item.moiUser || myRole === "super_admin") return true;
     if (myRole === "lab") return item.href === "/nhan-hang-lab" || item.href === "/quan-ly-tk"; // user LAB: menu Nhận hàng Long Châu LAB + Quản lý TK (đổi mật khẩu) (chốt 18/11)
     if (myRole === "admin_lab") return ["/lab-house", "/nhan-hang-lab", "/quan-ly-tk"].includes(item.href); // Admin Lab: LAB HOUSE + Nhận hàng LAB + Quản lý TK (chốt 20/11)
     if (myRole === "guest") return item.guestMenu === true; // Guest Account: chỉ thấy menu riêng của Guest (chốt 26/10)

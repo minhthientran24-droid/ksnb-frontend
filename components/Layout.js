@@ -9,6 +9,7 @@ let _profileSynced = false;
 
 const GUEST_HOME = "/tra-cuu-truy-thu"; // trang đầu của Guest Account
 const GUEST_PAGES = ["/tra-cuu-truy-thu", "/thong-ke-kiem-ke", "/quan-ly-tk", "/doi-mat-khau"]; // các trang Guest được vào
+const OPEN_PAGES = ["/ho-tro-gpp"]; // trang mở cho MỌI loại user, không qua phân quyền (chốt 28/12)
 
 // Rút gọn pathname về đúng menu_key gốc (VD "/bao-cao/2026-08" ->
 // "/bao-cao") — khớp danh mục menu bên backend (menu_permissions.py).
@@ -61,6 +62,11 @@ export default function Layout({ crumb, children }) {
       return;
     }
     setUser(u);
+
+    if (OPEN_PAGES.includes(router.pathname)) {
+      setChecked(true);
+      return;
+    }
 
     // Guest Account (chốt 26/10): chỉ được vào menu riêng của Guest, mọi đường dẫn khác chuyển về đó.
     if (u?.role === "guest") {
