@@ -2,6 +2,7 @@ import TetThemeCard from "../components/TetThemeCard";
 import LcnbThanhLyCard from "../components/LcnbThanhLyCard";
 import ThongTinNhanVienCard from "../components/ThongTinNhanVienCard";
 import TonKhoVxCard from "../components/TonKhoVxCard";
+import BarcodeSanPhamCard from "../components/BarcodeSanPhamCard";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -276,6 +277,8 @@ export default function TaiLenDuLieuPage() {
       {can("/tai-len-du-lieu::thong-tin-nhan-vien") && <ThongTinNhanVienCard />}
 
       {can("/tai-len-du-lieu::ton-kho-vx") && <TonKhoVxCard />}
+
+      {can("/tai-len-du-lieu::barcode-san-pham") && <BarcodeSanPhamCard />}
 
       {/* ---- Dữ liệu tham chiếu — gộp cả 4 nhóm (Kiểm kê Thanh Lý/Gửi mail
           BCKS/Cắt liều/VX) thành 1 lưới duy nhất, bỏ hết tiêu đề/ghi chú
