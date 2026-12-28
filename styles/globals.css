@@ -645,7 +645,7 @@ body.tet-login-on .login-card{position:relative; z-index:901;} /* dê và hoa r�
 }
 
 /* ---------- Hỗ Trợ GPP > Theo dõi lịch tái GPP (components/LichTaiGppTab.js) ---------- */
-.gpp-nut{padding:8px 18px; border:1px solid var(--navy-800); border-radius:8px; background:var(--navy-800); color:#fff; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; touch-action:manipulation;}
+.gpp-nut{padding:8px 18px; border:1px solid var(--navy-800); border-radius:8px; background:var(--navy-800); color:#fff; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; touch-action:manipulation;}
 .gpp-nut.gpp-phu{background:#fff; color:var(--text-600); border-color:var(--border);}
 .gpp-nut:disabled{opacity:.5; cursor:default;}
 .gpp-dau-nut{display:flex; gap:8px;}
@@ -668,7 +668,7 @@ body.tet-login-on .login-card{position:relative; z-index:901;} /* dê và hoa r�
 .gpp-loi{font-size:13px; color:var(--danger);}
 .gpp-trong{padding:18px 20px; font-size:13.5px; color:var(--text-600);}
 .gpp-tac-vu{display:flex; flex-wrap:wrap; justify-content:center; gap:6px;}
-.gpp-tac-vu button{padding:5px 10px; border:1px solid var(--border); border-radius:8px; background:#fff; font-family:inherit; font-size:12px; font-weight:700; color:var(--navy-800); white-space:nowrap; cursor:pointer; touch-action:manipulation;}
+.gpp-tac-vu button{padding:5px 10px; border:1px solid var(--border); border-radius:8px; background:#fff; font-family:inherit; font-size:12.5px; font-weight:700; color:var(--navy-800); white-space:nowrap; cursor:pointer; touch-action:manipulation;}
 .gpp-tac-vu button.gpp-xoa{color:var(--danger); border-color:#F6CACA;}
 .gpp-tac-vu button.gpp-chinh{background:var(--navy-800); border-color:var(--navy-800); color:#fff;}
 .gpp-tac-vu button.gpp-xong{background:#3D8B21; border-color:#3D8B21;}
@@ -677,11 +677,11 @@ body.tet-login-on .login-card{position:relative; z-index:901;} /* dê và hoa r�
 textarea.gpp-o{resize:vertical; line-height:1.45;}
 .gpp-cot-tien-do{min-width:130px; max-width:260px; text-align:left;}
 .gpp-tien-do{white-space:pre-line; overflow-wrap:anywhere;}
-.gpp-cot-tien-do small, .gpp-the-tien-do small{display:block; margin-top:2px; font-size:11px; color:var(--text-600);}
+.gpp-cot-tien-do small, .gpp-the-tien-do small{display:block; margin-top:2px; font-size:12px; color:var(--text-600);}
 .gpp-the-tien-do{padding:8px 10px; border:1px solid #B7CFF5; border-radius:8px; background:#fff; font-size:13px; color:var(--text-900);}
 /* 3 nút trạng thái 3 màu: Lịch mới = cam, Đã nhận = xanh dương, Hoàn tất = xanh lá. Đang chọn = tô đặc. */
 .gpp-tabs{display:flex; flex-wrap:wrap; gap:8px; padding:12px 14px; border-bottom:1px solid var(--border);}
-.gpp-tabs button{display:flex; align-items:center; justify-content:center; gap:8px; min-width:140px; padding:9px 16px; border:1.5px solid var(--vien); border-radius:10px; background:var(--nhat); font-family:inherit; font-size:13.5px; font-weight:700; color:var(--chu); white-space:nowrap; cursor:pointer; touch-action:manipulation;}
+.gpp-tabs button{display:flex; align-items:center; justify-content:center; gap:8px; min-width:140px; padding:9px 16px; border:1.5px solid var(--vien); border-radius:10px; background:var(--nhat); font-family:inherit; font-size:12.5px; font-weight:700; color:var(--chu); white-space:nowrap; cursor:pointer; touch-action:manipulation;}
 .gpp-tabs button.active{background:var(--mau); border-color:var(--mau); color:#fff; box-shadow:0 2px 8px rgba(15,23,42,.18);}
 .gpp-tabs button span{min-width:22px; padding:1px 6px; border-radius:11px; background:#fff; font-size:11.5px; line-height:1.55; color:var(--chu);}
 .gpp-tabs .gpp-tab-moi{--mau:#D96500; --chu:#B45309; --nhat:#FFF3E6; --vien:#F8CF9F;}
@@ -706,23 +706,20 @@ textarea.gpp-o{resize:vertical; line-height:1.45;}
 .gpp-bang{overflow-x:auto;}
 .gpp-bang th, .gpp-bang td{padding:10px 7px;}
 .gpp-bang th{white-space:nowrap;}
-.gpp-bang table{font-size:13px;}
+/* Cỡ chữ bảng / tiêu đề cột dùng chung của web (15px / 10.5px, máy <=860px: 13px) - bằng menu Theo dõi kiểm kê */
 .gpp-bang td.gpp-cot-shop{min-width:150px; text-align:left;}
 /* Màn PC hẹp: phải đứng SAU các quy tắc .gpp-bang chung ở trên thì mới ghi đè được */
 @media (min-width:641px) and (max-width:1200px){
-  .gpp-bang table{font-size:12px;}
   .gpp-bang th, .gpp-bang td{padding:9px 4px;}
-  .gpp-bang th{font-size:9.5px;}
   .gpp-bang td.gpp-cot-shop{width:120px; min-width:104px;}
-  .gpp-bang .gpp-con{font-size:11.5px;}
   .gpp-bang .gpp-con.gpp-gap{padding:2px 6px;}
-  .gpp-bang .gpp-tac-vu button{padding:5px 6px; font-size:11.5px;}
+  .gpp-bang .gpp-tac-vu button{padding:5px 6px;}
   .gpp-bang th{white-space:normal;}
   .gpp-bang td{white-space:normal !important;}
   .gpp-bang td:first-child{width:72px; min-width:60px;} /* tên vùng không bị bẻ 4 dòng */
   .gpp-bang td span[style]{display:inline-block;}
   .gpp-bang .gpp-cot-tien-do{min-width:76px;}
-  .gpp-bang .gpp-tac-vu{width:80px; margin:0 auto; gap:3px;}
+  .gpp-bang .gpp-tac-vu{width:88px; margin:0 auto; gap:3px;}
   .gpp-bang .gpp-tac-vu button.gpp-chinh, .gpp-bang .gpp-tac-vu button.gpp-cap-nhat{flex:1 1 100%; white-space:normal; line-height:1.25;}
 }
 .gpp-the{display:none; list-style:none; margin:0; padding:0;}
@@ -737,7 +734,7 @@ textarea.gpp-o{resize:vertical; line-height:1.45;}
   .gpp-dau .gpp-nut{flex:1; min-height:48px; border-radius:12px; font-size:15px;}
   .gpp-dau .gpp-nut.gpp-phu{flex:0 0 auto; padding:8px 14px; font-size:13px;}
   .gpp-tabs{flex-wrap:nowrap; gap:6px; padding:10px 12px;}
-  .gpp-tabs button{flex:1 1 0; min-width:0; min-height:46px; gap:5px; padding:6px 4px; font-size:13px; border-radius:12px;}
+  .gpp-tabs button{flex:1 1 0; min-width:0; min-height:46px; gap:5px; padding:6px 4px; font-size:12.5px; border-radius:12px;}
 
   /* Popup dạng tấm trượt từ đáy: ô nhập + nút to, nút Lưu luôn trong tầm ngón tay */
   .gpp-nen{align-items:flex-end; padding:0; overflow:hidden;}
@@ -764,13 +761,13 @@ textarea.gpp-o{resize:vertical; line-height:1.45;}
   .gpp-the li:first-child{border-top:0;}
   .gpp-the li.gpp-ngan{height:18px; padding:0;}
   .gpp-the-dong1{display:flex; align-items:center; gap:8px; min-height:36px;}
-  .gpp-the-vung{font-size:14px; color:var(--navy-900); white-space:nowrap;}
-  .gpp-the-ngay{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:2px 10px; margin-bottom:2px; font-size:16px; font-weight:800; color:var(--navy-900);}
-  .gpp-the-ngay .gpp-con{font-size:13.5px;}
+  .gpp-the-vung{font-size:13px; color:var(--navy-900); white-space:nowrap;}
+  .gpp-the-ngay{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:2px 10px; margin-bottom:2px; font-size:13px; font-weight:800; color:var(--navy-900);}
+  .gpp-the-ngay .gpp-con{font-size:13px;}
   .gpp-loai{padding:2px 10px; border-radius:20px; background:#EAF1FC; font-size:12px; font-weight:700; color:var(--navy-800); white-space:nowrap;}
   .gpp-the-chan{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 10px; margin-top:4px;}
   .gpp-the-chan .gpp-tac-vu{margin-left:auto; flex-wrap:wrap; justify-content:flex-end; gap:6px;}
   .gpp-the .gpp-tac-vu button{min-height:40px; padding:0 10px; font-size:12.5px; border-radius:10px;}
-  .gpp-the-ten{font-size:14px; line-height:1.45; color:var(--text-900);}
+  .gpp-the-ten{font-size:13px; line-height:1.45; color:var(--text-900);}
   .gpp-the-phu{font-size:13px; color:var(--text-600);}
 }
