@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { getShopGpp, getLichGpp, themLichGpp, suaLichGpp, xoaLichGpp, nhanLichGpp, hoanTatLichGpp } from "../lib/api";
+import { getShopGpp, getLichGpp, themLichGpp, suaLichGpp, xoaLichGpp, nhanLichGpp, hoanTatLichGpp, getLienHeGpp } from "../lib/api";
 import { fmtDate } from "./TruyThuCards";
+import { EmailCopy } from "./TraCuuVer2";
 
 // Tab "Theo dõi lịch tái GPP" (chốt 28/12). Máy chủ: backend/app/routers/ho_tro_gpp.py.
 const LOAI = ["Tái GPP", "Kiểm Tra Đột Xuất", "Khác"];
@@ -29,6 +30,17 @@ function NgayDenLich({ r, homNay }) {
   return <span className={con <= 2 ? "gpp-con gpp-gap" : "gpp-con"}>Còn {con} ngày</span>; // còn 2 - 1 ngày + "Hôm nay": màu đỏ
 }
 
+// 1 người liên hệ trong popup: tên + chức danh, email (chạm để copy), số điện thoại (chạm để gọi).
+function NguoiLienHe({ p }) {
+  return (
+    <div className="gpp-nguoi">
+      <div><strong>{p.ten || "—"}</strong>{p.chuc_danh && <span className="gpp-loai">{p.chuc_danh}</span>}</div>
+      {p.email && <EmailCopy email={p.email} />}
+      {p.sdt && <a className="ttv2-lien-he" href={`tel:${String(p.sdt).replace(/[^\d+]/g, "")}`}>📞 {p.sdt}</a>}
+    </div>
+  );
+}
+
 export default function LichTaiGppTab() {
   const [rows, setRows] = useState(null);
   const [loi, setLoi] = useState("");
@@ -41,6 +53,7 @@ export default function LichTaiGppTab() {
   const [dangLuu, setDangLuu] = useState(false);
   const [tab, setTab] = useState("moi");
   const [dangGui, setDangGui] = useState(null); // id dòng đang bấm Nhận / Hoàn tất
+  const [lh, setLh] = useState(null); // popup liên hệ: { id, data, loi }
 
   const tai = () => getLichGpp().then((r) => { setRows(r.rows); setLoi(""); }).catch((e) => setLoi(e.message || "Không tải được danh sách"));
   useEffect(() => { tai(); }, []);
@@ -76,13 +89,21 @@ export default function LichTaiGppTab() {
     setMo(true);
   };
   const dong = () => { setMo(false); setSua(null); setF(TRONG); setLoiLuu(""); };
+  // Popup "Liên hệ shop" (bấm vào 1 dòng ở tab Đã nhận)
+  const moLienHe = (r) => {
+    setLh({ id: r.id });
+    getLienHeGpp(r.id)
+      .then((data) => setLh((x) => (x?.id === r.id ? { id: r.id, data } : x)))
+      .catch((e) => setLh((x) => (x?.id === r.id ? { id: r.id, loi: e.message || "Không tải được thông tin liên hệ" } : x)));
+  };
+  const coPopup = mo || !!lh;
   useEffect(() => {
-    if (!mo) return;
-    const phim = (e) => { if (e.key === "Escape") dong(); };
+    if (!coPopup) return;
+    const phim = (e) => { if (e.key === "Escape") { dong(); setLh(null); } };
     window.addEventListener("keydown", phim);
     document.body.style.overflow = "hidden"; // khoá cuộn trang phía sau (điện thoại hay bị cuộn theo)
     return () => { window.removeEventListener("keydown", phim); document.body.style.overflow = ""; };
-  }, [mo]);
+  }, [coPopup]);
 
   async function luu(e) {
     e.preventDefault();
@@ -142,7 +163,7 @@ export default function LichTaiGppTab() {
 
   // Nhận: mọi user. Hoàn tất: người đã nhận hoặc admin. Sửa / Xoá: người đã thêm lịch đó hoặc admin.
   const nutTacVu = (r) => (r.trang_thai === "moi" || r.duoc_hoan_tat || r.duoc_sua) && (
-    <div className="gpp-tac-vu">
+    <div className="gpp-tac-vu" onClick={(e) => e.stopPropagation()}>
       {r.trang_thai === "moi" && <button type="button" className="gpp-chinh" disabled={dangGui === r.id} onClick={() => nhan(r)}>Nhận</button>}
       {r.duoc_hoan_tat && <button type="button" className="gpp-chinh gpp-xong" disabled={dangGui === r.id} onClick={() => hoanTat(r)}>Hoàn tất</button>}
       {r.duoc_sua && (
@@ -153,6 +174,7 @@ export default function LichTaiGppTab() {
       )}
     </div>
   );
+  const xemLienHe = tab === "da_nhan"; // tab Đã nhận: bấm dòng để xem liên hệ, thông tin ASM chỉ hiện trong đó
   const xongLuc = (r) => `${fmtDate(r.ngay_hoan_tat)}${r.nguoi_hoan_tat && r.nguoi_hoan_tat !== r.nguoi_nhan ? ` · ${r.nguoi_hoan_tat}` : ""}`;
 
   return (
@@ -237,6 +259,41 @@ export default function LichTaiGppTab() {
         ))}
       </div>
 
+      {lh && (
+        <div className="gpp-nen" onClick={() => setLh(null)}>
+          <div className="gpp-hop" role="dialog" aria-modal="true" aria-label="Liên hệ shop" onClick={(e) => e.stopPropagation()}>
+            <div className="card-head gpp-hop-dau">
+              <h3>Liên hệ shop</h3>
+              <button type="button" className="gpp-dong" onClick={() => setLh(null)} aria-label="Đóng" title="Đóng">✕</button>
+            </div>
+            <div className="gpp-hop-than">
+              {lh.loi ? (
+                <span className="gpp-loi">{lh.loi}</span>
+              ) : !lh.data ? (
+                <span>Đang tải...</span>
+              ) : (
+                <>
+                  <div className="gpp-lh-shop"><strong>{lh.data.ma_shop}</strong> - {lh.data.ten_shop}</div>
+                  {!lh.data.co_du_lieu && <span className="gpp-loi">Shop không còn trong dữ liệu Thông tin nhân viên.</span>}
+                  <section>
+                    <h4>ASM</h4>
+                    <NguoiLienHe p={lh.data.asm} />
+                  </section>
+                  <section>
+                    <h4>Quản lý shop</h4>
+                    {lh.data.thieu_quan_ly && (
+                      <p>Shop chưa có Quản lý trong dữ liệu{lh.data.quan_ly.length ? " — dưới đây là Trưởng ca." : "."}</p>
+                    )}
+                    {lh.data.quan_ly.map((p, i) => <NguoiLienHe key={i} p={p} />)}
+                  </section>
+                  {!lh.data.xem_sdt && <p>Số điện thoại chỉ người nhận lịch và admin xem được.</p>}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {loi ? (
         <div className="gpp-trong">{loi}</div>
       ) : !rows ? (
@@ -250,7 +307,7 @@ export default function LichTaiGppTab() {
             <table>
               <thead>
                 <tr>
-                  <th>Vùng</th><th>Shop</th><th>ASM</th><th>Loại hỗ trợ</th><th>Ngày dự kiến</th>
+                  <th>Vùng</th><th>Shop</th>{!xemLienHe && <th>ASM</th>}<th>Loại hỗ trợ</th><th>Ngày dự kiến</th>
                   {tab !== "hoan_tat" && <th>Ngày đến lịch</th>}
                   {tab !== "moi" && <th>Người nhận</th>}
                   {tab === "hoan_tat" && <th>Ngày hoàn tất</th>}
@@ -259,10 +316,16 @@ export default function LichTaiGppTab() {
               </thead>
               <tbody>
                 {trongTab.map((r) => (
-                  <tr key={r.id} className={tab === "da_nhan" && r.cua_toi ? "gpp-cua-toi" : ""}>
+                  <tr key={r.id} className={xemLienHe ? `gpp-bam${r.cua_toi ? " gpp-cua-toi" : ""}` : ""} onClick={xemLienHe ? () => moLienHe(r) : undefined}>
                     <td style={{ whiteSpace: "nowrap" }}>{r.vung}</td>
-                    <td className="gpp-cot-shop"><strong>{r.ma_shop}</strong> - {r.ten_shop}</td>
-                    <td>{r.asm}</td>
+                    <td className="gpp-cot-shop">
+                      {xemLienHe ? (
+                        <button type="button" className="gpp-lien-ket" title="Xem liên hệ ASM / Quản lý"><strong>{r.ma_shop}</strong> - {r.ten_shop}</button>
+                      ) : (
+                        <><strong>{r.ma_shop}</strong> - {r.ten_shop}</>
+                      )}
+                    </td>
+                    {!xemLienHe && <td>{r.asm}</td>}
                     <td style={{ whiteSpace: "nowrap" }}>{r.loai}</td>
                     <td>
                       <span style={{ whiteSpace: "nowrap" }}>{fmtDate(r.ngay_tu)}</span>
@@ -280,7 +343,7 @@ export default function LichTaiGppTab() {
           {/* Điện thoại: mỗi lịch 1 thẻ, không phải cuộn ngang */}
           <ul className="gpp-the">
             {trongTab.map((r) => (
-              <li key={r.id} className={tab === "da_nhan" && r.cua_toi ? "gpp-cua-toi" : ""}>
+              <li key={r.id} className={xemLienHe ? `gpp-bam${r.cua_toi ? " gpp-cua-toi" : ""}` : ""} onClick={xemLienHe ? () => moLienHe(r) : undefined}>
                 <div className="gpp-the-dong1">
                   <strong className="gpp-the-vung">{r.vung || "—"}</strong>
                   <span className="gpp-loai">{r.loai}</span>
@@ -292,8 +355,9 @@ export default function LichTaiGppTab() {
                 </div>
                 <div className="gpp-the-chan">
                   <span className="gpp-the-phu">
-                    ASM: {r.asm || "—"}
-                    {r.nguoi_nhan && <><br />Người nhận: <strong>{r.nguoi_nhan}</strong></>}
+                    {!xemLienHe && <>ASM: {r.asm || "—"}{r.nguoi_nhan && <br />}</>}
+                    {r.nguoi_nhan && <>Người nhận: <strong>{r.nguoi_nhan}</strong></>}
+                    {xemLienHe && <><br /><button type="button" className="gpp-lien-ket">📞 Xem liên hệ ›</button></>}
                   </span>
                   {nutTacVu(r)}
                 </div>

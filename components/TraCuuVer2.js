@@ -34,7 +34,7 @@ async function chep(text) {
   }
 }
 
-function EmailCopy({ email, gon }) {
+export function EmailCopy({ email, gon }) {
   const [bao, setBao] = useState("");
   const hen = useRef(null);
   useEffect(() => () => clearTimeout(hen.current), []);

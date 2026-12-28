@@ -680,6 +680,17 @@ body.tet-login-on .login-card{position:relative; z-index:901;} /* dê và hoa r�
 .gpp-tabs .gpp-tab-da_nhan{--mau:#1D63D8; --chu:#1A4FAE; --nhat:#EAF1FD; --vien:#B7CFF5;}
 .gpp-tabs .gpp-tab-hoan_tat{--mau:#2E8B27; --chu:#256F1F; --nhat:#EBF6E9; --vien:#BBDFB6;}
 .gpp-cua-toi{background:#F3F8FF;}
+.gpp-bam{cursor:pointer;}
+.gpp-bang tr.gpp-bam:hover{background:#EAF1FD;}
+.gpp-lien-ket{padding:0; border:0; background:transparent; font-family:inherit; font-size:inherit; text-align:left; color:#1A4FAE; cursor:pointer;}
+.gpp-lh-shop{font-size:14px; color:var(--text-900);}
+.gpp-hop-than section{display:flex; flex-direction:column; gap:8px;}
+.gpp-hop-than h4{margin:0; font-size:12px; font-weight:800; text-transform:uppercase; color:var(--text-600);}
+.gpp-hop-than p{margin:0; font-size:12.5px; color:var(--text-600);}
+.gpp-nguoi{display:flex; flex-direction:column; align-items:flex-start; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:#F6F8FC; font-size:14px;}
+.gpp-nguoi > div{display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; color:var(--navy-900);}
+.gpp-nguoi .ttv2-email{max-width:100%;}
+.gpp-nguoi .gpp-loai{padding:1px 9px; border-radius:20px; background:#E4EDFB; font-size:11.5px; font-weight:700; color:var(--navy-800);}
 /* màn hình PC hẹp: nút Sửa / Xoá chỉ còn biểu tượng để bảng không bị che cột cuối */
 @media (min-width:641px) and (max-width:1200px){
   .gpp-bang .gpp-chu{display:none;}
@@ -714,6 +725,7 @@ body.tet-login-on .login-card{position:relative; z-index:901;} /* dê và hoa r�
   .gpp-hop-dau{flex-shrink:0; padding:10px 12px 10px 16px;}
   .gpp-hop-dau h3{font-size:16px;}
   .gpp-dong{width:44px; height:44px; margin:0; font-size:20px;}
+  .gpp-nen > div.gpp-hop .gpp-hop-than{padding-bottom:calc(16px + env(safe-area-inset-bottom));}
   .gpp-hop-than{flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:14px 16px;}
   .gpp-hop-chan{flex-shrink:0; display:grid; grid-template-columns:1fr 2fr; padding:12px 16px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--border);}
   .gpp-hop-chan .gpp-nut{min-height:50px; border-radius:12px; font-size:16px;}
