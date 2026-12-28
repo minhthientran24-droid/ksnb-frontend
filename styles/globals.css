@@ -665,9 +665,13 @@ body.tet-login-on .login-card{position:relative; z-index:901;} /* dê và hoa r�
 .gpp-khoang{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px;}
 .gpp-loi{font-size:13px; color:var(--danger);}
 .gpp-trong{padding:18px 20px; font-size:13.5px; color:var(--text-600);}
-.gpp-xoa{border:0; background:transparent; color:var(--danger); font-size:14px; font-weight:700; cursor:pointer; padding:4px 8px;}
+.gpp-tac-vu{display:flex; flex-wrap:wrap; justify-content:center; gap:6px;}
+.gpp-tac-vu button{padding:5px 10px; border:1px solid var(--border); border-radius:8px; background:#fff; font-family:inherit; font-size:12px; font-weight:700; color:var(--navy-800); white-space:nowrap; cursor:pointer; touch-action:manipulation;}
+.gpp-tac-vu button.gpp-xoa{color:var(--danger); border-color:#F6CACA;}
+/* màn hình PC hẹp: nút Sửa / Xoá chỉ còn biểu tượng để bảng không bị che cột cuối */
+@media (min-width:641px) and (max-width:1200px){ .gpp-bang .gpp-chu{display:none;} }
 .gpp-bang{overflow-x:auto;}
-.gpp-bang th, .gpp-bang td{padding:10px 9px;}
+.gpp-bang th, .gpp-bang td{padding:10px 7px;}
 .gpp-bang th{white-space:nowrap;}
 .gpp-the{display:none; list-style:none; margin:0; padding:0;}
 .gpp-con{white-space:nowrap; font-weight:600; color:var(--navy-800);}
@@ -705,7 +709,9 @@ body.tet-login-on .login-card{position:relative; z-index:901;} /* dê và hoa r�
   .gpp-the-ngay{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:2px 10px; margin-bottom:2px; font-size:16px; font-weight:800; color:var(--navy-900);}
   .gpp-the-ngay .gpp-con{font-size:13.5px;}
   .gpp-loai{padding:2px 10px; border-radius:20px; background:#EAF1FC; font-size:12px; font-weight:700; color:var(--navy-800); white-space:nowrap;}
-  .gpp-the .gpp-xoa{width:44px; height:44px; margin:-4px -10px -4px auto; flex-shrink:0; font-size:16px;}
+  .gpp-the-chan{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 10px; margin-top:4px;}
+  .gpp-the-chan .gpp-tac-vu{margin-left:auto; flex-wrap:nowrap; gap:8px;}
+  .gpp-the .gpp-tac-vu button{min-height:40px; padding:0 14px; font-size:13px; border-radius:10px;}
   .gpp-the-ten{font-size:14px; line-height:1.45; color:var(--text-900);}
-  .gpp-the-phu{margin-top:3px; font-size:13px; color:var(--text-600);}
+  .gpp-the-phu{font-size:13px; color:var(--text-600);}
 }

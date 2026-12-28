@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getShopGpp, getLichGpp, themLichGpp, xoaLichGpp } from "../lib/api";
+import { getShopGpp, getLichGpp, themLichGpp, suaLichGpp, xoaLichGpp } from "../lib/api";
 import { fmtDate } from "./TruyThuCards";
 
 // Tab "Theo dõi lịch tái GPP" (chốt 28/12). Máy chủ: backend/app/routers/ho_tro_gpp.py.
@@ -21,6 +21,7 @@ export default function LichTaiGppTab() {
   const [rows, setRows] = useState(null);
   const [loi, setLoi] = useState("");
   const [mo, setMo] = useState(false);
+  const [sua, setSua] = useState(null); // dòng đang sửa; null = thêm mới
   const [f, setF] = useState(TRONG);
   const [shop, setShop] = useState(null);
   const [loiShop, setLoiShop] = useState("");
@@ -35,6 +36,10 @@ export default function LichTaiGppTab() {
   useEffect(() => {
     setShop(null);
     setLoiShop("");
+    if (sua && ma === sua.ma_shop) { // đang sửa và không đổi mã shop: dùng thông tin đã lưu
+      setShop({ ma_shop: sua.ma_shop, ten_shop: sua.ten_shop, vung: sua.vung, asm: sua.asm });
+      return;
+    }
     if (ma.length < 4) return;
     let huy = false;
     const hen = setTimeout(() => {
@@ -43,14 +48,20 @@ export default function LichTaiGppTab() {
         .catch((e) => { if (!huy) setLoiShop(e.message); });
     }, 350);
     return () => { huy = true; clearTimeout(hen); };
-  }, [ma]);
+  }, [ma, sua]);
 
   const doi = (k, v) => { setF((x) => ({ ...x, [k]: v })); setLoiLuu(""); };
   const duDieuKien = shop && f.ngayTu && (!f.khoang || f.ngayDen);
 
-  // Popup "Thêm lịch GPP": mỗi lần mở là form trống; đóng bằng ✕, Huỷ hoặc phím Esc (bấm ra ngoài không đóng để khỏi mất chữ đang gõ).
-  const moPopup = () => { setF(TRONG); setLoiLuu(""); setMo(true); };
-  const dong = () => { setMo(false); setF(TRONG); setLoiLuu(""); };
+  // Popup "Thêm / Sửa lịch GPP": thêm mới thì form trống, sửa thì điền sẵn; đóng bằng ✕, Huỷ hoặc phím Esc (bấm ra ngoài không đóng để khỏi mất chữ đang gõ).
+  const moPopup = () => { setSua(null); setF(TRONG); setLoiLuu(""); setMo(true); };
+  const moSua = (r) => {
+    setSua(r);
+    setF({ ma: r.ma_shop, loai: r.loai, khoang: !!r.ngay_den, ngayTu: r.ngay_tu, ngayDen: r.ngay_den || "" });
+    setLoiLuu("");
+    setMo(true);
+  };
+  const dong = () => { setMo(false); setSua(null); setF(TRONG); setLoiLuu(""); };
   useEffect(() => {
     if (!mo) return;
     const phim = (e) => { if (e.key === "Escape") dong(); };
@@ -65,7 +76,8 @@ export default function LichTaiGppTab() {
     setDangLuu(true);
     setLoiLuu("");
     try {
-      await themLichGpp({ ma_shop: shop.ma_shop, loai: f.loai, ngay_tu: f.ngayTu, ngay_den: f.khoang ? f.ngayDen : null });
+      const body = { ma_shop: shop.ma_shop, loai: f.loai, ngay_tu: f.ngayTu, ngay_den: f.khoang ? f.ngayDen : null };
+      await (sua ? suaLichGpp(sua.id, body) : themLichGpp(body));
       await tai();
       dong();
     } catch (err) {
@@ -87,8 +99,12 @@ export default function LichTaiGppTab() {
 
   const ngayHien = (r) => `${fmtDate(r.ngay_tu)}${r.ngay_den ? ` – ${fmtDate(r.ngay_den)}` : ""}`;
   const homNay = homNayVn();
-  const nutXoaDong = (r) => r.duoc_xoa && (
-    <button type="button" className="gpp-xoa" onClick={() => xoa(r)} aria-label={`Xoá lịch shop ${r.ma_shop}`} title="Xoá lịch">✕</button>
+  // Nút Sửa / Xoá: chỉ người đã thêm lịch đó thấy; admin / super admin thấy ở mọi dòng.
+  const nutTacVu = (r) => r.duoc_sua && (
+    <div className="gpp-tac-vu">
+      <button type="button" onClick={() => moSua(r)} aria-label={`Sửa lịch shop ${r.ma_shop}`} title="Sửa">✏️<span className="gpp-chu"> Sửa</span></button>
+      <button type="button" className="gpp-xoa" onClick={() => xoa(r)} aria-label={`Xoá lịch shop ${r.ma_shop}`} title="Xoá">🗑️<span className="gpp-chu"> Xoá</span></button>
+    </div>
   );
 
   return (
@@ -100,16 +116,16 @@ export default function LichTaiGppTab() {
 
       {mo && (
         <div className="gpp-nen">
-          <form onSubmit={luu} className="gpp-hop" role="dialog" aria-modal="true" aria-label="Thêm lịch GPP">
+          <form onSubmit={luu} className="gpp-hop" role="dialog" aria-modal="true" aria-label={sua ? "Sửa lịch GPP" : "Thêm lịch GPP"}>
             <div className="card-head gpp-hop-dau">
-              <h3>Thêm lịch GPP</h3>
+              <h3>{sua ? "Sửa lịch GPP" : "Thêm lịch GPP"}</h3>
               <button type="button" className="gpp-dong" onClick={dong} aria-label="Đóng" title="Đóng">✕</button>
             </div>
 
             <div className="gpp-hop-than">
               <label className="gpp-nhan">
                 Mã shop
-                <input type="text" className="gpp-o" value={f.ma} onChange={(e) => doi("ma", e.target.value)} inputMode="numeric" maxLength={10} placeholder="Gõ mã shop" autoFocus />
+                <input type="text" className="gpp-o" value={f.ma} onChange={(e) => doi("ma", e.target.value)} inputMode="numeric" maxLength={10} placeholder="Gõ mã shop" autoFocus={!sua} />
               </label>
 
               <div className="gpp-shop" aria-live="polite">
@@ -185,7 +201,7 @@ export default function LichTaiGppTab() {
                 {rows.map((r) => (
                   <tr key={r.id}>
                     <td style={{ whiteSpace: "nowrap" }}>{r.vung}</td>
-                    <td style={{ textAlign: "left", minWidth: 170 }}><strong>{r.ma_shop}</strong> - {r.ten_shop}</td>
+                    <td style={{ textAlign: "left", minWidth: 150 }}><strong>{r.ma_shop}</strong> - {r.ten_shop}</td>
                     <td>{r.asm}</td>
                     <td style={{ whiteSpace: "nowrap" }}>{r.loai}</td>
                     <td>
@@ -193,7 +209,7 @@ export default function LichTaiGppTab() {
                       {r.ngay_den && <> <span style={{ whiteSpace: "nowrap" }}>– {fmtDate(r.ngay_den)}</span></>}
                     </td>
                     <td><NgayDenLich r={r} homNay={homNay} /></td>
-                    <td>{nutXoaDong(r)}</td>
+                    <td>{nutTacVu(r)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -206,14 +222,16 @@ export default function LichTaiGppTab() {
                 <div className="gpp-the-dong1">
                   <strong className="gpp-the-vung">{r.vung || "—"}</strong>
                   <span className="gpp-loai">{r.loai}</span>
-                  {nutXoaDong(r)}
                 </div>
                 <div className="gpp-the-ten"><strong>{r.ma_shop}</strong> - {r.ten_shop}</div>
                 <div className="gpp-the-ngay">
                   <span>{ngayHien(r)}</span>
                   <NgayDenLich r={r} homNay={homNay} />
                 </div>
-                <div className="gpp-the-phu">ASM: {r.asm || "—"}</div>
+                <div className="gpp-the-chan">
+                  <span className="gpp-the-phu">ASM: {r.asm || "—"}</span>
+                  {nutTacVu(r)}
+                </div>
               </li>
             ))}
           </ul>
