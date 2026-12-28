@@ -700,7 +700,8 @@ body.tet-login-on .login-card{position:relative; z-index:901;} /* dê và hoa r�
   .gpp-the{display:block;}
   .gpp-the li{padding:10px 14px 12px; border-top:1px solid var(--border); text-align:left;}
   .gpp-the li:first-child{border-top:0;}
-  .gpp-the-dong1{display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:36px;}
+  .gpp-the-dong1{display:flex; align-items:center; gap:8px; min-height:36px;}
+  .gpp-the-vung{font-size:14px; color:var(--navy-900); white-space:nowrap;}
   .gpp-the-ngay{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:2px 10px; margin-bottom:2px; font-size:16px; font-weight:800; color:var(--navy-900);}
   .gpp-the-ngay .gpp-con{font-size:13.5px;}
   .gpp-loai{padding:2px 10px; border-radius:20px; background:#EAF1FC; font-size:12px; font-weight:700; color:var(--navy-800); white-space:nowrap;}

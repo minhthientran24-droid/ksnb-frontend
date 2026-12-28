@@ -178,15 +178,14 @@ export default function LichTaiGppTab() {
             <table style={{ fontSize: 13 }}>
               <thead>
                 <tr>
-                  <th>Mã shop</th><th>Tên shop</th><th>Vùng</th><th>ASM</th><th>Loại hỗ trợ</th><th>Ngày dự kiến</th><th>Ngày đến lịch</th><th></th>
+                  <th>Vùng</th><th>Shop</th><th>ASM</th><th>Loại hỗ trợ</th><th>Ngày dự kiến</th><th>Ngày đến lịch</th><th></th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    <td><strong>{r.ma_shop}</strong></td>
-                    <td style={{ textAlign: "left", minWidth: 160 }}>{r.ten_shop}</td>
                     <td style={{ whiteSpace: "nowrap" }}>{r.vung}</td>
+                    <td style={{ textAlign: "left", minWidth: 170 }}><strong>{r.ma_shop}</strong> - {r.ten_shop}</td>
                     <td>{r.asm}</td>
                     <td style={{ whiteSpace: "nowrap" }}>{r.loai}</td>
                     <td>
@@ -205,15 +204,16 @@ export default function LichTaiGppTab() {
             {rows.map((r) => (
               <li key={r.id}>
                 <div className="gpp-the-dong1">
+                  <strong className="gpp-the-vung">{r.vung || "—"}</strong>
                   <span className="gpp-loai">{r.loai}</span>
                   {nutXoaDong(r)}
                 </div>
+                <div className="gpp-the-ten"><strong>{r.ma_shop}</strong> - {r.ten_shop}</div>
                 <div className="gpp-the-ngay">
                   <span>{ngayHien(r)}</span>
                   <NgayDenLich r={r} homNay={homNay} />
                 </div>
-                <div className="gpp-the-ten"><strong>{r.ma_shop}</strong> · {r.ten_shop}</div>
-                <div className="gpp-the-phu">{r.vung || "—"} · ASM: {r.asm || "—"}</div>
+                <div className="gpp-the-phu">ASM: {r.asm || "—"}</div>
               </li>
             ))}
           </ul>
