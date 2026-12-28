@@ -8,7 +8,7 @@ import { rsa2MoPhieu, rsa2TraMa, rsa2Luu, rsa2XoaDong } from "../../lib/api";
 import { tachMa } from "../../lib/gs1";
 
 // Trang kiểm kê RSA2 trên điện thoại (chốt 28/12) — KHÔNG cần đăng nhập, xác thực bằng token trong link (backend/app/routers/rsa2.py).
-// Quét (hoặc gõ barcode / mã SP / tên sản phẩm) -> "Mã SP - Tên SP" -> nhập số lượng, số lô, hạn dùng -> Lưu / Huỷ.
+// Quét (hoặc gõ barcode / mã SP / tên sản phẩm) -> "Mã SP - Tên SP" -> nhập số lượng, số lô, hạn dùng -> Lưu / Huỷ. Lưu xong tự mở camera quét tiếp.
 const TRONG = { soLuong: "", soLo: "", hanDung: "" };
 
 export default function KiemRsa2Page() {
@@ -28,6 +28,7 @@ export default function KiemRsa2Page() {
   const [dangTra, setDangTra] = useState(false);
   const [dangLuu, setDangLuu] = useState(false);
   const oSoLuong = useRef(null);
+  const maVuaQuet = useRef("");
   const lanTim = useRef(0); // chỉ nhận kết quả của lần tìm mới nhất
 
   const tai = () => rsa2MoPhieu(token).then((p) => { setPhieu(p); setLoiTai(""); }).catch((e) => setLoiTai(e.message || "Không mở được phiếu"));
@@ -110,6 +111,7 @@ export default function KiemRsa2Page() {
       setBao(`Đã lưu: ${sp.ma_sp} - ${sp.ten} · SL ${String(so).replace(".", ",")}`);
       lamMoi();
       tai();
+      setQuet(true); // quét sản phẩm tiếp theo luôn
     } catch (err) {
       setLoi(err.message || "Không lưu được, thử lại.");
     }
@@ -150,7 +152,7 @@ export default function KiemRsa2Page() {
                 <label className="rsa-tim-nhan" htmlFor="rsa-tim">Tìm sản phẩm (mã hoặc tên)</label>
                 <div className="rsa-go">
                   <input id="rsa-tim" value={go} onChange={(e) => goTen(e.target.value)} placeholder="Gõ mã hoặc tên..." autoComplete="off" autoCapitalize="none" enterKeyHint="search" />
-                  <button type="button" className="rsa-nut-cam" onClick={() => { setBao(""); setLoi(""); setQuet(true); }} title="Quét barcode / QR bằng camera" aria-label="Quét barcode / QR bằng camera">📷</button>
+                  <button type="button" className="rsa-nut-cam" onClick={() => { setBao(""); setLoi(""); maVuaQuet.current = ""; setQuet(true); }} title="Quét barcode / QR bằng camera" aria-label="Quét barcode / QR bằng camera">📷</button>
                   <button type="submit" className="rsa-nut-tim" disabled={dangTra || !go.trim()}>{dangTra ? "..." : "Tìm"}</button>
                 </div>
               </form>
@@ -210,7 +212,13 @@ export default function KiemRsa2Page() {
         </>
       )}
       {chonNgay && <DateSheet value={f.hanDung} onClose={() => setChonNgay(false)} onPick={(v) => { setF((x) => ({ ...x, hanDung: v })); setChonNgay(false); }} />}
-      {quet && <QuetMaCamera onDoc={(t) => { setQuet(false); tra(t); }} onDong={() => setQuet(false)} />}
+      {quet && (
+        <QuetMaCamera
+          bao={bao} boQua={maVuaQuet.current}
+          onDoc={(t) => { maVuaQuet.current = t; setQuet(false); tra(t); }}
+          onDong={() => setQuet(false)}
+        />
+      )}
     </div>
   );
 }

@@ -7,7 +7,8 @@ function beep() {
   try { navigator.vibrate?.(120); } catch (e) {}
 }
 
-export default function QuetMaCamera({ onDoc, onDong }) {
+// bao: dòng báo hiện trên camera (vd vừa lưu xong). boQua: mã vừa kiểm — bỏ qua vài giây đầu, tránh đọc lại ngay hộp còn trước ống kính.
+export default function QuetMaCamera({ onDoc, onDong, bao, boQua }) {
   const videoRef = useRef(null);
   const [loi, setLoi] = useState("");
 
@@ -24,6 +25,7 @@ export default function QuetMaCamera({ onDoc, onDong }) {
         video.srcObject = stream;
         video.setAttribute("playsinline", "true");
         await video.play();
+        const batDau = Date.now();
 
         let native = null;
         try {
@@ -82,6 +84,7 @@ export default function QuetMaCamera({ onDoc, onDong }) {
               if (!text && n % 10 === 0) text = thu(0, 0, vw, vh, 960, true);
             }
             if (huy) return;
+            if (text === boQua && Date.now() - batDau < 3000) text = "";
             if (text) {
               if (text === truoc) { beep(); onDoc(text); return; }
               truoc = text;
@@ -109,6 +112,7 @@ export default function QuetMaCamera({ onDoc, onDong }) {
     <div className="rsa-cam" role="dialog" aria-modal="true" aria-label="Quét mã sản phẩm">
       <video ref={videoRef} muted playsInline />
       {!loi && <div className="rsa-khung" />}
+      {bao && <div className="rsa-bao" role="status">{bao}</div>}
       <div className="rsa-cam-chu">{loi || "Đưa mã vạch / QR vào giữa khung"}</div>
       <button type="button" onClick={onDong}>Đóng</button>
     </div>

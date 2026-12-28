@@ -832,5 +832,6 @@ textarea.gpp-o{resize:vertical; line-height:1.45;}
 .rsa-cam{position:fixed; inset:0; z-index:1000; background:#000; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:12px; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); box-sizing:border-box;}
 .rsa-cam video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover;}
 .rsa-khung{position:absolute; left:8%; right:8%; top:34%; height:28%; border:3px solid #fff; border-radius:16px; box-shadow:0 0 0 2000px rgba(0,0,0,.35);}
+.rsa-cam .rsa-bao{position:absolute; top:calc(12px + env(safe-area-inset-top)); left:16px; right:16px;}
 .rsa-cam-chu{position:relative; color:#fff; font-size:14px; text-align:center; text-shadow:0 1px 3px #000;}
 .rsa-trang .rsa-cam button{position:relative; width:100%; max-width:420px; min-height:50px; border:0; border-radius:12px; background:#fff; color:var(--navy-900); font-weight:800;}
