@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getShopGpp, getLichGpp, themLichGpp, suaLichGpp, xoaLichGpp, nhanLichGpp, hoanTatLichGpp, getLienHeGpp, taiExcelLichGpp } from "../lib/api";
+import { getShopGpp, getLichGpp, themLichGpp, suaLichGpp, xoaLichGpp, nhanLichGpp, hoanTatLichGpp, getLienHeGpp, taiExcelLichGpp, capNhatTienDoGpp } from "../lib/api";
 import { fmtDate } from "./TruyThuCards";
 import { EmailCopy } from "./TraCuuVer2";
 
@@ -55,6 +55,7 @@ export default function LichTaiGppTab() {
   const [tab, setTab] = useState("moi");
   const [dangGui, setDangGui] = useState(null); // id dòng đang bấm Nhận / Hoàn tất
   const [lh, setLh] = useState(null); // popup liên hệ: { id, data, loi }
+  const [td, setTd] = useState(null); // popup tiến độ: { r, noiDung, loi, dangLuu }
 
   // Tab Hoàn tất chỉ tải 10 ngày gần nhất; kéo xuống cuối thì xin thêm (server trả ngay_tiep = số ngày của lần sau).
   const [kho, setKho] = useState({ tong: 0, ngayTiep: null, ngay: 10, duocTai: false });
@@ -134,10 +135,10 @@ export default function LichTaiGppTab() {
       .then((data) => setLh((x) => (x?.id === r.id ? { id: r.id, data } : x)))
       .catch((e) => setLh((x) => (x?.id === r.id ? { id: r.id, loi: e.message || "Không tải được thông tin liên hệ" } : x)));
   };
-  const coPopup = mo || !!lh;
+  const coPopup = mo || !!lh || !!td;
   useEffect(() => {
     if (!coPopup) return;
-    const phim = (e) => { if (e.key === "Escape") { dong(); setLh(null); } };
+    const phim = (e) => { if (e.key === "Escape") { dong(); setLh(null); setTd(null); } };
     window.addEventListener("keydown", phim);
     document.body.style.overflow = "hidden"; // khoá cuộn trang phía sau (điện thoại hay bị cuộn theo)
     return () => { window.removeEventListener("keydown", phim); document.body.style.overflow = ""; };
@@ -200,9 +201,23 @@ export default function LichTaiGppTab() {
   const trongTab = (rows || []).filter((r) => r.trang_thai === tab).sort(sapXep[tab]);
 
   // Nhận: mọi user. Hoàn tất: người đã nhận hoặc admin. Sửa / Xoá: người đã thêm lịch đó hoặc admin.
+  async function luuTienDo(e) {
+    e.preventDefault();
+    if (td.dangLuu) return;
+    setTd({ ...td, loi: "", dangLuu: true });
+    try {
+      await capNhatTienDoGpp(td.r.id, td.noiDung);
+      setTd(null);
+      tai();
+    } catch (err) {
+      setTd((x) => x && { ...x, loi: err.message || "Không lưu được tiến độ", dangLuu: false });
+    }
+  }
+
   const nutTacVu = (r) => (r.trang_thai === "moi" || r.duoc_hoan_tat || r.duoc_sua) && (
     <div className="gpp-tac-vu" onClick={(e) => e.stopPropagation()}>
       {r.trang_thai === "moi" && <button type="button" className="gpp-chinh" disabled={dangGui === r.id} onClick={() => nhan(r)}>Nhận</button>}
+      {r.duoc_hoan_tat && <button type="button" className="gpp-cap-nhat" onClick={() => setTd({ r, noiDung: r.tien_do || "" })}>📝 Cập nhật tiến độ</button>}
       {r.duoc_hoan_tat && <button type="button" className="gpp-chinh gpp-xong" disabled={dangGui === r.id} onClick={() => hoanTat(r)}>Hoàn tất</button>}
       {r.duoc_sua && (
         <>
@@ -305,6 +320,29 @@ export default function LichTaiGppTab() {
         ))}
       </div>
 
+      {td && (
+        <div className="gpp-nen">
+          <form onSubmit={luuTienDo} className="gpp-hop" role="dialog" aria-modal="true" aria-label="Cập nhật tiến độ">
+            <div className="card-head gpp-hop-dau">
+              <h3>Cập nhật tiến độ</h3>
+              <button type="button" className="gpp-dong" onClick={() => setTd(null)} aria-label="Đóng" title="Đóng">✕</button>
+            </div>
+            <div className="gpp-hop-than">
+              <div className="gpp-lh-shop"><strong>{td.r.ma_shop}</strong> - {td.r.ten_shop}</div>
+              <label className="gpp-nhan">
+                Tiến độ hỗ trợ
+                <textarea className="gpp-o gpp-van-ban" rows={5} maxLength={500} autoFocus value={td.noiDung} onChange={(e) => setTd({ ...td, noiDung: e.target.value })} />
+              </label>
+              {td.loi && <span className="gpp-loi">{td.loi}</span>}
+            </div>
+            <div className="gpp-hop-chan">
+              <button type="button" className="gpp-nut gpp-phu" onClick={() => setTd(null)}>Huỷ</button>
+              <button type="submit" className="gpp-nut" disabled={td.dangLuu}>{td.dangLuu ? "Đang lưu..." : "Lưu"}</button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {lh && (
         <div className="gpp-nen" onClick={() => setLh(null)}>
           <div className="gpp-hop" role="dialog" aria-modal="true" aria-label="Liên hệ shop" onClick={(e) => e.stopPropagation()}>
@@ -360,6 +398,7 @@ export default function LichTaiGppTab() {
                   <th>Vùng</th><th>Shop</th>{!xemLienHe && <th>ASM</th>}<th>Loại hỗ trợ</th><th>Ngày dự kiến</th>
                   {tab !== "hoan_tat" && <th>Ngày đến lịch</th>}
                   {tab !== "moi" && <th>Người nhận</th>}
+                  {tab !== "moi" && <th>Tiến độ hỗ trợ</th>}
                   {tab === "hoan_tat" && <th>Ngày hoàn tất</th>}
                   <th></th>
                 </tr>
@@ -383,6 +422,11 @@ export default function LichTaiGppTab() {
                     </td>
                     {tab !== "hoan_tat" && <td><NgayDenLich r={r} homNay={homNay} /></td>}
                     {tab !== "moi" && <td><strong>{r.nguoi_nhan}</strong></td>}
+                    {tab !== "moi" && (
+                      <td className="gpp-cot-tien-do">
+                        {r.tien_do ? <><span className="gpp-tien-do">{r.tien_do}</span><small>{r.tien_do_boi} · {fmtDate(r.tien_do_ngay)}</small></> : "—"}
+                      </td>
+                    )}
                     {tab === "hoan_tat" && <td>{xongLuc(r)}</td>}
                     <td>{nutTacVu(r)}</td>
                   </tr>
@@ -403,6 +447,12 @@ export default function LichTaiGppTab() {
                   <span>{ngayHien(r)}</span>
                   {tab === "hoan_tat" ? <span className="gpp-con gpp-qua">✓ {xongLuc(r)}</span> : <NgayDenLich r={r} homNay={homNay} />}
                 </div>
+                {tab !== "moi" && r.tien_do && (
+                  <div className="gpp-the-tien-do">
+                    <span className="gpp-tien-do"><strong>Tiến độ:</strong> {r.tien_do}</span>
+                    <small>{r.tien_do_boi} · {fmtDate(r.tien_do_ngay)}</small>
+                  </div>
+                )}
                 <div className="gpp-the-chan">
                   <span className="gpp-the-phu">
                     {!xemLienHe && <>ASM: {r.asm || "—"}{r.nguoi_nhan && <br />}</>}
