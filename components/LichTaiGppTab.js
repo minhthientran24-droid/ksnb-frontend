@@ -6,6 +6,17 @@ import { fmtDate } from "./TruyThuCards";
 const LOAI = ["Tái GPP", "Kiểm Tra Đột Xuất", "Khác"];
 const TRONG = { ma: "", loai: LOAI[0], khoang: false, ngayTu: "", ngayDen: "" };
 
+// Cột "Ngày đến lịch" = ngày dự kiến - hôm nay (giờ Việt Nam). Lịch nhập khoảng ngày: trong khoảng đó tính là "Hôm nay".
+const homNayVn = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date()); // "2026-12-28"
+const soNgay = (tu, den) => Math.round((Date.parse(den) - Date.parse(tu)) / 86400000);
+function NgayDenLich({ r, homNay }) {
+  const con = soNgay(homNay, r.ngay_tu);
+  if (con > 0) return <span className="gpp-con">Còn {con} ngày</span>;
+  const qua = soNgay(r.ngay_den || r.ngay_tu, homNay);
+  if (qua > 0) return <span className="gpp-con gpp-qua">Đã qua {qua} ngày</span>;
+  return <span className="gpp-con gpp-hom-nay">Hôm nay</span>;
+}
+
 export default function LichTaiGppTab() {
   const [rows, setRows] = useState(null);
   const [loi, setLoi] = useState("");
@@ -75,6 +86,7 @@ export default function LichTaiGppTab() {
   }
 
   const ngayHien = (r) => `${fmtDate(r.ngay_tu)}${r.ngay_den ? ` – ${fmtDate(r.ngay_den)}` : ""}`;
+  const homNay = homNayVn();
   const nutXoaDong = (r) => r.duoc_xoa && (
     <button type="button" className="gpp-xoa" onClick={() => xoa(r)} aria-label={`Xoá lịch shop ${r.ma_shop}`} title="Xoá lịch">✕</button>
   );
@@ -166,7 +178,7 @@ export default function LichTaiGppTab() {
             <table style={{ fontSize: 13 }}>
               <thead>
                 <tr>
-                  <th>Mã shop</th><th>Tên shop</th><th>Vùng</th><th>ASM</th><th>Loại hỗ trợ</th><th>Ngày dự kiến</th><th></th>
+                  <th>Mã shop</th><th>Tên shop</th><th>Vùng</th><th>ASM</th><th>Loại hỗ trợ</th><th>Ngày dự kiến</th><th>Ngày đến lịch</th><th></th>
                 </tr>
               </thead>
               <tbody>
@@ -174,13 +186,14 @@ export default function LichTaiGppTab() {
                   <tr key={r.id}>
                     <td><strong>{r.ma_shop}</strong></td>
                     <td style={{ textAlign: "left", minWidth: 160 }}>{r.ten_shop}</td>
-                    <td>{r.vung}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>{r.vung}</td>
                     <td>{r.asm}</td>
-                    <td>{r.loai}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>{r.loai}</td>
                     <td>
                       <span style={{ whiteSpace: "nowrap" }}>{fmtDate(r.ngay_tu)}</span>
                       {r.ngay_den && <> <span style={{ whiteSpace: "nowrap" }}>– {fmtDate(r.ngay_den)}</span></>}
                     </td>
+                    <td><NgayDenLich r={r} homNay={homNay} /></td>
                     <td>{nutXoaDong(r)}</td>
                   </tr>
                 ))}
@@ -195,7 +208,10 @@ export default function LichTaiGppTab() {
                   <span className="gpp-loai">{r.loai}</span>
                   {nutXoaDong(r)}
                 </div>
-                <div className="gpp-the-ngay">{ngayHien(r)}</div>
+                <div className="gpp-the-ngay">
+                  <span>{ngayHien(r)}</span>
+                  <NgayDenLich r={r} homNay={homNay} />
+                </div>
                 <div className="gpp-the-ten"><strong>{r.ma_shop}</strong> · {r.ten_shop}</div>
                 <div className="gpp-the-phu">{r.vung || "—"} · ASM: {r.asm || "—"}</div>
               </li>
