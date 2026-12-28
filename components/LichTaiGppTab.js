@@ -11,10 +11,10 @@ const homNayVn = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi
 const soNgay = (tu, den) => Math.round((Date.parse(den) - Date.parse(tu)) / 86400000);
 function NgayDenLich({ r, homNay }) {
   const con = soNgay(homNay, r.ngay_tu);
-  if (con > 0) return <span className="gpp-con">Còn {con} ngày</span>;
+  if (con > 0) return <span className={con <= 2 ? "gpp-con gpp-gap" : "gpp-con"}>Còn {con} ngày</span>; // còn 2 - 1 ngày + "Hôm nay": màu đỏ
   const qua = soNgay(r.ngay_den || r.ngay_tu, homNay);
   if (qua > 0) return <span className="gpp-con gpp-qua">Đã qua {qua} ngày</span>;
-  return <span className="gpp-con gpp-hom-nay">Hôm nay</span>;
+  return <span className="gpp-con gpp-gap">Hôm nay</span>;
 }
 
 export default function LichTaiGppTab() {
