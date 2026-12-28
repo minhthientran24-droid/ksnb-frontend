@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import Head from "next/head";
 import QuetMaCamera from "../../components/QuetMaCamera";
+import DateSheet from "../../components/DateSheet";
 import { fmtDate } from "../../components/TruyThuCards";
 import { rsa2MoPhieu, rsa2TraMa, rsa2Luu, rsa2XoaDong } from "../../lib/api";
 import { tachMa } from "../../lib/gs1";
@@ -16,6 +17,7 @@ export default function KiemRsa2Page() {
   const [phieu, setPhieu] = useState(null);
   const [loiTai, setLoiTai] = useState("");
   const [quet, setQuet] = useState(false);
+  const [chonNgay, setChonNgay] = useState(false); // bảng 3 bánh xe chọn hạn dùng
   const [go, setGo] = useState("");
   const [dsChon, setDsChon] = useState([]); // tìm theo tên, hoặc 1 mã ra nhiều sản phẩm thì chọn
   const [conNua, setConNua] = useState(false);
@@ -31,7 +33,7 @@ export default function KiemRsa2Page() {
   const tai = () => rsa2MoPhieu(token).then((p) => { setPhieu(p); setLoiTai(""); }).catch((e) => setLoiTai(e.message || "Không mở được phiếu"));
   useEffect(() => { if (token) tai(); }, [token]);
 
-  const lamMoi = () => { lanTim.current += 1; setSp(null); setDsChon([]); setF(TRONG); setGo(""); setLoi(""); setDangTra(false); };
+  const lamMoi = () => { lanTim.current += 1; setSp(null); setChonNgay(false); setDsChon([]); setF(TRONG); setGo(""); setLoi(""); setDangTra(false); };
 
   const chonSp = (x, them) => {
     lanTim.current += 1;
@@ -144,10 +146,13 @@ export default function KiemRsa2Page() {
             <div className="rsa-khoi">Phiếu đã khoá, chỉ xem lại số đã kiểm.</div>
           ) : (
             <>
-              <button type="button" className="rsa-quet" onClick={() => { setBao(""); setLoi(""); setQuet(true); }}>Quét mã sản phẩm</button>
-              <form className="rsa-go" onSubmit={(e) => { e.preventDefault(); tra(go); }}>
-                <input value={go} onChange={(e) => goTen(e.target.value)} placeholder="Gõ tên SP, mã SP, barcode" autoComplete="off" enterKeyHint="search" />
-                <button type="submit" disabled={dangTra || !go.trim()}>{dangTra ? "..." : "Tìm"}</button>
+              <form className="rsa-khoi" onSubmit={(e) => { e.preventDefault(); tra(go); }}>
+                <label className="rsa-tim-nhan" htmlFor="rsa-tim">Tìm sản phẩm (mã hoặc tên)</label>
+                <div className="rsa-go">
+                  <input id="rsa-tim" value={go} onChange={(e) => goTen(e.target.value)} placeholder="Gõ mã hoặc tên..." autoComplete="off" autoCapitalize="none" enterKeyHint="search" />
+                  <button type="button" className="rsa-nut-cam" onClick={() => { setBao(""); setLoi(""); setQuet(true); }} title="Quét barcode / QR bằng camera" aria-label="Quét barcode / QR bằng camera">📷</button>
+                  <button type="submit" className="rsa-nut-tim" disabled={dangTra || !go.trim()}>{dangTra ? "..." : "Tìm"}</button>
+                </div>
               </form>
               {bao && <div className="rsa-bao" role="status">{bao}</div>}
               {loi && <div className="rsa-loi">{loi}</div>}
@@ -174,9 +179,11 @@ export default function KiemRsa2Page() {
                   <label>Số lô
                     <input value={f.soLo} onChange={doi("soLo")} autoCapitalize="characters" autoComplete="off" maxLength={50} />
                   </label>
-                  <label>Hạn dùng
-                    <input type="date" value={f.hanDung} onChange={doi("hanDung")} />
-                  </label>
+                  <div className="rsa-o">Hạn dùng
+                    <button type="button" className={f.hanDung ? "rsa-date" : "rsa-date rsa-date-trong"} onClick={() => { document.activeElement?.blur(); setChonNgay(true); }}>
+                      {f.hanDung ? fmtDate(f.hanDung) : "Chọn date"}
+                    </button>
+                  </div>
                   <div className="rsa-nut">
                     <button type="button" className="rsa-huy" onClick={lamMoi}>Huỷ</button>
                     <button type="submit" className="rsa-luu" disabled={dangLuu}>{dangLuu ? "Đang lưu..." : "Lưu"}</button>
@@ -202,6 +209,7 @@ export default function KiemRsa2Page() {
           </section>
         </>
       )}
+      {chonNgay && <DateSheet value={f.hanDung} onClose={() => setChonNgay(false)} onPick={(v) => { setF((x) => ({ ...x, hanDung: v })); setChonNgay(false); }} />}
       {quet && <QuetMaCamera onDoc={(t) => { setQuet(false); tra(t); }} onDong={() => setQuet(false)} />}
     </div>
   );

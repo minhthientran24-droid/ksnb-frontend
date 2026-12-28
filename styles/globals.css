@@ -800,11 +800,14 @@ textarea.gpp-o{resize:vertical; line-height:1.45;}
 .rsa-khoi{padding:12px; border:1px solid var(--border); border-radius:12px; background:#fff; font-size:14px;}
 .rsa-trang button, .rsa-trang input{font-family:inherit; font-size:16px; touch-action:manipulation;}
 .rsa-trang input{width:100%; min-width:0; height:48px; box-sizing:border-box; padding:0 12px; border:1px solid var(--border); border-radius:10px; background:#fff; color:var(--text-900); -webkit-appearance:none; appearance:none;}
-.rsa-trang input::-webkit-date-and-time-value{text-align:left;}
-.rsa-quet{min-height:54px; border:0; border-radius:12px; background:var(--navy-800); color:#fff; font-weight:800; cursor:pointer;}
-.rsa-trang .rsa-quet{font-size:17px;}
+.rsa-date{height:48px; padding:0 12px; border:1px solid var(--border); border-radius:10px; background:#fff; color:var(--text-900); text-align:left; cursor:pointer;}
+.rsa-date-trong{color:var(--text-600);}
+.rsa-tim-nhan{display:block; margin-bottom:6px; font-size:13px; font-weight:700; color:var(--text-600);}
 .rsa-go{display:flex; gap:8px;}
-.rsa-go button{flex:0 0 72px; border:1px solid var(--navy-800); border-radius:10px; background:#fff; color:var(--navy-800); font-weight:700;}
+.rsa-go input{flex:1;}
+.rsa-trang .rsa-go button{flex:0 0 auto; height:48px; border-radius:10px; font-weight:700; cursor:pointer;}
+.rsa-trang .rsa-go .rsa-nut-cam{width:52px; border:1.5px solid #1F6FD6; background:#fff; font-size:20px;}
+.rsa-trang .rsa-go .rsa-nut-tim{min-width:64px; border:0; background:#1F6FD6; color:#fff;}
 .rsa-go button:disabled{opacity:.45;}
 .rsa-bao{padding:10px 12px; border-radius:10px; background:#EBF6E9; color:#256F1F; font-size:13.5px; font-weight:600;}
 .rsa-loi{color:var(--danger); font-size:13.5px; font-weight:600;}
@@ -813,7 +816,7 @@ textarea.gpp-o{resize:vertical; line-height:1.45;}
 .rsa-form{display:flex; flex-direction:column; gap:10px;}
 .rsa-sp{padding:10px 12px; border-radius:10px; background:#EAF1FD; color:var(--navy-900); font-size:15px;}
 .rsa-sp small{display:block; margin-top:3px; font-size:12px; color:var(--text-600);}
-.rsa-form label{display:flex; flex-direction:column; gap:5px; font-size:13px; font-weight:700; color:var(--text-600);}
+.rsa-form label, .rsa-o{display:flex; flex-direction:column; gap:5px; font-size:13px; font-weight:700; color:var(--text-600);}
 .rsa-nut{display:grid; grid-template-columns:1fr 2fr; gap:10px; margin-top:4px;}
 .rsa-nut button{min-height:50px; border-radius:12px; font-weight:800; cursor:pointer;}
 .rsa-huy{border:1px solid var(--border); background:#fff; color:var(--text-600);}
