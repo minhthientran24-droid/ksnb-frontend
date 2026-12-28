@@ -44,7 +44,8 @@ export default function LichTaiGppTab() {
     if (!mo) return;
     const phim = (e) => { if (e.key === "Escape") dong(); };
     window.addEventListener("keydown", phim);
-    return () => window.removeEventListener("keydown", phim);
+    document.body.style.overflow = "hidden"; // khoá cuộn trang phía sau (điện thoại hay bị cuộn theo)
+    return () => { window.removeEventListener("keydown", phim); document.body.style.overflow = ""; };
   }, [mo]);
 
   async function luu(e) {
@@ -73,123 +74,135 @@ export default function LichTaiGppTab() {
     }
   }
 
+  const ngayHien = (r) => `${fmtDate(r.ngay_tu)}${r.ngay_den ? ` – ${fmtDate(r.ngay_den)}` : ""}`;
+  const nutXoaDong = (r) => r.duoc_xoa && (
+    <button type="button" className="gpp-xoa" onClick={() => xoa(r)} aria-label={`Xoá lịch shop ${r.ma_shop}`} title="Xoá lịch">✕</button>
+  );
+
   return (
     <div className="card">
-      <div className="card-head">
+      <div className="card-head gpp-dau">
         <h3>Theo dõi lịch tái GPP</h3>
-        <button type="button" style={nutChinh} onClick={moPopup}>➕ Thêm lịch GPP</button>
+        <button type="button" className="gpp-nut" onClick={moPopup}>➕ Thêm lịch GPP</button>
       </div>
 
       {mo && (
-        <div style={nen}>
-          <form onSubmit={luu} style={hop} role="dialog" aria-modal="true" aria-label="Thêm lịch GPP">
-            <div className="card-head">
+        <div className="gpp-nen">
+          <form onSubmit={luu} className="gpp-hop" role="dialog" aria-modal="true" aria-label="Thêm lịch GPP">
+            <div className="card-head gpp-hop-dau">
               <h3>Thêm lịch GPP</h3>
-              <button type="button" style={nutDong} onClick={dong} aria-label="Đóng" title="Đóng">✕</button>
+              <button type="button" className="gpp-dong" onClick={dong} aria-label="Đóng" title="Đóng">✕</button>
             </div>
 
-            <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
-              <label style={nhan}>
+            <div className="gpp-hop-than">
+              <label className="gpp-nhan">
                 Mã shop
-                <input style={o} value={f.ma} onChange={(e) => doi("ma", e.target.value)} inputMode="numeric" maxLength={10} placeholder="Gõ mã shop" autoFocus />
+                <input type="text" className="gpp-o" value={f.ma} onChange={(e) => doi("ma", e.target.value)} inputMode="numeric" maxLength={10} placeholder="Gõ mã shop" autoFocus />
               </label>
 
-              <div style={khungShop} aria-live="polite">
+              <div className="gpp-shop" aria-live="polite">
                 {loiShop ? (
-                  <span style={{ color: "var(--danger)" }}>{loiShop}</span>
+                  <span className="gpp-loi">{loiShop}</span>
                 ) : (
                   [["Tên shop", shop?.ten_shop], ["Vùng", shop?.vung], ["ASM", shop?.asm]].map(([ten, gia]) => (
-                    <div key={ten} style={{ display: "flex", gap: 8 }}>
-                      <span style={{ flex: "0 0 68px", color: "var(--text-600)" }}>{ten}</span>
-                      <strong style={{ color: "var(--navy-900)" }}>{gia || "—"}</strong>
+                    <div key={ten}>
+                      <span>{ten}</span>
+                      <strong>{gia || "—"}</strong>
                     </div>
                   ))
                 )}
               </div>
 
-              <label style={nhan}>
+              <label className="gpp-nhan">
                 Loại hỗ trợ
-                <select style={o} value={f.loai} onChange={(e) => doi("loai", e.target.value)}>
+                <select className="gpp-o" value={f.loai} onChange={(e) => doi("loai", e.target.value)}>
                   {LOAI.map((l) => <option key={l} value={l}>{l}</option>)}
                 </select>
               </label>
 
-              <div style={nhan}>
+              <div className="gpp-nhan">
                 <span>Ngày dự kiến</span>
-                <span style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-                  <label style={chon}><input type="radio" checked={!f.khoang} onChange={() => doi("khoang", false)} /> Ngày chính xác</label>
-                  <label style={chon}><input type="radio" checked={f.khoang} onChange={() => doi("khoang", true)} /> Từ ngày – đến ngày</label>
-                </span>
-                <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <input type="date" style={o} value={f.ngayTu} onChange={(e) => doi("ngayTu", e.target.value)} aria-label={f.khoang ? "Từ ngày" : "Ngày dự kiến"} />
-                  {f.khoang && (
-                    <>
-                      <span>–</span>
-                      <input type="date" style={o} value={f.ngayDen} min={f.ngayTu || undefined} onChange={(e) => doi("ngayDen", e.target.value)} aria-label="Đến ngày" />
-                    </>
-                  )}
-                </span>
+                <div className="gpp-kieu" role="group" aria-label="Kiểu nhập ngày">
+                  <button type="button" className={!f.khoang ? "active" : ""} aria-pressed={!f.khoang} onClick={() => doi("khoang", false)}>Ngày chính xác</button>
+                  <button type="button" className={f.khoang ? "active" : ""} aria-pressed={f.khoang} onClick={() => doi("khoang", true)}>Từ ngày – đến ngày</button>
+                </div>
+                {f.khoang ? (
+                  <div className="gpp-khoang">
+                    <label className="gpp-nhan">
+                      Từ ngày
+                      <input type="date" className="gpp-o" value={f.ngayTu} onChange={(e) => doi("ngayTu", e.target.value)} />
+                    </label>
+                    <label className="gpp-nhan">
+                      Đến ngày
+                      <input type="date" className="gpp-o" value={f.ngayDen} min={f.ngayTu || undefined} onChange={(e) => doi("ngayDen", e.target.value)} />
+                    </label>
+                  </div>
+                ) : (
+                  <input type="date" className="gpp-o" value={f.ngayTu} onChange={(e) => doi("ngayTu", e.target.value)} aria-label="Ngày dự kiến" />
+                )}
               </div>
 
-              {loiLuu && <span style={{ color: "var(--danger)", fontSize: 13 }}>{loiLuu}</span>}
+              {loiLuu && <span className="gpp-loi">{loiLuu}</span>}
+            </div>
 
-              <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-                <button type="button" style={nutPhu} onClick={dong}>Huỷ</button>
-                <button type="submit" style={{ ...nutChinh, opacity: duDieuKien && !dangLuu ? 1 : 0.5 }} disabled={!duDieuKien || dangLuu}>
-                  {dangLuu ? "Đang lưu..." : "Lưu"}
-                </button>
-              </div>
+            <div className="gpp-hop-chan">
+              <button type="button" className="gpp-nut gpp-phu" onClick={dong}>Huỷ</button>
+              <button type="submit" className="gpp-nut" disabled={!duDieuKien || dangLuu}>{dangLuu ? "Đang lưu..." : "Lưu"}</button>
             </div>
           </form>
         </div>
       )}
 
-      <div style={{ overflowX: "auto" }}>
-        {loi ? (
-          <div style={trong}>{loi}</div>
-        ) : !rows ? (
-          <div style={trong}>Đang tải...</div>
-        ) : !rows.length ? (
-          <div style={trong}>Chưa có lịch nào.</div>
-        ) : (
-          <table style={{ fontSize: 13 }}>
-            <thead>
-              <tr>
-                <th>Mã shop</th><th>Tên shop</th><th>Vùng</th><th>ASM</th><th>Loại hỗ trợ</th><th>Ngày dự kiến</th><th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id}>
-                  <td><strong>{r.ma_shop}</strong></td>
-                  <td style={{ textAlign: "left", minWidth: 220 }}>{r.ten_shop}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>{r.vung}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>{r.asm}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>{r.loai}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>{fmtDate(r.ngay_tu)}{r.ngay_den ? ` – ${fmtDate(r.ngay_den)}` : ""}</td>
-                  <td>
-                    {r.duoc_xoa && (
-                      <button type="button" style={nutXoa} onClick={() => xoa(r)} aria-label={`Xoá lịch shop ${r.ma_shop}`} title="Xoá lịch">✕</button>
-                    )}
-                  </td>
+      {loi ? (
+        <div className="gpp-trong">{loi}</div>
+      ) : !rows ? (
+        <div className="gpp-trong">Đang tải...</div>
+      ) : !rows.length ? (
+        <div className="gpp-trong">Chưa có lịch nào.</div>
+      ) : (
+        <>
+          {/* PC: bảng */}
+          <div className="gpp-bang">
+            <table style={{ fontSize: 13 }}>
+              <thead>
+                <tr>
+                  <th>Mã shop</th><th>Tên shop</th><th>Vùng</th><th>ASM</th><th>Loại hỗ trợ</th><th>Ngày dự kiến</th><th></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id}>
+                    <td><strong>{r.ma_shop}</strong></td>
+                    <td style={{ textAlign: "left", minWidth: 160 }}>{r.ten_shop}</td>
+                    <td>{r.vung}</td>
+                    <td>{r.asm}</td>
+                    <td>{r.loai}</td>
+                    <td>
+                      <span style={{ whiteSpace: "nowrap" }}>{fmtDate(r.ngay_tu)}</span>
+                      {r.ngay_den && <> <span style={{ whiteSpace: "nowrap" }}>– {fmtDate(r.ngay_den)}</span></>}
+                    </td>
+                    <td>{nutXoaDong(r)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {/* Điện thoại: mỗi lịch 1 thẻ, không phải cuộn ngang */}
+          <ul className="gpp-the">
+            {rows.map((r) => (
+              <li key={r.id}>
+                <div className="gpp-the-dong1">
+                  <span className="gpp-loai">{r.loai}</span>
+                  {nutXoaDong(r)}
+                </div>
+                <div className="gpp-the-ngay">{ngayHien(r)}</div>
+                <div className="gpp-the-ten"><strong>{r.ma_shop}</strong> · {r.ten_shop}</div>
+                <div className="gpp-the-phu">{r.vung || "—"} · ASM: {r.asm || "—"}</div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }
-
-const nutChinh = { padding: "8px 18px", borderRadius: 8, border: "none", background: "var(--navy-800)", color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer" };
-const nutPhu = { ...nutChinh, background: "#fff", color: "var(--text-600)", border: "1px solid var(--border)" };
-const nen = { position: "fixed", inset: 0, background: "rgba(15,23,42,0.45)", zIndex: 1000, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "8vh 16px 16px", overflowY: "auto" };
-const hop = { width: "100%", maxWidth: 460, background: "#fff", borderRadius: 14, boxShadow: "0 20px 50px rgba(15,23,42,0.3)", textAlign: "left" };
-const nutDong = { border: "none", background: "transparent", color: "var(--text-600)", fontSize: 18, lineHeight: 1, cursor: "pointer", padding: "4px 6px", margin: "-4px -6px -4px 0" };
-const khungShop = { background: "#F6F8FC", border: "1px solid var(--border)", borderRadius: 8, padding: "10px 12px", fontSize: 13, display: "flex", flexDirection: "column", gap: 4 };
-const nutXoa = { border: "none", background: "transparent", color: "var(--danger)", fontSize: 14, fontWeight: 700, cursor: "pointer", padding: "4px 8px" };
-const nhan = { display: "flex", flexDirection: "column", gap: 6, fontSize: 12.5, fontWeight: 600, color: "var(--text-600)" };
-const chon = { display: "inline-flex", alignItems: "center", gap: 4, fontWeight: 500, cursor: "pointer" };
-const o = { width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border)", fontSize: 13.5, background: "#fff" };
-const trong = { padding: "18px 20px", fontSize: 13.5, color: "var(--text-600)" };
