@@ -231,7 +231,7 @@ export default function LichTaiGppTab() {
 
       <div className="gpp-tabs" role="tablist">
         {TRANG_THAI.map((t) => (
-          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={tab === t.key ? "active" : ""} onClick={() => doiTab(t.key)}>
+          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={`gpp-tab-${t.key}${tab === t.key ? " active" : ""}`} onClick={() => doiTab(t.key)}>
             {t.ten}{rows && <span>{rows.filter((r) => r.trang_thai === t.key).length}</span>}
           </button>
         ))}

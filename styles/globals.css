@@ -671,11 +671,14 @@ body.tet-login-on .login-card{position:relative; z-index:901;} /* dê và hoa r�
 .gpp-tac-vu button.gpp-chinh{background:var(--navy-800); border-color:var(--navy-800); color:#fff;}
 .gpp-tac-vu button.gpp-xong{background:#3D8B21; border-color:#3D8B21;}
 .gpp-tac-vu button:disabled{opacity:.5; cursor:default;}
-.gpp-tabs{display:flex; gap:4px; padding:0 14px; border-bottom:1px solid var(--border);}
-.gpp-tabs button{display:flex; align-items:center; gap:6px; padding:11px 14px 9px; border:0; border-bottom:3px solid transparent; background:transparent; font-family:inherit; font-size:13.5px; font-weight:700; color:var(--text-600); white-space:nowrap; cursor:pointer; touch-action:manipulation;}
-.gpp-tabs button.active{border-bottom-color:var(--navy-800); color:var(--navy-900);}
-.gpp-tabs button span{min-width:20px; padding:1px 6px; border-radius:10px; background:#EEF1F7; font-size:11.5px; line-height:1.5;}
-.gpp-tabs button.active span{background:var(--navy-800); color:#fff;}
+/* 3 nút trạng thái 3 màu: Lịch mới = cam, Đã nhận = xanh dương, Hoàn tất = xanh lá. Đang chọn = tô đặc. */
+.gpp-tabs{display:flex; flex-wrap:wrap; gap:8px; padding:12px 14px; border-bottom:1px solid var(--border);}
+.gpp-tabs button{display:flex; align-items:center; justify-content:center; gap:8px; min-width:140px; padding:9px 16px; border:1.5px solid var(--vien); border-radius:10px; background:var(--nhat); font-family:inherit; font-size:13.5px; font-weight:700; color:var(--chu); white-space:nowrap; cursor:pointer; touch-action:manipulation;}
+.gpp-tabs button.active{background:var(--mau); border-color:var(--mau); color:#fff; box-shadow:0 2px 8px rgba(15,23,42,.18);}
+.gpp-tabs button span{min-width:22px; padding:1px 6px; border-radius:11px; background:#fff; font-size:11.5px; line-height:1.55; color:var(--chu);}
+.gpp-tabs .gpp-tab-moi{--mau:#D96500; --chu:#B45309; --nhat:#FFF3E6; --vien:#F8CF9F;}
+.gpp-tabs .gpp-tab-da_nhan{--mau:#1D63D8; --chu:#1A4FAE; --nhat:#EAF1FD; --vien:#B7CFF5;}
+.gpp-tabs .gpp-tab-hoan_tat{--mau:#2E8B27; --chu:#256F1F; --nhat:#EBF6E9; --vien:#BBDFB6;}
 .gpp-cua-toi{background:#F3F8FF;}
 /* màn hình PC hẹp: nút Sửa / Xoá chỉ còn biểu tượng để bảng không bị che cột cuối */
 @media (min-width:641px) and (max-width:1200px){
@@ -702,8 +705,8 @@ body.tet-login-on .login-card{position:relative; z-index:901;} /* dê và hoa r�
   .gpp-dau{padding:12px;}
   .gpp-dau h3{display:none;} /* tên tab phía trên đã ghi rồi */
   .gpp-dau .gpp-nut{width:100%; min-height:48px; border-radius:12px; font-size:15px;}
-  .gpp-tabs{padding:0 6px;}
-  .gpp-tabs button{flex:1; justify-content:center; min-height:48px; padding:8px 4px 6px;}
+  .gpp-tabs{flex-wrap:nowrap; gap:6px; padding:10px 12px;}
+  .gpp-tabs button{flex:1 1 0; min-width:0; min-height:46px; gap:5px; padding:6px 4px; font-size:13px; border-radius:12px;}
 
   /* Popup dạng tấm trượt từ đáy: ô nhập + nút to, nút Lưu luôn trong tầm ngón tay */
   .gpp-nen{align-items:flex-end; padding:0; overflow:hidden;}
