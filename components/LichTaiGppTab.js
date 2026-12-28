@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { getShopGpp, getLichGpp, themLichGpp, suaLichGpp, xoaLichGpp, nhanLichGpp, hoanTatLichGpp, getLienHeGpp } from "../lib/api";
+import { useEffect, useRef, useState } from "react";
+import { getShopGpp, getLichGpp, themLichGpp, suaLichGpp, xoaLichGpp, nhanLichGpp, hoanTatLichGpp, getLienHeGpp, taiExcelLichGpp } from "../lib/api";
 import { fmtDate } from "./TruyThuCards";
 import { EmailCopy } from "./TraCuuVer2";
 
@@ -56,8 +56,45 @@ export default function LichTaiGppTab() {
   const [dangGui, setDangGui] = useState(null); // id dòng đang bấm Nhận / Hoàn tất
   const [lh, setLh] = useState(null); // popup liên hệ: { id, data, loi }
 
-  const tai = () => getLichGpp().then((r) => { setRows(r.rows); setChuaCoVp(r.chua_co_vp); setLoi(""); }).catch((e) => setLoi(e.message || "Không tải được danh sách"));
+  // Tab Hoàn tất chỉ tải 10 ngày gần nhất; kéo xuống cuối thì xin thêm (server trả ngay_tiep = số ngày của lần sau).
+  const [kho, setKho] = useState({ tong: 0, ngayTiep: null, ngay: 10, duocTai: false });
+  const [dangTaiThem, setDangTaiThem] = useState(false);
+  const [dangXuat, setDangXuat] = useState(false);
+  const ngayXem = useRef(10);
+  const lanTai = useRef(0);
+  const khoaThem = useRef(false);
+  const cuoi = useRef(null);
+
+  const tai = () => {
+    const lan = ++lanTai.current;
+    const ngay = ngayXem.current;
+    return getLichGpp(ngay).then((r) => {
+      if (lan !== lanTai.current) return; // đã có lần tải mới hơn
+      setRows(r.rows); setChuaCoVp(r.chua_co_vp); setLoi("");
+      setKho({ tong: r.tong_hoan_tat, ngayTiep: r.ngay_tiep, ngay, duocTai: r.duoc_tai });
+    }).catch((e) => { if (lan === lanTai.current) setLoi(e.message || "Không tải được danh sách"); });
+  };
   useEffect(() => { tai(); }, []);
+
+  const xemThem = () => {
+    if (khoaThem.current || !kho.ngayTiep) return;
+    khoaThem.current = true;
+    setDangTaiThem(true);
+    ngayXem.current = kho.ngayTiep;
+    tai().finally(() => { khoaThem.current = false; setDangTaiThem(false); });
+  };
+  useEffect(() => {
+    if (tab !== "hoan_tat" || !kho.ngayTiep) return;
+    const cuon = () => { if (cuoi.current && cuoi.current.getBoundingClientRect().top <= window.innerHeight + 40) xemThem(); };
+    window.addEventListener("scroll", cuon, { capture: true, passive: true });
+    return () => window.removeEventListener("scroll", cuon, { capture: true });
+  }, [tab, kho.ngayTiep]);
+
+  async function xuatExcel() {
+    setDangXuat(true);
+    try { await taiExcelLichGpp(); } catch (e) { window.alert(e.message || "Không tải được file"); }
+    setDangXuat(false);
+  }
 
   // Gõ mã shop -> tự nạp Tên shop / Vùng / ASM (đợi ngừng gõ 0,35s).
   const ma = f.ma.trim();
@@ -134,7 +171,7 @@ export default function LichTaiGppTab() {
     }
   }
 
-  const doiTab = (k) => { setTab(k); tai(); }; // tải lại để thấy người khác vừa nhận / hoàn tất
+  const doiTab = (k) => { ngayXem.current = 10; setTab(k); tai(); }; // tải lại để thấy người khác vừa nhận / hoàn tất
 
   // Bấm Nhận / Hoàn tất (hỏi lại vì không hoàn tác được); lỗi (vd người khác vừa nhận trước) thì báo rồi tải lại.
   async function chuyen(r, goi, cauHoi) {
@@ -182,7 +219,12 @@ export default function LichTaiGppTab() {
     <div className="card">
       <div className="card-head gpp-dau">
         <h3>Theo dõi lịch tái GPP</h3>
-        <button type="button" className="gpp-nut" onClick={moPopup}>➕ Thêm lịch GPP</button>
+        <div className="gpp-dau-nut">
+          {kho.duocTai && (
+            <button type="button" className="gpp-nut gpp-phu" onClick={xuatExcel} disabled={dangXuat}>{dangXuat ? "Đang tải..." : "⬇ Tải Excel"}</button>
+          )}
+          <button type="button" className="gpp-nut" onClick={moPopup}>➕ Thêm lịch GPP</button>
+        </div>
       </div>
 
       {mo && (
@@ -258,7 +300,7 @@ export default function LichTaiGppTab() {
       <div className="gpp-tabs" role="tablist">
         {TRANG_THAI.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={`gpp-tab-${t.key}${tab === t.key ? " active" : ""}`} onClick={() => doiTab(t.key)}>
-            {t.ten}{rows && <span>{rows.filter((r) => r.trang_thai === t.key).length}</span>}
+            {t.ten}{rows && <span>{t.key === "hoan_tat" ? kho.tong : rows.filter((r) => r.trang_thai === t.key).length}</span>}
           </button>
         ))}
       </div>
@@ -305,6 +347,7 @@ export default function LichTaiGppTab() {
         <div className="gpp-trong">
           {chuaCoVp && tab !== "hoan_tat"
             ? "Tài khoản chưa khai Khu vực làm việc (VP HCM / VP HNI) nên chưa thấy lịch ở tab này. Nhờ admin khai giúp ở mục Quản lý tài khoản."
+            : tab === "hoan_tat" && kho.tong ? `Chưa có lịch nào hoàn tất trong ${kho.ngay} ngày qua.`
             : TRANG_THAI.find((t) => t.key === tab).trong}
         </div>
       ) : (
@@ -372,6 +415,15 @@ export default function LichTaiGppTab() {
             ))}
           </ul>
         </>
+      )}
+
+      {tab === "hoan_tat" && rows && !loi && kho.tong > 0 && (
+        <div className="gpp-them" ref={cuoi}>
+          <span>Đang hiện lịch hoàn tất trong {kho.ngay} ngày gần nhất</span>
+          {kho.ngayTiep && (
+            <button type="button" className="gpp-nut gpp-phu" onClick={xemThem} disabled={dangTaiThem}>{dangTaiThem ? "Đang tải..." : "Xem thêm ↓"}</button>
+          )}
+        </div>
       )}
     </div>
   );
