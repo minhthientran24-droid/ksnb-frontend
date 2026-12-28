@@ -1,20 +1,32 @@
 import { useEffect, useState } from "react";
-import { getShopGpp, getLichGpp, themLichGpp, suaLichGpp, xoaLichGpp } from "../lib/api";
+import { getShopGpp, getLichGpp, themLichGpp, suaLichGpp, xoaLichGpp, nhanLichGpp, hoanTatLichGpp } from "../lib/api";
 import { fmtDate } from "./TruyThuCards";
 
 // Tab "Theo dõi lịch tái GPP" (chốt 28/12). Máy chủ: backend/app/routers/ho_tro_gpp.py.
 const LOAI = ["Tái GPP", "Kiểm Tra Đột Xuất", "Khác"];
 const TRONG = { ma: "", loai: LOAI[0], khoang: false, ngayTu: "", ngayDen: "" };
+// Trạng thái: Lịch mới (chưa ai nhận) -> Đã nhận -> Hoàn tất. Mọi user đều xem được mọi lịch.
+const TRANG_THAI = [
+  { key: "moi", ten: "Lịch mới", trong: "Chưa có lịch mới nào." },
+  { key: "da_nhan", ten: "Đã nhận", trong: "Chưa có lịch nào đang xử lý." },
+  { key: "hoan_tat", ten: "Hoàn tất", trong: "Chưa có lịch nào hoàn tất." },
+];
 
 // Cột "Ngày đến lịch" = ngày dự kiến - hôm nay (giờ Việt Nam). Lịch nhập khoảng ngày: trong khoảng đó tính là "Hôm nay".
 const homNayVn = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date()); // "2026-12-28"
 const soNgay = (tu, den) => Math.round((Date.parse(den) - Date.parse(tu)) / 86400000);
-function NgayDenLich({ r, homNay }) {
+// Số ngày đến lịch: > 0 còn N ngày, 0 hôm nay, < 0 đã qua.
+const conNgay = (r, homNay) => {
   const con = soNgay(homNay, r.ngay_tu);
-  if (con > 0) return <span className={con <= 2 ? "gpp-con gpp-gap" : "gpp-con"}>Còn {con} ngày</span>; // còn 2 - 1 ngày + "Hôm nay": màu đỏ
+  if (con > 0) return con;
   const qua = soNgay(r.ngay_den || r.ngay_tu, homNay);
-  if (qua > 0) return <span className="gpp-con gpp-qua">Đã qua {qua} ngày</span>;
-  return <span className="gpp-con gpp-gap">Hôm nay</span>;
+  return qua > 0 ? -qua : 0;
+};
+function NgayDenLich({ r, homNay }) {
+  const con = conNgay(r, homNay);
+  if (con < 0) return <span className="gpp-con gpp-qua">Đã qua {-con} ngày</span>;
+  if (con === 0) return <span className="gpp-con gpp-gap">Hôm nay</span>;
+  return <span className={con <= 2 ? "gpp-con gpp-gap" : "gpp-con"}>Còn {con} ngày</span>; // còn 2 - 1 ngày + "Hôm nay": màu đỏ
 }
 
 export default function LichTaiGppTab() {
@@ -27,6 +39,8 @@ export default function LichTaiGppTab() {
   const [loiShop, setLoiShop] = useState("");
   const [loiLuu, setLoiLuu] = useState("");
   const [dangLuu, setDangLuu] = useState(false);
+  const [tab, setTab] = useState("moi");
+  const [dangGui, setDangGui] = useState(null); // id dòng đang bấm Nhận / Hoàn tất
 
   const tai = () => getLichGpp().then((r) => { setRows(r.rows); setLoi(""); }).catch((e) => setLoi(e.message || "Không tải được danh sách"));
   useEffect(() => { tai(); }, []);
@@ -79,6 +93,7 @@ export default function LichTaiGppTab() {
       const body = { ma_shop: shop.ma_shop, loai: f.loai, ngay_tu: f.ngayTu, ngay_den: f.khoang ? f.ngayDen : null };
       await (sua ? suaLichGpp(sua.id, body) : themLichGpp(body));
       await tai();
+      if (!sua) setTab("moi"); // lịch vừa thêm nằm ở tab Lịch mới
       dong();
     } catch (err) {
       setLoiLuu(err.message || "Không lưu được");
@@ -97,15 +112,48 @@ export default function LichTaiGppTab() {
     }
   }
 
+  const doiTab = (k) => { setTab(k); tai(); }; // tải lại để thấy người khác vừa nhận / hoàn tất
+
+  // Bấm Nhận / Hoàn tất (hỏi lại vì không hoàn tác được); lỗi (vd người khác vừa nhận trước) thì báo rồi tải lại.
+  async function chuyen(r, goi, cauHoi) {
+    if (dangGui || !window.confirm(cauHoi)) return;
+    setDangGui(r.id);
+    try {
+      await goi(r.id);
+    } catch (err) {
+      alert(err.message || "Không thực hiện được");
+    }
+    await tai();
+    setDangGui(null);
+  }
+  const nhan = (r) => chuyen(r, nhanLichGpp, `Nhận xử lý lịch "${r.loai}" của shop ${r.ma_shop} - ${r.ten_shop}?`);
+  const hoanTat = (r) => chuyen(r, hoanTatLichGpp, `Xác nhận đã HOÀN TẤT lịch "${r.loai}" của shop ${r.ma_shop} - ${r.ten_shop}?`);
+
   const ngayHien = (r) => `${fmtDate(r.ngay_tu)}${r.ngay_den ? ` – ${fmtDate(r.ngay_den)}` : ""}`;
   const homNay = homNayVn();
-  // Nút Sửa / Xoá: chỉ người đã thêm lịch đó thấy; admin / super admin thấy ở mọi dòng.
-  const nutTacVu = (r) => r.duoc_sua && (
+  // Tab "Đã nhận": lịch của mình lên trên; trong mỗi nhóm (và ở "Lịch mới") ngày đến lịch ngắn nhất lên trên. "Hoàn tất": vừa xong lên trên.
+  const theoNgay = (a, b) => conNgay(a, homNay) - conNgay(b, homNay) || a.ngay_tu.localeCompare(b.ngay_tu) || a.id - b.id;
+  const sapXep = {
+    moi: theoNgay,
+    da_nhan: (a, b) => Number(b.cua_toi) - Number(a.cua_toi) || theoNgay(a, b),
+    hoan_tat: (a, b) => (b.luc_hoan_tat || "").localeCompare(a.luc_hoan_tat || ""),
+  };
+  const trongTab = (rows || []).filter((r) => r.trang_thai === tab).sort(sapXep[tab]);
+
+  // Nhận: mọi user. Hoàn tất: người đã nhận hoặc admin. Sửa / Xoá: người đã thêm lịch đó hoặc admin.
+  const nutTacVu = (r) => (r.trang_thai === "moi" || r.duoc_hoan_tat || r.duoc_sua) && (
     <div className="gpp-tac-vu">
-      <button type="button" onClick={() => moSua(r)} aria-label={`Sửa lịch shop ${r.ma_shop}`} title="Sửa">✏️<span className="gpp-chu"> Sửa</span></button>
-      <button type="button" className="gpp-xoa" onClick={() => xoa(r)} aria-label={`Xoá lịch shop ${r.ma_shop}`} title="Xoá">🗑️<span className="gpp-chu"> Xoá</span></button>
+      {r.trang_thai === "moi" && <button type="button" className="gpp-chinh" disabled={dangGui === r.id} onClick={() => nhan(r)}>Nhận</button>}
+      {r.duoc_hoan_tat && <button type="button" className="gpp-chinh gpp-xong" disabled={dangGui === r.id} onClick={() => hoanTat(r)}>Hoàn tất</button>}
+      {r.duoc_sua && (
+        <>
+          <button type="button" onClick={() => moSua(r)} aria-label={`Sửa lịch shop ${r.ma_shop}`} title="Sửa">✏️<span className="gpp-chu"> Sửa</span></button>
+          <button type="button" className="gpp-xoa" onClick={() => xoa(r)} aria-label={`Xoá lịch shop ${r.ma_shop}`} title="Xoá">🗑️<span className="gpp-chu"> Xoá</span></button>
+        </>
+      )}
     </div>
   );
+  const xongLuc = (r) => `${fmtDate(r.ngay_hoan_tat)}${r.nguoi_hoan_tat && r.nguoi_hoan_tat !== r.nguoi_nhan ? ` · ${r.nguoi_hoan_tat}` : ""}`;
 
   return (
     <div className="card">
@@ -181,34 +229,48 @@ export default function LichTaiGppTab() {
         </div>
       )}
 
+      <div className="gpp-tabs" role="tablist">
+        {TRANG_THAI.map((t) => (
+          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={tab === t.key ? "active" : ""} onClick={() => doiTab(t.key)}>
+            {t.ten}{rows && <span>{rows.filter((r) => r.trang_thai === t.key).length}</span>}
+          </button>
+        ))}
+      </div>
+
       {loi ? (
         <div className="gpp-trong">{loi}</div>
       ) : !rows ? (
         <div className="gpp-trong">Đang tải...</div>
-      ) : !rows.length ? (
-        <div className="gpp-trong">Chưa có lịch nào.</div>
+      ) : !trongTab.length ? (
+        <div className="gpp-trong">{TRANG_THAI.find((t) => t.key === tab).trong}</div>
       ) : (
         <>
           {/* PC: bảng */}
           <div className="gpp-bang">
-            <table style={{ fontSize: 13 }}>
+            <table>
               <thead>
                 <tr>
-                  <th>Vùng</th><th>Shop</th><th>ASM</th><th>Loại hỗ trợ</th><th>Ngày dự kiến</th><th>Ngày đến lịch</th><th></th>
+                  <th>Vùng</th><th>Shop</th><th>ASM</th><th>Loại hỗ trợ</th><th>Ngày dự kiến</th>
+                  {tab !== "hoan_tat" && <th>Ngày đến lịch</th>}
+                  {tab !== "moi" && <th>Người nhận</th>}
+                  {tab === "hoan_tat" && <th>Ngày hoàn tất</th>}
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id}>
+                {trongTab.map((r) => (
+                  <tr key={r.id} className={tab === "da_nhan" && r.cua_toi ? "gpp-cua-toi" : ""}>
                     <td style={{ whiteSpace: "nowrap" }}>{r.vung}</td>
-                    <td style={{ textAlign: "left", minWidth: 150 }}><strong>{r.ma_shop}</strong> - {r.ten_shop}</td>
+                    <td className="gpp-cot-shop"><strong>{r.ma_shop}</strong> - {r.ten_shop}</td>
                     <td>{r.asm}</td>
                     <td style={{ whiteSpace: "nowrap" }}>{r.loai}</td>
                     <td>
                       <span style={{ whiteSpace: "nowrap" }}>{fmtDate(r.ngay_tu)}</span>
                       {r.ngay_den && <> <span style={{ whiteSpace: "nowrap" }}>– {fmtDate(r.ngay_den)}</span></>}
                     </td>
-                    <td><NgayDenLich r={r} homNay={homNay} /></td>
+                    {tab !== "hoan_tat" && <td><NgayDenLich r={r} homNay={homNay} /></td>}
+                    {tab !== "moi" && <td><strong>{r.nguoi_nhan}</strong></td>}
+                    {tab === "hoan_tat" && <td>{xongLuc(r)}</td>}
                     <td>{nutTacVu(r)}</td>
                   </tr>
                 ))}
@@ -217,8 +279,8 @@ export default function LichTaiGppTab() {
           </div>
           {/* Điện thoại: mỗi lịch 1 thẻ, không phải cuộn ngang */}
           <ul className="gpp-the">
-            {rows.map((r) => (
-              <li key={r.id}>
+            {trongTab.map((r) => (
+              <li key={r.id} className={tab === "da_nhan" && r.cua_toi ? "gpp-cua-toi" : ""}>
                 <div className="gpp-the-dong1">
                   <strong className="gpp-the-vung">{r.vung || "—"}</strong>
                   <span className="gpp-loai">{r.loai}</span>
@@ -226,10 +288,13 @@ export default function LichTaiGppTab() {
                 <div className="gpp-the-ten"><strong>{r.ma_shop}</strong> - {r.ten_shop}</div>
                 <div className="gpp-the-ngay">
                   <span>{ngayHien(r)}</span>
-                  <NgayDenLich r={r} homNay={homNay} />
+                  {tab === "hoan_tat" ? <span className="gpp-con gpp-qua">✓ {xongLuc(r)}</span> : <NgayDenLich r={r} homNay={homNay} />}
                 </div>
                 <div className="gpp-the-chan">
-                  <span className="gpp-the-phu">ASM: {r.asm || "—"}</span>
+                  <span className="gpp-the-phu">
+                    ASM: {r.asm || "—"}
+                    {r.nguoi_nhan && <><br />Người nhận: <strong>{r.nguoi_nhan}</strong></>}
+                  </span>
                   {nutTacVu(r)}
                 </div>
               </li>
