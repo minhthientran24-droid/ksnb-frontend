@@ -230,6 +230,7 @@ export default function LichTaiGppTab() {
   const xemLienHe = tab === "da_nhan"; // tab Đã nhận: bấm dòng để xem liên hệ, thông tin ASM chỉ hiện trong đó
   // Tab Đã nhận: chừa 1 dòng trống giữa lịch của mình (ở trên) và lịch người khác nhận
   const chiaO = (r, i) => xemLienHe && i > 0 && trongTab[i - 1].cua_toi && !r.cua_toi;
+  const bamDuoc = (r) => xemLienHe && r.cua_toi; // chỉ lịch mình nhận mới mở được liên hệ
   const xongLuc = (r) => `${fmtDate(r.ngay_hoan_tat)}${r.nguoi_hoan_tat && r.nguoi_hoan_tat !== r.nguoi_nhan ? ` · ${r.nguoi_hoan_tat}` : ""}`;
 
   return (
@@ -409,10 +410,10 @@ export default function LichTaiGppTab() {
                 {trongTab.map((r, i) => (
                   <Fragment key={r.id}>
                   {chiaO(r, i) && <tr className="gpp-ngan" aria-hidden="true"><td colSpan={8} /></tr>}
-                  <tr className={xemLienHe ? `gpp-bam${r.cua_toi ? " gpp-cua-toi" : ""}` : ""} onClick={xemLienHe ? () => moLienHe(r) : undefined}>
+                  <tr className={bamDuoc(r) ? "gpp-bam gpp-cua-toi" : ""} onClick={bamDuoc(r) ? () => moLienHe(r) : undefined}>
                     <td style={{ whiteSpace: "nowrap" }}>{r.vung}</td>
                     <td className="gpp-cot-shop">
-                      {xemLienHe ? (
+                      {bamDuoc(r) ? (
                         <button type="button" className="gpp-lien-ket" title="Xem liên hệ ASM / Quản lý"><strong>{r.ma_shop}</strong> - {r.ten_shop}</button>
                       ) : (
                         <><strong>{r.ma_shop}</strong> - {r.ten_shop}</>
@@ -444,7 +445,7 @@ export default function LichTaiGppTab() {
             {trongTab.map((r, i) => (
               <Fragment key={r.id}>
               {chiaO(r, i) && <li className="gpp-ngan" aria-hidden="true" />}
-              <li className={xemLienHe ? `gpp-bam${r.cua_toi ? " gpp-cua-toi" : ""}` : ""} onClick={xemLienHe ? () => moLienHe(r) : undefined}>
+              <li className={bamDuoc(r) ? "gpp-bam gpp-cua-toi" : ""} onClick={bamDuoc(r) ? () => moLienHe(r) : undefined}>
                 <div className="gpp-the-dong1">
                   <strong className="gpp-the-vung">{r.vung || "—"}</strong>
                   <span className="gpp-loai">{r.loai}</span>
@@ -464,7 +465,7 @@ export default function LichTaiGppTab() {
                   <span className="gpp-the-phu">
                     {!xemLienHe && <>ASM: {r.asm || "—"}{r.nguoi_nhan && <br />}</>}
                     {r.nguoi_nhan && <>Người nhận: <strong>{r.nguoi_nhan}</strong></>}
-                    {xemLienHe && <><br /><button type="button" className="gpp-lien-ket">Xem liên hệ ›</button></>}
+                    {bamDuoc(r) && <><br /><button type="button" className="gpp-lien-ket">Xem liên hệ ›</button></>}
                   </span>
                   {nutTacVu(r)}
                 </div>
