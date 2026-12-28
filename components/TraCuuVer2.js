@@ -281,6 +281,7 @@ function KiemKeGanNhat({ kk }) {
   return (
     <div className="ttv2-kk">
       <div>Kiểm kê gần nhất: <strong>{fmtDate(kk.ngay)}</strong> <em className={kk.trang_thai === "Đã kiểm" ? "da" : "dang"}>{kk.trang_thai}</em></div>
+      {kk.nguoi_kiem_ke && <div className="ttv2-kk-dong"><span>Người kiểm kê</span><strong>{kk.nguoi_kiem_ke}</strong></div>}
       {gia.map(([ten, v]) => (
         <div className="ttv2-kk-dong" key={ten}><span>{ten}</span><strong style={moneyStyle(v)}>{fmtMoney(v)}</strong></div>
       ))}
