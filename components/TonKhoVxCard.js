@@ -71,7 +71,7 @@ export default function TonKhoVxCard() {
       </div>
       <div className="card-body" style={{ padding: "16px 20px", display: open ? undefined : "none" }}>
         <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
-          File mẫu <strong>TonKhoProductItem</strong> (.csv hoặc .xlsx, cùng mẫu với Hỗ trợ kiểm kê shop VX), <strong>một file chứa được nhiều shop</strong>.
+          File mẫu <strong>Realtime_Inventory_Reporting</strong> (.xlsx hoặc .csv), <strong>một file chứa được nhiều shop</strong>.
           Shop Vaccine có Ngày kiểm trùng ngày dữ liệu sẽ tải được <strong>DS Kiểm Kê</strong> ở Theo dõi kiểm kê › Đang kiểm.
         </p>
         <div style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "center", marginBottom: 12, fontSize: 13 }}>
