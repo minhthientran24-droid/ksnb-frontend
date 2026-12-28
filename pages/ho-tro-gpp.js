@@ -1,9 +1,10 @@
 import { useState } from "react";
 import Layout from "../components/Layout";
 import LichTaiGppTab from "../components/LichTaiGppTab";
+import KiemKeRsa2Tab from "../components/KiemKeRsa2Tab";
 
 // "Hỗ Trợ GPP" (chốt 28/12) — mở cho MỌI loại user (không phân quyền, xem Layout.js + Sidebar.js).
-// Tab "Kiểm kê - RSA2" mới dựng khung; nội dung + công thức sẽ được bổ sung sau theo mô tả.
+// Tab "Kiểm kê - RSA2": tạo phiếu + link kiểm trên điện thoại (pages/kiem-rsa2/[token].js).
 const TABS = [
   { key: "lich-tai-gpp", label: "Theo dõi lịch tái GPP" },
   { key: "kiem-ke-rsa2", label: "Kiểm kê - RSA2" },
@@ -11,7 +12,6 @@ const TABS = [
 
 export default function HoTroGppPage() {
   const [tab, setTab] = useState(TABS[0].key);
-  const current = TABS.find((t) => t.key === tab);
   return (
     <Layout crumb="Hỗ Trợ GPP">
       <div className="page-head">
@@ -26,16 +26,7 @@ export default function HoTroGppPage() {
         ))}
       </div>
 
-      {tab === "lich-tai-gpp" ? (
-        <LichTaiGppTab />
-      ) : (
-        <div className="card">
-          <div className="card-head"><h3>{current.label}</h3></div>
-          <div className="card-body" style={{ padding: "18px 20px", color: "var(--text-600)", fontSize: 13.5 }}>
-            Nội dung đang được xây dựng.
-          </div>
-        </div>
-      )}
+      {tab === "lich-tai-gpp" ? <LichTaiGppTab /> : <KiemKeRsa2Tab />}
     </Layout>
   );
 }

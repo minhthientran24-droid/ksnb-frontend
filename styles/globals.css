@@ -771,3 +771,62 @@ textarea.gpp-o{resize:vertical; line-height:1.45;}
   .gpp-the-ten{font-size:13px; line-height:1.45; color:var(--text-900);}
   .gpp-the-phu{font-size:13px; color:var(--text-600);}
 }
+
+/* ===== Hỗ Trợ GPP > Kiểm kê - RSA2 (chốt 28/12) ===== */
+.rsa-phieu{list-style:none; margin:0; padding:0;}
+.rsa-phieu li{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; padding:13px 20px; border-top:1px solid var(--border);}
+.rsa-phieu li:first-child{border-top:0;}
+.rsa-phieu-tt{flex:1 1 280px; min-width:0; font-size:15px; color:var(--text-900);}
+.rsa-phieu-tt small{display:block; margin-top:3px; font-size:12px; color:var(--text-600);}
+.rsa-da-khoa{margin-left:8px; padding:1px 8px; border-radius:20px; background:#FDE8E8; font-size:11.5px; font-weight:700; color:var(--danger);}
+.gpp-tac-vu a{padding:5px 10px; border:1px solid var(--border); border-radius:8px; background:#fff; font-size:12.5px; font-weight:700; color:var(--navy-800); white-space:nowrap;}
+.gpp-nen > .rsa-hop-xem{max-width:860px;}
+.rsa-xem{padding:0 0 8px; overflow:auto; max-height:70vh; font-size:13.5px;}
+.rsa-xem > span{display:block; padding:16px 20px;}
+@media (max-width:640px){
+  .rsa-phieu li{padding:12px 14px;}
+  .rsa-phieu .gpp-tac-vu{justify-content:flex-start; width:100%; gap:8px;}
+  .rsa-phieu .gpp-tac-vu button, .rsa-phieu .gpp-tac-vu a{display:inline-flex; align-items:center; min-height:40px; padding:0 12px; font-size:12.5px; border-radius:10px;}
+  .rsa-phieu-tt{flex-basis:100%; font-size:13px;}
+  .rsa-xem table{font-size:12.5px;}
+  .rsa-xem th, .rsa-xem td{padding:7px 5px;}
+}
+
+/* Trang kiểm trên điện thoại (/kiem-rsa2/<token>). Ô nhập để 16px: iPhone không tự phóng to khi chạm vào. */
+.rsa-trang{max-width:520px; min-height:100dvh; margin:0 auto; padding:0 12px calc(28px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:10px;}
+.rsa-dau{margin:0 -12px; padding:calc(12px + env(safe-area-inset-top)) 16px 12px; background:var(--navy-800); color:#fff; font-size:13.5px;}
+.rsa-dau h1{margin:0 0 3px; font-size:18px;}
+.rsa-dau small{display:block; opacity:.8;}
+.rsa-khoi{padding:12px; border:1px solid var(--border); border-radius:12px; background:#fff; font-size:14px;}
+.rsa-trang button, .rsa-trang input{font-family:inherit; font-size:16px; touch-action:manipulation;}
+.rsa-trang input{width:100%; min-width:0; height:48px; box-sizing:border-box; padding:0 12px; border:1px solid var(--border); border-radius:10px; background:#fff; color:var(--text-900); -webkit-appearance:none; appearance:none;}
+.rsa-trang input::-webkit-date-and-time-value{text-align:left;}
+.rsa-quet{min-height:54px; border:0; border-radius:12px; background:var(--navy-800); color:#fff; font-weight:800; cursor:pointer;}
+.rsa-trang .rsa-quet{font-size:17px;}
+.rsa-go{display:flex; gap:8px;}
+.rsa-go button{flex:0 0 72px; border:1px solid var(--navy-800); border-radius:10px; background:#fff; color:var(--navy-800); font-weight:700;}
+.rsa-go button:disabled{opacity:.45;}
+.rsa-bao{padding:10px 12px; border-radius:10px; background:#EBF6E9; color:#256F1F; font-size:13.5px; font-weight:600;}
+.rsa-loi{color:var(--danger); font-size:13.5px; font-weight:600;}
+.rsa-chon{display:block; width:100%; margin-top:8px; padding:11px 12px; border:1px solid var(--border); border-radius:10px; background:#F6F8FC; text-align:left; color:var(--navy-900);}
+.rsa-form{display:flex; flex-direction:column; gap:10px;}
+.rsa-sp{padding:10px 12px; border-radius:10px; background:#EAF1FD; color:var(--navy-900); font-size:15px;}
+.rsa-sp small{display:block; margin-top:3px; font-size:12px; color:var(--text-600);}
+.rsa-form label{display:flex; flex-direction:column; gap:5px; font-size:13px; font-weight:700; color:var(--text-600);}
+.rsa-nut{display:grid; grid-template-columns:1fr 2fr; gap:10px; margin-top:4px;}
+.rsa-nut button{min-height:50px; border-radius:12px; font-weight:800; cursor:pointer;}
+.rsa-huy{border:1px solid var(--border); background:#fff; color:var(--text-600);}
+.rsa-luu{border:0; background:#3D8B21; color:#fff;}
+.rsa-luu:disabled{opacity:.5;}
+.rsa-ds h2{margin:8px 0 6px; font-size:14px; color:var(--navy-900);}
+.rsa-ds p{margin:0; font-size:13px; color:var(--text-600);}
+.rsa-ds article{display:flex; align-items:center; gap:10px; margin-bottom:8px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:#fff; font-size:13px;}
+.rsa-ds article > div{flex:1; min-width:0; overflow-wrap:anywhere;}
+.rsa-ds article span, .rsa-ds article small{display:block; margin-top:3px;}
+.rsa-ds article small{font-size:11.5px; color:var(--text-600);}
+.rsa-trang .rsa-ds article button{flex-shrink:0; min-height:40px; padding:0 12px; border:1px solid #F6CACA; border-radius:10px; background:#fff; color:var(--danger); font-size:13px; font-weight:700;}
+.rsa-cam{position:fixed; inset:0; z-index:1000; background:#000; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:12px; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); box-sizing:border-box;}
+.rsa-cam video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover;}
+.rsa-khung{position:absolute; left:8%; right:8%; top:34%; height:28%; border:3px solid #fff; border-radius:16px; box-shadow:0 0 0 2000px rgba(0,0,0,.35);}
+.rsa-cam-chu{position:relative; color:#fff; font-size:14px; text-align:center; text-shadow:0 1px 3px #000;}
+.rsa-trang .rsa-cam button{position:relative; width:100%; max-width:420px; min-height:50px; border:0; border-radius:12px; background:#fff; color:var(--navy-900); font-weight:800;}

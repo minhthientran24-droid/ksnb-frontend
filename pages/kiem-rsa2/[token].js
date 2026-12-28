@@ -1,0 +1,166 @@
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/router";
+import Head from "next/head";
+import QuetMaCamera from "../../components/QuetMaCamera";
+import { fmtDate } from "../../components/TruyThuCards";
+import { rsa2MoPhieu, rsa2TraMa, rsa2Luu, rsa2XoaDong } from "../../lib/api";
+import { tachMa } from "../../lib/gs1";
+
+// Trang kiểm kê RSA2 trên điện thoại (chốt 28/12) — KHÔNG cần đăng nhập, xác thực bằng token trong link (backend/app/routers/rsa2.py).
+// Quét (hoặc gõ) barcode -> "Mã SP - Tên SP" -> nhập số lượng, số lô, hạn dùng -> Lưu / Huỷ.
+const TRONG = { soLuong: "", soLo: "", hanDung: "" };
+
+export default function KiemRsa2Page() {
+  const router = useRouter();
+  const token = typeof router.query.token === "string" ? router.query.token : null;
+  const [phieu, setPhieu] = useState(null);
+  const [loiTai, setLoiTai] = useState("");
+  const [quet, setQuet] = useState(false);
+  const [go, setGo] = useState("");
+  const [dsChon, setDsChon] = useState([]); // 1 mã ra nhiều sản phẩm thì chọn
+  const [sp, setSp] = useState(null);
+  const [f, setF] = useState(TRONG);
+  const [loi, setLoi] = useState("");
+  const [bao, setBao] = useState("");
+  const [dangTra, setDangTra] = useState(false);
+  const [dangLuu, setDangLuu] = useState(false);
+  const oSoLuong = useRef(null);
+
+  const tai = () => rsa2MoPhieu(token).then((p) => { setPhieu(p); setLoiTai(""); }).catch((e) => setLoiTai(e.message || "Không mở được phiếu"));
+  useEffect(() => { if (token) tai(); }, [token]);
+
+  const lamMoi = () => { setSp(null); setDsChon([]); setF(TRONG); setGo(""); setLoi(""); };
+
+  const chonSp = (x, them) => {
+    setSp(x);
+    setDsChon([]);
+    setF({ ...TRONG, soLo: them.soLo || "", hanDung: them.hanDung || "" });
+    setTimeout(() => oSoLuong.current?.focus(), 80);
+  };
+
+  async function tra(chuoi) {
+    const { ma, soLo, hanDung } = tachMa(chuoi);
+    if (!ma) return;
+    lamMoi();
+    setBao("");
+    setDangTra(true);
+    try {
+      const { items } = await rsa2TraMa(token, ma);
+      if (!items.length) { setLoi(`Không tìm thấy mã "${ma}" trong danh mục Barcode sản phẩm.`); setGo(ma); }
+      else if (items.length === 1) chonSp(items[0], { soLo, hanDung });
+      else setDsChon(items.map((x) => ({ ...x, soLo, hanDung })));
+    } catch (e) {
+      setLoi(e.message || "Không tra được mã");
+    }
+    setDangTra(false);
+  }
+
+  async function luu(e) {
+    e.preventDefault();
+    if (!sp || dangLuu) return;
+    const so = Number(String(f.soLuong).replace(",", "."));
+    if (!Number.isFinite(so) || so <= 0) { setLoi("Nhập số lượng lớn hơn 0."); oSoLuong.current?.focus(); return; }
+    setDangLuu(true);
+    setLoi("");
+    try {
+      await rsa2Luu(token, { ma_sp: sp.ma_sp, barcode: sp.barcode, so_luong: so, so_lo: f.soLo, han_dung: f.hanDung || null });
+      setBao(`Đã lưu: ${sp.ma_sp} - ${sp.ten} · SL ${String(so).replace(".", ",")}`);
+      lamMoi();
+      tai();
+    } catch (err) {
+      setLoi(err.message || "Không lưu được, thử lại.");
+    }
+    setDangLuu(false);
+  }
+
+  async function xoa(d) {
+    if (!window.confirm(`Xoá dòng này?\n${d.ma_sp} - ${d.ten}\nSố lượng ${d.so_luong}`)) return;
+    try { await rsa2XoaDong(token, d.id); } catch (e) { setLoi(e.message || "Không xoá được"); }
+    tai();
+  }
+
+  const doi = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+
+  return (
+    <div className="rsa-trang">
+      <Head>
+        <title>Kiểm kê RSA2</title>
+        <meta name="robots" content="noindex,nofollow" />
+      </Head>
+      {loiTai && !phieu ? (
+        <div className="rsa-khoi rsa-loi">{loiTai}</div>
+      ) : !phieu ? (
+        <div className="rsa-khoi">Đang mở phiếu...</div>
+      ) : (
+        <>
+          <header className="rsa-dau">
+            <h1>Kiểm kê RSA2</h1>
+            <div><strong>{phieu.ma_shop}</strong> - {phieu.ten_shop}</div>
+            {phieu.ghi_chu && <small>{phieu.ghi_chu}</small>}
+          </header>
+
+          {phieu.khoa ? (
+            <div className="rsa-khoi">Phiếu đã khoá, chỉ xem lại số đã kiểm.</div>
+          ) : (
+            <>
+              <button type="button" className="rsa-quet" onClick={() => { setBao(""); setLoi(""); setQuet(true); }}>Quét mã sản phẩm</button>
+              <form className="rsa-go" onSubmit={(e) => { e.preventDefault(); tra(go); }}>
+                <input value={go} onChange={(e) => setGo(e.target.value)} placeholder="Hoặc gõ barcode / mã SP" autoComplete="off" enterKeyHint="search" />
+                <button type="submit" disabled={dangTra || !go.trim()}>{dangTra ? "..." : "Tìm"}</button>
+              </form>
+              {bao && <div className="rsa-bao" role="status">{bao}</div>}
+              {loi && <div className="rsa-loi">{loi}</div>}
+
+              {dsChon.length > 0 && (
+                <div className="rsa-khoi">
+                  Mã này có nhiều sản phẩm, chọn 1:
+                  {dsChon.map((x) => (
+                    <button key={x.ma_sp} type="button" className="rsa-chon" onClick={() => chonSp(x, x)}>{x.ma_sp} - {x.ten}</button>
+                  ))}
+                </div>
+              )}
+
+              {sp && (
+                <form className="rsa-khoi rsa-form" onSubmit={luu}>
+                  <div className="rsa-sp">
+                    <strong>{sp.ma_sp} - {sp.ten}</strong>
+                    <small>Barcode {sp.barcode}{sp.dvt ? ` · ĐVT: ${sp.dvt}` : ""}</small>
+                  </div>
+                  <label>Số lượng
+                    <input ref={oSoLuong} value={f.soLuong} onChange={doi("soLuong")} inputMode="decimal" autoComplete="off" />
+                  </label>
+                  <label>Số lô
+                    <input value={f.soLo} onChange={doi("soLo")} autoCapitalize="characters" autoComplete="off" maxLength={50} />
+                  </label>
+                  <label>Hạn dùng
+                    <input type="date" value={f.hanDung} onChange={doi("hanDung")} />
+                  </label>
+                  <div className="rsa-nut">
+                    <button type="button" className="rsa-huy" onClick={lamMoi}>Huỷ</button>
+                    <button type="submit" className="rsa-luu" disabled={dangLuu}>{dangLuu ? "Đang lưu..." : "Lưu"}</button>
+                  </div>
+                </form>
+              )}
+            </>
+          )}
+
+          <section className="rsa-ds">
+            <h2>Đã kiểm ({phieu.rows.length})</h2>
+            {!phieu.rows.length && <p>Chưa có sản phẩm nào.</p>}
+            {phieu.rows.map((d) => (
+              <article key={d.id}>
+                <div>
+                  <strong>{d.ma_sp} - {d.ten}</strong>
+                  <span>SL: <b>{String(d.so_luong).replace(".", ",")}</b> {d.dvt}{d.so_lo ? ` · Lô ${d.so_lo}` : ""}{d.han_dung ? ` · HSD ${fmtDate(d.han_dung)}` : ""}</span>
+                  <small>{d.luc}</small>
+                </div>
+                {!phieu.khoa && <button type="button" onClick={() => xoa(d)}>Xoá</button>}
+              </article>
+            ))}
+          </section>
+        </>
+      )}
+      {quet && <QuetMaCamera onDoc={(t) => { setQuet(false); tra(t); }} onDong={() => setQuet(false)} />}
+    </div>
+  );
+}
