@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getBarcodeSanPham, uploadBarcodeSanPham } from "../lib/api";
+import { downloadBarcodeSanPham, getBarcodeSanPham, getUser, uploadBarcodeSanPham } from "../lib/api";
 
 const so = (n) => (n || 0).toLocaleString("vi-VN");
 
@@ -10,6 +10,20 @@ export default function BarcodeSanPhamCard() {
   const [msg, setMsg] = useState(null); // { ok, text }
   const [stat, setStat] = useState(null);
   const inputRef = useRef(null);
+  const [laSuperAdmin, setLaSuperAdmin] = useState(false);
+  const [dangTai, setDangTai] = useState(false);
+  useEffect(() => { setLaSuperAdmin(getUser()?.role === "super_admin"); }, []);
+
+  async function taiVe() {
+    setDangTai(true);
+    try {
+      await downloadBarcodeSanPham();
+    } catch (err) {
+      setMsg({ ok: false, text: `❌ ${err.message || "Tải về thất bại"}` });
+    } finally {
+      setDangTai(false);
+    }
+  }
 
   function reload() {
     getBarcodeSanPham().then(setStat).catch(() => {});
@@ -63,6 +77,11 @@ export default function BarcodeSanPhamCard() {
         <button type="button" className="upload-btn" disabled={busy} onClick={() => inputRef.current?.click()}>
           📤 {busy ? "Đang xử lý..." : "Cập nhật Barcode sản phẩm"}
         </button>
+        {laSuperAdmin && (
+          <button type="button" className="upload-btn" style={{ marginLeft: 10 }} disabled={busy || dangTai || !stat?.tong_dong} onClick={taiVe}>
+            📥 {dangTai ? "Đang tải..." : "Tải dữ liệu tổng hợp"}
+          </button>
+        )}
         {msg && (
           <div style={{ marginTop: 14, borderRadius: 8, padding: "12px 16px", fontSize: 13, background: msg.ok ? "#EAF6E5" : "#FDEAEA", color: msg.ok ? "#33691E" : "var(--danger)" }}>
             {msg.text}
