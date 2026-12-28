@@ -43,16 +43,14 @@ export default function TonKhoVxCard() {
         xong.push(r);
       }
       const dong = xong.reduce((a, r) => a + r.so_dong, 0);
-      const capNhat = xong.reduce((a, r) => a + r.cap_nhat, 0);
+      const shop = xong.reduce((a, r) => a + r.so_shop, 0);
+      const shopThay = xong.reduce((a, r) => a + r.shop_thay, 0);
       const daXoa = xong.reduce((a, r) => a + r.da_xoa, 0);
-      const lech = [...new Set(xong.flatMap((r) => r.ngay_snapshot))].filter((d) => d !== ngay);
       setMsg({
         ok: true,
-        text: `✅ Ngày ${ngayVn(ngay)}: đã nạp ${so(dong)} dòng từ ${files.length} file`
-          + (daXoa ? `, thay cho ${so(daXoa)} dòng cũ` : "")
-          + (capNhat ? `, trong đó ${so(capNhat)} dòng đã có được cập nhật số mới` : "")
-          + `. Ngày này đang có ${so(xong[xong.length - 1].tong_ngay)} dòng.`
-          + (lech.length ? ` ⚠️ Lưu ý: số liệu trong file chụp ngày ${lech.map(ngayVn).join(", ")}, khác ngày bạn chọn.` : ""),
+        text: `✅ Ngày ${ngayVn(ngay)}: đã nạp ${so(dong)} dòng của ${so(shop)} shop từ ${files.length} file`
+          + (shopThay ? `, trong đó ${so(shopThay)} shop đã có được thay số mới` : daXoa ? `, thay cho ${so(daXoa)} dòng cũ` : "")
+          + `. Ngày này đang có ${so(xong[xong.length - 1].tong_ngay)} dòng.`,
       });
     } catch (err) {
       setMsg({
@@ -73,8 +71,8 @@ export default function TonKhoVxCard() {
       </div>
       <div className="card-body" style={{ padding: "16px 20px", display: open ? undefined : "none" }}>
         <p style={{ fontSize: 12.5, color: "var(--text-600)", marginBottom: 12 }}>
-          File <strong>Shop_Inventory_Query</strong> (.xlsx hoặc .csv) gồm các cột <em>ma_shop, ma_kho, ma_san_pham, ten_san_pham, nganh_hang,
-          product_item_code, so_lo, han_su_dung, don_vi_nho_nhat, ton_kho, da_giu, di_duong, ngay_snapshot</em>. Chọn được nhiều file một lần.
+          File mẫu <strong>TonKhoProductItem</strong> (.csv hoặc .xlsx, cùng mẫu với Hỗ trợ kiểm kê shop VX), <strong>một file chứa được nhiều shop</strong>.
+          Shop Vaccine có Ngày kiểm trùng ngày dữ liệu sẽ tải được <strong>DS Kiểm Kê</strong> ở Theo dõi kiểm kê › Đang kiểm.
         </p>
         <div style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "center", marginBottom: 12, fontSize: 13 }}>
           <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -89,7 +87,7 @@ export default function TonKhoVxCard() {
         </div>
         <div style={{ fontSize: 12.5, marginBottom: 12, color: congDon ? "var(--text-600)" : "var(--danger)" }}>
           {congDon
-            ? "Thêm vào dữ liệu của ngày đã chọn; dòng đã có (cùng kho, mã item, lô) được cập nhật số mới, không nhân đôi."
+            ? "Thêm vào dữ liệu của ngày đã chọn. Shop đã có trong ngày đó được thay bằng số trong file mới (mỗi shop phải nằm trọn trong 1 file)."
             : "THAY THẾ: xóa toàn bộ dữ liệu của ngày đã chọn rồi ghi bằng file mới. Ngày khác giữ nguyên."}
         </div>
         <input ref={inputRef} type="file" accept=".xlsx,.csv" multiple onChange={onPick} disabled={busy} style={{ display: "none" }} />

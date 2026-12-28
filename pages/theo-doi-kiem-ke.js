@@ -4,7 +4,7 @@ import Layout from "../components/Layout";
 import CanhBaoTreHan from "../components/CanhBaoTreHan";
 import {
   getKiemKePeriods, listKiemKe, deleteKiemKeRow,
-  getShopChiaHomNay, getDangKiem, xemKetQuaDangKiem, doiLichShopChiaHomNay, huyDangKiem, getUser, getDsThanhLyTongNgay, downloadDsThanhLyShop,
+  getShopChiaHomNay, getDangKiem, xemKetQuaDangKiem, doiLichShopChiaHomNay, huyDangKiem, getUser, getDsThanhLyTongNgay, downloadDsThanhLyShop, getTonKhoVxCoDuLieu, taiDsKiemKeVx,
   exportDaKiemExcel, getKetQuaKiemKeShopT12, getKetQuaKiemKeDaKiemT12,
   uploadThanhLyInfo, getThanhLyInfoStatus, downloadThanhLyInfo,
 } from "../lib/api";
@@ -233,7 +233,7 @@ function llvStatusText(r, soNgayKiem) {
 // "Shop được chia - Chuẩn bị kiểm kê" (có nút Dời lịch) và "Đang kiểm" (chỉ
 // xem, có thêm cột Số ngày kiểm + cảnh báo trễ hạn, mặc định sắp theo số
 // ngày giảm dần — vẫn bấm đổi cột/chiều sắp được như mọi cột khác).
-function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpenReschedule, showHuy, onOpenHuy, emptyText, showSoNgayKiem, showTicket, showNgayChot, compactDate, showDsTl, dsTlData, dsTlBusy, onDownloadDsTl, showKetQua, onOpenKetQua, exportName, onOpenThanhLyInfo }) {
+function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpenReschedule, showHuy, onOpenHuy, emptyText, showSoNgayKiem, showTicket, showNgayChot, compactDate, showDsTl, dsTlData, dsTlBusy, onDownloadDsTl, vxData, vxBusy, onDownloadVx, showKetQua, onOpenKetQua, exportName, onOpenThanhLyInfo }) {
   const sort = useLlvSort(showSoNgayKiem ? "so_ngay_kiem" : null, "desc");
   const [xnkShop, setXnkShop] = useState(null); // popup Xuất khác - Nhập khác của shop (từ Ngày kiểm tới Ngày chốt)
 
@@ -396,7 +396,24 @@ function LlvRowsTable({ title, data, isAdmin, showDoiLich, canReschedule, onOpen
                   )}
                   {(showHuy || showDsTl || showKetQua) && (
                     <td style={{ whiteSpace: "nowrap" }}>
-                      {showDsTl && (() => {
+                      {showDsTl && r.la_vaccine && onDownloadVx && (() => {
+                        // Chốt 28/12 — shop Vaccine không dùng DS Thanh Lý: tải DS Kiểm Kê (3 file) từ "Cập nhật tồn kho VX" đúng ngày kiểm
+                        const ngay = String(r.ngay_kiem || "").slice(0, 10);
+                        const maShop = String(r.ma_shop || "").trim().padStart(5, "0");
+                        const coData = !vxData || (vxData[ngay] || []).includes(maShop);
+                        const busy = vxBusy === r.ma_shop;
+                        return (
+                          <button
+                            className="fbtn" disabled={busy || !coData}
+                            style={{ marginRight: showHuy ? 6 : 0, ...(!coData ? { opacity: 0.3, cursor: "not-allowed", background: "#F1F3F6", color: "#9AA3B2", borderColor: "#E1E5EB", filter: "grayscale(1)" } : {}) }}
+                            title={coData ? "Tải 3 file kiểm kê của shop (VPKM, VTYT, VX)" : `Chưa có tồn kho VX của shop ${maShop} ngày ${ngay.split("-").reverse().join("/")} — admin cập nhật ở menu "Tải lên dữ liệu"`}
+                            onClick={() => onDownloadVx(r)}
+                          >
+                            {busy ? "Đang tải..." : "📥 Tải DS Kiểm Kê"}
+                          </button>
+                        );
+                      })()}
+                      {showDsTl && !(r.la_vaccine && onDownloadVx) && (() => {
                         // Chốt 08/12 — tải danh sách thanh lý của shop từ file DS Thanh Lý tổng có ngày tham chiếu = ngày kiểm kê (xem "Tải lên dữ liệu")
                         const ngay = String(r.ngay_kiem || "").slice(0, 10);
                         const maShop = String(r.ma_shop || "").trim().padStart(5, "0");
@@ -784,6 +801,21 @@ export default function TheoDoiKiemKePage() {
   const [dangKiemData, setDangKiemData] = useState(null); // { date, rows }
   const [dsTlData, setDsTlData] = useState(null); // { ngay: [các ngày đã có file DS Thanh Lý tổng], shops: {ngày: [mã shop có hàng]} } (null = chưa tải xong)
   const [dsTlBusy, setDsTlBusy] = useState(null); // mã shop đang tải DS Thanh Lý
+  const [vxData, setVxData] = useState(null); // { ngày: [mã shop có tồn kho VX] } (null = chưa tải xong)
+  const [vxBusy, setVxBusy] = useState(null); // mã shop đang tải DS Kiểm Kê VX
+  useEffect(() => {
+    if (loai === "dang_kiem") getTonKhoVxCoDuLieu().then((r) => setVxData(r.du_lieu || {})).catch(() => setVxData(null));
+  }, [loai]);
+  async function handleDownloadVx(r) {
+    setVxBusy(r.ma_shop);
+    try {
+      await taiDsKiemKeVx({ maShop: r.ma_shop, ngayKiem: r.ngay_kiem });
+    } catch (err) {
+      alert(err.message || "Tải DS Kiểm Kê thất bại");
+    } finally {
+      setVxBusy(null);
+    }
+  }
   useEffect(() => {
     if (loai === "dang_kiem" || loai === "shop_chia_hom_nay") getDsThanhLyTongNgay().then((r) => setDsTlData({ ngay: r.ngay || [], shops: r.shops || {} })).catch(() => setDsTlData(null));
   }, [loai]);
@@ -1216,6 +1248,9 @@ export default function TheoDoiKiemKePage() {
           dsTlData={dsTlData}
           dsTlBusy={dsTlBusy}
           onDownloadDsTl={handleDownloadDsTl}
+          vxData={vxData}
+          vxBusy={vxBusy}
+          onDownloadVx={handleDownloadVx}
           showKetQua
           onOpenKetQua={(r) => { ketQuaSoLieu.current = null; setKetQuaShop({ ...r, tuDangKiem: true }); }}
           showSoNgayKiem
