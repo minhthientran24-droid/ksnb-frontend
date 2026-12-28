@@ -7,7 +7,7 @@ import { rsa2MoPhieu, rsa2TraMa, rsa2Luu, rsa2XoaDong } from "../../lib/api";
 import { tachMa } from "../../lib/gs1";
 
 // Trang kiểm kê RSA2 trên điện thoại (chốt 28/12) — KHÔNG cần đăng nhập, xác thực bằng token trong link (backend/app/routers/rsa2.py).
-// Quét (hoặc gõ) barcode -> "Mã SP - Tên SP" -> nhập số lượng, số lô, hạn dùng -> Lưu / Huỷ.
+// Quét (hoặc gõ barcode / mã SP / tên sản phẩm) -> "Mã SP - Tên SP" -> nhập số lượng, số lô, hạn dùng -> Lưu / Huỷ.
 const TRONG = { soLuong: "", soLo: "", hanDung: "" };
 
 export default function KiemRsa2Page() {
@@ -17,7 +17,8 @@ export default function KiemRsa2Page() {
   const [loiTai, setLoiTai] = useState("");
   const [quet, setQuet] = useState(false);
   const [go, setGo] = useState("");
-  const [dsChon, setDsChon] = useState([]); // 1 mã ra nhiều sản phẩm thì chọn
+  const [dsChon, setDsChon] = useState([]); // tìm theo tên, hoặc 1 mã ra nhiều sản phẩm thì chọn
+  const [conNua, setConNua] = useState(false);
   const [sp, setSp] = useState(null);
   const [f, setF] = useState(TRONG);
   const [loi, setLoi] = useState("");
@@ -25,15 +26,19 @@ export default function KiemRsa2Page() {
   const [dangTra, setDangTra] = useState(false);
   const [dangLuu, setDangLuu] = useState(false);
   const oSoLuong = useRef(null);
+  const lanTim = useRef(0); // chỉ nhận kết quả của lần tìm mới nhất
 
   const tai = () => rsa2MoPhieu(token).then((p) => { setPhieu(p); setLoiTai(""); }).catch((e) => setLoiTai(e.message || "Không mở được phiếu"));
   useEffect(() => { if (token) tai(); }, [token]);
 
-  const lamMoi = () => { setSp(null); setDsChon([]); setF(TRONG); setGo(""); setLoi(""); };
+  const lamMoi = () => { lanTim.current += 1; setSp(null); setDsChon([]); setF(TRONG); setGo(""); setLoi(""); setDangTra(false); };
 
   const chonSp = (x, them) => {
+    lanTim.current += 1;
     setSp(x);
     setDsChon([]);
+    setGo("");
+    setLoi("");
     setF({ ...TRONG, soLo: them.soLo || "", hanDung: them.hanDung || "" });
     setTimeout(() => oSoLuong.current?.focus(), 80);
   };
@@ -44,16 +49,52 @@ export default function KiemRsa2Page() {
     lamMoi();
     setBao("");
     setDangTra(true);
+    const lan = lanTim.current;
     try {
-      const { items } = await rsa2TraMa(token, ma);
-      if (!items.length) { setLoi(`Không tìm thấy mã "${ma}" trong danh mục Barcode sản phẩm.`); setGo(ma); }
-      else if (items.length === 1) chonSp(items[0], { soLo, hanDung });
-      else setDsChon(items.map((x) => ({ ...x, soLo, hanDung })));
+      const r = await rsa2TraMa(token, ma);
+      if (lan !== lanTim.current) return;
+      if (!r.items.length) { setLoi(`Không tìm thấy "${ma}" trong danh mục Barcode sản phẩm.`); setGo(ma); }
+      else if (r.items.length === 1 && !r.theo_ten) chonSp(r.items[0], { soLo, hanDung });
+      else {
+        setDsChon(r.items.map((x) => ({ ...x, soLo, hanDung })));
+        setConNua(r.con_nua);
+        if (r.theo_ten) setGo(ma);
+      }
     } catch (e) {
-      setLoi(e.message || "Không tra được mã");
+      if (lan !== lanTim.current) return;
+      setLoi(e.message || "Không tra được");
+      setGo(ma);
     }
     setDangTra(false);
   }
+
+  // Gõ tên sản phẩm thì hiện gợi ý ngay, không cần bấm Tìm (gõ số thì vẫn bấm Tìm)
+  const goTen = (v) => {
+    setGo(v);
+    lanTim.current += 1;
+    setDsChon([]);
+    setLoi("");
+    setDangTra(false);
+  };
+  useEffect(() => {
+    const chuoi = go.trim();
+    if (chuoi.length < 3 || !/\p{L}/u.test(chuoi)) return undefined;
+    const hen = setTimeout(async () => {
+      const lan = lanTim.current;
+      try {
+        const r = await rsa2TraMa(token, chuoi);
+        if (lan !== lanTim.current) return;
+        setSp(null);
+        setBao("");
+        setDsChon(r.items.map((x) => ({ ...x, soLo: "", hanDung: "" })));
+        setConNua(r.con_nua);
+        setLoi(r.items.length ? "" : `Không tìm thấy "${chuoi}" trong danh mục Barcode sản phẩm.`);
+      } catch (e) {
+        if (lan === lanTim.current) setLoi(e.message || "Không tra được");
+      }
+    }, 400);
+    return () => clearTimeout(hen);
+  }, [go, token]);
 
   async function luu(e) {
     e.preventDefault();
@@ -105,7 +146,7 @@ export default function KiemRsa2Page() {
             <>
               <button type="button" className="rsa-quet" onClick={() => { setBao(""); setLoi(""); setQuet(true); }}>Quét mã sản phẩm</button>
               <form className="rsa-go" onSubmit={(e) => { e.preventDefault(); tra(go); }}>
-                <input value={go} onChange={(e) => setGo(e.target.value)} placeholder="Hoặc gõ barcode / mã SP" autoComplete="off" enterKeyHint="search" />
+                <input value={go} onChange={(e) => goTen(e.target.value)} placeholder="Gõ tên SP, mã SP, barcode" autoComplete="off" enterKeyHint="search" />
                 <button type="submit" disabled={dangTra || !go.trim()}>{dangTra ? "..." : "Tìm"}</button>
               </form>
               {bao && <div className="rsa-bao" role="status">{bao}</div>}
@@ -113,10 +154,11 @@ export default function KiemRsa2Page() {
 
               {dsChon.length > 0 && (
                 <div className="rsa-khoi">
-                  Mã này có nhiều sản phẩm, chọn 1:
+                  Chọn sản phẩm:
                   {dsChon.map((x) => (
                     <button key={x.ma_sp} type="button" className="rsa-chon" onClick={() => chonSp(x, x)}>{x.ma_sp} - {x.ten}</button>
                   ))}
+                  {conNua && <small className="rsa-them">Còn nữa, gõ thêm chữ để thu gọn.</small>}
                 </div>
               )}
 
@@ -124,7 +166,7 @@ export default function KiemRsa2Page() {
                 <form className="rsa-khoi rsa-form" onSubmit={luu}>
                   <div className="rsa-sp">
                     <strong>{sp.ma_sp} - {sp.ten}</strong>
-                    <small>Barcode {sp.barcode}{sp.dvt ? ` · ĐVT: ${sp.dvt}` : ""}</small>
+                    <small>{[sp.barcode && `Barcode ${sp.barcode}`, sp.dvt && `ĐVT: ${sp.dvt}`].filter(Boolean).join(" · ")}</small>
                   </div>
                   <label>Số lượng
                     <input ref={oSoLuong} value={f.soLuong} onChange={doi("soLuong")} inputMode="decimal" autoComplete="off" />
