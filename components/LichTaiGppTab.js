@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { getShopGpp, getLichGpp, themLichGpp, suaLichGpp, xoaLichGpp, nhanLichGpp, hoanTatLichGpp, getLienHeGpp, taiExcelLichGpp, capNhatTienDoGpp } from "../lib/api";
 import { fmtDate } from "./TruyThuCards";
 import { EmailCopy } from "./TraCuuVer2";
@@ -217,7 +217,7 @@ export default function LichTaiGppTab() {
   const nutTacVu = (r) => (r.trang_thai === "moi" || r.duoc_hoan_tat || r.duoc_sua) && (
     <div className="gpp-tac-vu" onClick={(e) => e.stopPropagation()}>
       {r.trang_thai === "moi" && <button type="button" className="gpp-chinh" disabled={dangGui === r.id} onClick={() => nhan(r)}>Nhận</button>}
-      {r.duoc_hoan_tat && <button type="button" className="gpp-cap-nhat" onClick={() => setTd({ r, noiDung: r.tien_do || "" })}>📝 Cập nhật tiến độ</button>}
+      {r.duoc_cap_nhat && <button type="button" className="gpp-cap-nhat" onClick={() => setTd({ r, noiDung: r.tien_do || "" })}>📝 Cập nhật tiến độ</button>}
       {r.duoc_hoan_tat && <button type="button" className="gpp-chinh gpp-xong" disabled={dangGui === r.id} onClick={() => hoanTat(r)}>Hoàn tất</button>}
       {r.duoc_sua && (
         <>
@@ -228,6 +228,8 @@ export default function LichTaiGppTab() {
     </div>
   );
   const xemLienHe = tab === "da_nhan"; // tab Đã nhận: bấm dòng để xem liên hệ, thông tin ASM chỉ hiện trong đó
+  // Tab Đã nhận: chừa 1 dòng trống giữa lịch của mình (ở trên) và lịch người khác nhận
+  const chiaO = (r, i) => xemLienHe && i > 0 && trongTab[i - 1].cua_toi && !r.cua_toi;
   const xongLuc = (r) => `${fmtDate(r.ngay_hoan_tat)}${r.nguoi_hoan_tat && r.nguoi_hoan_tat !== r.nguoi_nhan ? ` · ${r.nguoi_hoan_tat}` : ""}`;
 
   return (
@@ -404,8 +406,10 @@ export default function LichTaiGppTab() {
                 </tr>
               </thead>
               <tbody>
-                {trongTab.map((r) => (
-                  <tr key={r.id} className={xemLienHe ? `gpp-bam${r.cua_toi ? " gpp-cua-toi" : ""}` : ""} onClick={xemLienHe ? () => moLienHe(r) : undefined}>
+                {trongTab.map((r, i) => (
+                  <Fragment key={r.id}>
+                  {chiaO(r, i) && <tr className="gpp-ngan" aria-hidden="true"><td colSpan={8} /></tr>}
+                  <tr className={xemLienHe ? `gpp-bam${r.cua_toi ? " gpp-cua-toi" : ""}` : ""} onClick={xemLienHe ? () => moLienHe(r) : undefined}>
                     <td style={{ whiteSpace: "nowrap" }}>{r.vung}</td>
                     <td className="gpp-cot-shop">
                       {xemLienHe ? (
@@ -424,20 +428,23 @@ export default function LichTaiGppTab() {
                     {tab !== "moi" && <td><strong>{r.nguoi_nhan}</strong></td>}
                     {tab !== "moi" && (
                       <td className="gpp-cot-tien-do">
-                        {r.tien_do ? <><span className="gpp-tien-do">{r.tien_do}</span><small>{r.tien_do_boi} · {fmtDate(r.tien_do_ngay)}</small></> : "—"}
+                        {r.tien_do ? <><span className="gpp-tien-do">{r.tien_do}</span><small>{r.tien_do_boi} · {r.tien_do_luc}</small></> : "—"}
                       </td>
                     )}
                     {tab === "hoan_tat" && <td>{xongLuc(r)}</td>}
                     <td>{nutTacVu(r)}</td>
                   </tr>
+                  </Fragment>
                 ))}
               </tbody>
             </table>
           </div>
           {/* Điện thoại: mỗi lịch 1 thẻ, không phải cuộn ngang */}
           <ul className="gpp-the">
-            {trongTab.map((r) => (
-              <li key={r.id} className={xemLienHe ? `gpp-bam${r.cua_toi ? " gpp-cua-toi" : ""}` : ""} onClick={xemLienHe ? () => moLienHe(r) : undefined}>
+            {trongTab.map((r, i) => (
+              <Fragment key={r.id}>
+              {chiaO(r, i) && <li className="gpp-ngan" aria-hidden="true" />}
+              <li className={xemLienHe ? `gpp-bam${r.cua_toi ? " gpp-cua-toi" : ""}` : ""} onClick={xemLienHe ? () => moLienHe(r) : undefined}>
                 <div className="gpp-the-dong1">
                   <strong className="gpp-the-vung">{r.vung || "—"}</strong>
                   <span className="gpp-loai">{r.loai}</span>
@@ -450,7 +457,7 @@ export default function LichTaiGppTab() {
                 {tab !== "moi" && r.tien_do && (
                   <div className="gpp-the-tien-do">
                     <span className="gpp-tien-do"><strong>Tiến độ:</strong> {r.tien_do}</span>
-                    <small>{r.tien_do_boi} · {fmtDate(r.tien_do_ngay)}</small>
+                    <small>{r.tien_do_boi} · {r.tien_do_luc}</small>
                   </div>
                 )}
                 <div className="gpp-the-chan">
@@ -462,6 +469,7 @@ export default function LichTaiGppTab() {
                   {nutTacVu(r)}
                 </div>
               </li>
+              </Fragment>
             ))}
           </ul>
         </>

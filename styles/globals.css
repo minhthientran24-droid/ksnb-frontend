@@ -691,6 +691,8 @@ textarea.gpp-o{resize:vertical; line-height:1.45;}
 .gpp-luu-y{padding:8px 12px; border:1px solid #F8CF9F; border-radius:8px; background:#FFF3E6; font-size:12.5px; color:#8A3F04;}
 .gpp-bam{cursor:pointer;}
 .gpp-bang tr.gpp-bam:hover{background:#EAF1FD;}
+/* Dải trống chia lịch của mình và lịch người khác nhận */
+.gpp-bang tr.gpp-ngan td{width:auto; min-width:0; height:22px; padding:0; background:#E3EAF6; border-top:2px solid #B9C8E4; border-bottom:2px solid #B9C8E4;}
 .gpp-lien-ket{padding:0; border:0; background:transparent; font-family:inherit; font-size:inherit; text-align:left; color:#1A4FAE; cursor:pointer;}
 .gpp-lh-shop{font-size:14px; color:var(--text-900);}
 .gpp-hop-than section{display:flex; flex-direction:column; gap:8px;}
@@ -760,6 +762,7 @@ textarea.gpp-o{resize:vertical; line-height:1.45;}
   .gpp-the{display:block;}
   .gpp-the li{padding:10px 14px 12px; border-top:1px solid var(--border); text-align:left;}
   .gpp-the li:first-child{border-top:0;}
+  .gpp-the li.gpp-ngan{height:18px; padding:0; background:#E3EAF6; border-top:2px solid #B9C8E4; border-bottom:2px solid #B9C8E4;}
   .gpp-the-dong1{display:flex; align-items:center; gap:8px; min-height:36px;}
   .gpp-the-vung{font-size:14px; color:var(--navy-900); white-space:nowrap;}
   .gpp-the-ngay{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:2px 10px; margin-bottom:2px; font-size:16px; font-weight:800; color:var(--navy-900);}
