@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import Head from "next/head";
-import QuetMaCamera from "../../components/QuetMaCamera";
+import QuetMaCamera, { moAmThanh } from "../../components/QuetMaCamera";
 import DateSheet from "../../components/DateSheet";
 import { fmtDate } from "../../components/TruyThuCards";
 import { rsa2MoPhieu, rsa2TraMa, rsa2Luu, rsa2XoaDong } from "../../lib/api";
@@ -101,6 +101,7 @@ export default function KiemRsa2Page() {
 
   async function luu(e) {
     e.preventDefault();
+    moAmThanh(); // lưu xong camera tự mở, cần mở âm thanh ngay lúc chạm
     if (!sp || dangLuu) return;
     const so = Number(String(f.soLuong).replace(",", "."));
     if (!Number.isFinite(so) || so <= 0) { setLoi("Nhập số lượng lớn hơn 0."); oSoLuong.current?.focus(); return; }
@@ -152,7 +153,7 @@ export default function KiemRsa2Page() {
                 <label className="rsa-tim-nhan" htmlFor="rsa-tim">Tìm sản phẩm (mã hoặc tên)</label>
                 <div className="rsa-go">
                   <input id="rsa-tim" value={go} onChange={(e) => goTen(e.target.value)} placeholder="Gõ mã hoặc tên..." autoComplete="off" autoCapitalize="none" enterKeyHint="search" />
-                  <button type="button" className="rsa-nut-cam" onClick={() => { setBao(""); setLoi(""); maVuaQuet.current = ""; setQuet(true); }} title="Quét barcode / QR bằng camera" aria-label="Quét barcode / QR bằng camera">📷</button>
+                  <button type="button" className="rsa-nut-cam" onClick={() => { moAmThanh(); setBao(""); setLoi(""); maVuaQuet.current = ""; setQuet(true); }} title="Quét barcode / QR bằng camera" aria-label="Quét barcode / QR bằng camera">📷</button>
                   <button type="submit" className="rsa-nut-tim" disabled={dangTra || !go.trim()}>{dangTra ? "..." : "Tìm"}</button>
                 </div>
               </form>

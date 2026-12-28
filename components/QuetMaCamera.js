@@ -3,8 +3,36 @@ import { useEffect, useRef, useState } from "react";
 // Camera quét barcode / QR / DataMatrix (chốt 28/12, trang kiểm RSA2). Android dùng BarcodeDetector có sẵn của máy; iPhone dùng ZXing
 // (cùng cách quét với trang Kiểm kê LAB: giải mã dải giữa khung hình cho nhanh, thỉnh thoảng thử nguyên khung + xoay 90°).
 // Mã phải đọc ra giống nhau 2 lần liên tiếp mới nhận, để không lấy nhầm số.
+let amThanh = null;
+
+// iPhone chỉ cho phát tiếng nếu bộ âm thanh được mở đúng lúc người dùng chạm -> gọi hàm này ở nút mở camera và nút Lưu.
+export function moAmThanh() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!amThanh) amThanh = new AC();
+    if (amThanh.state !== "running") amThanh.resume();
+  } catch (e) {}
+}
+
+// Quét được mã: rung (máy Android; iPhone không cho trang web rung) + tiếng "tít" như máy quét barcode
 function beep() {
-  try { navigator.vibrate?.(120); } catch (e) {}
+  try { navigator.vibrate?.(150); } catch (e) {}
+  try {
+    if (!amThanh) return;
+    const t = amThanh.currentTime;
+    const o = amThanh.createOscillator();
+    const g = amThanh.createGain();
+    o.type = "square";
+    o.frequency.value = 2500;
+    g.gain.setValueAtTime(0.2, t);
+    g.gain.setValueAtTime(0.2, t + 0.1);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+    o.connect(g);
+    g.connect(amThanh.destination);
+    o.start(t);
+    o.stop(t + 0.13);
+  } catch (e) {}
 }
 
 // bao: dòng báo hiện trên camera (vd vừa lưu xong). boQua: mã vừa kiểm — bỏ qua vài giây đầu, tránh đọc lại ngay hộp còn trước ống kính.
