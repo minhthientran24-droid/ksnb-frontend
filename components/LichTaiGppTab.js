@@ -217,12 +217,12 @@ export default function LichTaiGppTab() {
   const nutTacVu = (r) => (r.trang_thai === "moi" || r.duoc_hoan_tat || r.duoc_sua) && (
     <div className="gpp-tac-vu" onClick={(e) => e.stopPropagation()}>
       {r.trang_thai === "moi" && <button type="button" className="gpp-chinh" disabled={dangGui === r.id} onClick={() => nhan(r)}>Nhận</button>}
-      {r.duoc_cap_nhat && <button type="button" className="gpp-cap-nhat" onClick={() => setTd({ r, noiDung: r.tien_do || "" })}>📝 Cập nhật tiến độ</button>}
+      {r.duoc_cap_nhat && <button type="button" className="gpp-cap-nhat" onClick={() => setTd({ r, noiDung: r.tien_do || "" })}>Cập nhật tiến độ</button>}
       {r.duoc_hoan_tat && <button type="button" className="gpp-chinh gpp-xong" disabled={dangGui === r.id} onClick={() => hoanTat(r)}>Hoàn tất</button>}
       {r.duoc_sua && (
         <>
-          <button type="button" onClick={() => moSua(r)} aria-label={`Sửa lịch shop ${r.ma_shop}`} title="Sửa">✏️<span className="gpp-chu"> Sửa</span></button>
-          <button type="button" className="gpp-xoa" onClick={() => xoa(r)} aria-label={`Xoá lịch shop ${r.ma_shop}`} title="Xoá">🗑️<span className="gpp-chu"> Xoá</span></button>
+          <button type="button" onClick={() => moSua(r)} aria-label={`Sửa lịch shop ${r.ma_shop}`} title="Sửa">Sửa</button>
+          <button type="button" className="gpp-xoa" onClick={() => xoa(r)} aria-label={`Xoá lịch shop ${r.ma_shop}`} title="Xoá">Xoá</button>
         </>
       )}
     </div>
@@ -464,7 +464,7 @@ export default function LichTaiGppTab() {
                   <span className="gpp-the-phu">
                     {!xemLienHe && <>ASM: {r.asm || "—"}{r.nguoi_nhan && <br />}</>}
                     {r.nguoi_nhan && <>Người nhận: <strong>{r.nguoi_nhan}</strong></>}
-                    {xemLienHe && <><br /><button type="button" className="gpp-lien-ket">📞 Xem liên hệ ›</button></>}
+                    {xemLienHe && <><br /><button type="button" className="gpp-lien-ket">Xem liên hệ ›</button></>}
                   </span>
                   {nutTacVu(r)}
                 </div>

@@ -691,8 +691,8 @@ textarea.gpp-o{resize:vertical; line-height:1.45;}
 .gpp-luu-y{padding:8px 12px; border:1px solid #F8CF9F; border-radius:8px; background:#FFF3E6; font-size:12.5px; color:#8A3F04;}
 .gpp-bam{cursor:pointer;}
 .gpp-bang tr.gpp-bam:hover{background:#EAF1FD;}
-/* Dải trống chia lịch của mình và lịch người khác nhận */
-.gpp-bang tr.gpp-ngan td{width:auto; min-width:0; height:22px; padding:0; background:#E3EAF6; border-top:2px solid #B9C8E4; border-bottom:2px solid #B9C8E4;}
+/* Khoảng trống chia lịch của mình và lịch người khác nhận (đường kẻ cùng màu các dòng khác, không tô nền) */
+.gpp-bang tr.gpp-ngan td{width:auto; min-width:0; height:22px; padding:0; background:transparent;}
 .gpp-lien-ket{padding:0; border:0; background:transparent; font-family:inherit; font-size:inherit; text-align:left; color:#1A4FAE; cursor:pointer;}
 .gpp-lh-shop{font-size:14px; color:var(--text-900);}
 .gpp-hop-than section{display:flex; flex-direction:column; gap:8px;}
@@ -703,28 +703,28 @@ textarea.gpp-o{resize:vertical; line-height:1.45;}
 .gpp-nguoi .ttv2-email{max-width:100%;}
 .gpp-nguoi .gpp-loai{padding:1px 9px; border-radius:20px; background:#E4EDFB; font-size:11.5px; font-weight:700; color:var(--navy-800);}
 /* màn hình PC hẹp: nút Sửa / Xoá chỉ còn biểu tượng để bảng không bị che cột cuối */
-@media (min-width:641px) and (max-width:1200px){
-  .gpp-bang .gpp-chu{display:none;}
-  .gpp-bang table{font-size:12px;}
-  .gpp-bang th, .gpp-bang td{padding:9px 4px;}
-  .gpp-bang th{font-size:9.5px;}
-  .gpp-bang td.gpp-cot-shop{min-width:112px;}
-  .gpp-bang .gpp-con{font-size:11.5px;}
-  .gpp-bang .gpp-con.gpp-gap{padding:2px 6px;}
-  .gpp-bang .gpp-tac-vu button{padding:5px 7px; font-size:11.5px;}
-  .gpp-bang th{white-space:normal;}
-  .gpp-bang td{white-space:normal !important;}
-  .gpp-bang td:first-child{width:64px; min-width:56px;} /* tên vùng không bị bẻ 4 dòng */
-  .gpp-bang td span[style]{display:inline-block;}
-  .gpp-bang .gpp-cot-tien-do{min-width:84px;}
-  .gpp-bang .gpp-tac-vu{width:76px; margin:0 auto; gap:4px;}
-  .gpp-bang .gpp-tac-vu button.gpp-chinh, .gpp-bang .gpp-tac-vu button.gpp-cap-nhat{flex:1 1 100%; white-space:normal; line-height:1.25;}
-}
 .gpp-bang{overflow-x:auto;}
 .gpp-bang th, .gpp-bang td{padding:10px 7px;}
 .gpp-bang th{white-space:nowrap;}
 .gpp-bang table{font-size:13px;}
 .gpp-bang td.gpp-cot-shop{min-width:150px; text-align:left;}
+/* Màn PC hẹp: phải đứng SAU các quy tắc .gpp-bang chung ở trên thì mới ghi đè được */
+@media (min-width:641px) and (max-width:1200px){
+  .gpp-bang table{font-size:12px;}
+  .gpp-bang th, .gpp-bang td{padding:9px 4px;}
+  .gpp-bang th{font-size:9.5px;}
+  .gpp-bang td.gpp-cot-shop{width:120px; min-width:104px;}
+  .gpp-bang .gpp-con{font-size:11.5px;}
+  .gpp-bang .gpp-con.gpp-gap{padding:2px 6px;}
+  .gpp-bang .gpp-tac-vu button{padding:5px 6px; font-size:11.5px;}
+  .gpp-bang th{white-space:normal;}
+  .gpp-bang td{white-space:normal !important;}
+  .gpp-bang td:first-child{width:72px; min-width:60px;} /* tên vùng không bị bẻ 4 dòng */
+  .gpp-bang td span[style]{display:inline-block;}
+  .gpp-bang .gpp-cot-tien-do{min-width:76px;}
+  .gpp-bang .gpp-tac-vu{width:80px; margin:0 auto; gap:3px;}
+  .gpp-bang .gpp-tac-vu button.gpp-chinh, .gpp-bang .gpp-tac-vu button.gpp-cap-nhat{flex:1 1 100%; white-space:normal; line-height:1.25;}
+}
 .gpp-the{display:none; list-style:none; margin:0; padding:0;}
 .gpp-con{white-space:nowrap; font-weight:600; color:var(--navy-800);}
 .gpp-con.gpp-qua{font-weight:500; color:var(--text-400);}
@@ -762,15 +762,15 @@ textarea.gpp-o{resize:vertical; line-height:1.45;}
   .gpp-the{display:block;}
   .gpp-the li{padding:10px 14px 12px; border-top:1px solid var(--border); text-align:left;}
   .gpp-the li:first-child{border-top:0;}
-  .gpp-the li.gpp-ngan{height:18px; padding:0; background:#E3EAF6; border-top:2px solid #B9C8E4; border-bottom:2px solid #B9C8E4;}
+  .gpp-the li.gpp-ngan{height:18px; padding:0;}
   .gpp-the-dong1{display:flex; align-items:center; gap:8px; min-height:36px;}
   .gpp-the-vung{font-size:14px; color:var(--navy-900); white-space:nowrap;}
   .gpp-the-ngay{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:2px 10px; margin-bottom:2px; font-size:16px; font-weight:800; color:var(--navy-900);}
   .gpp-the-ngay .gpp-con{font-size:13.5px;}
   .gpp-loai{padding:2px 10px; border-radius:20px; background:#EAF1FC; font-size:12px; font-weight:700; color:var(--navy-800); white-space:nowrap;}
   .gpp-the-chan{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 10px; margin-top:4px;}
-  .gpp-the-chan .gpp-tac-vu{margin-left:auto; flex-wrap:wrap; justify-content:flex-end; gap:8px;}
-  .gpp-the .gpp-tac-vu button{min-height:40px; padding:0 14px; font-size:13px; border-radius:10px;}
+  .gpp-the-chan .gpp-tac-vu{margin-left:auto; flex-wrap:wrap; justify-content:flex-end; gap:6px;}
+  .gpp-the .gpp-tac-vu button{min-height:40px; padding:0 10px; font-size:12.5px; border-radius:10px;}
   .gpp-the-ten{font-size:14px; line-height:1.45; color:var(--text-900);}
   .gpp-the-phu{font-size:13px; color:var(--text-600);}
 }
