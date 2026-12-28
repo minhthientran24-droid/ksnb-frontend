@@ -680,6 +680,7 @@ body.tet-login-on .login-card{position:relative; z-index:901;} /* dê và hoa r�
 .gpp-tabs .gpp-tab-da_nhan{--mau:#1D63D8; --chu:#1A4FAE; --nhat:#EAF1FD; --vien:#B7CFF5;}
 .gpp-tabs .gpp-tab-hoan_tat{--mau:#2E8B27; --chu:#256F1F; --nhat:#EBF6E9; --vien:#BBDFB6;}
 .gpp-cua-toi{background:#F3F8FF;}
+.gpp-luu-y{padding:8px 12px; border:1px solid #F8CF9F; border-radius:8px; background:#FFF3E6; font-size:12.5px; color:#8A3F04;}
 .gpp-bam{cursor:pointer;}
 .gpp-bang tr.gpp-bam:hover{background:#EAF1FD;}
 .gpp-lien-ket{padding:0; border:0; background:transparent; font-family:inherit; font-size:inherit; text-align:left; color:#1A4FAE; cursor:pointer;}

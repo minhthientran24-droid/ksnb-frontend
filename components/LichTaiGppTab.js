@@ -44,6 +44,7 @@ function NguoiLienHe({ p }) {
 export default function LichTaiGppTab() {
   const [rows, setRows] = useState(null);
   const [loi, setLoi] = useState("");
+  const [chuaCoVp, setChuaCoVp] = useState(false); // tài khoản chưa khai VP HCM / VP HNI
   const [mo, setMo] = useState(false);
   const [sua, setSua] = useState(null); // dòng đang sửa; null = thêm mới
   const [f, setF] = useState(TRONG);
@@ -55,7 +56,7 @@ export default function LichTaiGppTab() {
   const [dangGui, setDangGui] = useState(null); // id dòng đang bấm Nhận / Hoàn tất
   const [lh, setLh] = useState(null); // popup liên hệ: { id, data, loi }
 
-  const tai = () => getLichGpp().then((r) => { setRows(r.rows); setLoi(""); }).catch((e) => setLoi(e.message || "Không tải được danh sách"));
+  const tai = () => getLichGpp().then((r) => { setRows(r.rows); setChuaCoVp(r.chua_co_vp); setLoi(""); }).catch((e) => setLoi(e.message || "Không tải được danh sách"));
   useEffect(() => { tai(); }, []);
 
   // Gõ mã shop -> tự nạp Tên shop / Vùng / ASM (đợi ngừng gõ 0,35s).
@@ -210,6 +211,9 @@ export default function LichTaiGppTab() {
                   ))
                 )}
               </div>
+              {shop?.vp_khac && (
+                <div className="gpp-luu-y">Shop này do <strong>{shop.vp_khac}</strong> hỗ trợ: lưu xong sẽ không hiện trong danh sách của bạn.</div>
+              )}
 
               <label className="gpp-nhan">
                 Loại hỗ trợ
@@ -298,7 +302,11 @@ export default function LichTaiGppTab() {
       ) : !rows ? (
         <div className="gpp-trong">Đang tải...</div>
       ) : !trongTab.length ? (
-        <div className="gpp-trong">{TRANG_THAI.find((t) => t.key === tab).trong}</div>
+        <div className="gpp-trong">
+          {chuaCoVp && tab !== "hoan_tat"
+            ? "Tài khoản chưa khai Khu vực làm việc (VP HCM / VP HNI) nên chưa thấy lịch ở tab này. Nhờ admin khai giúp ở mục Quản lý tài khoản."
+            : TRANG_THAI.find((t) => t.key === tab).trong}
+        </div>
       ) : (
         <>
           {/* PC: bảng */}
