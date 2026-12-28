@@ -400,7 +400,7 @@ export default function LichTaiGppTab() {
                   <th>Vùng</th><th>Shop</th>{!xemLienHe && <th>ASM</th>}<th>Loại hỗ trợ</th><th>Ngày dự kiến</th>
                   {tab !== "hoan_tat" && <th>Ngày đến lịch</th>}
                   {tab !== "moi" && <th>Người nhận</th>}
-                  {tab !== "moi" && <th>Tiến độ hỗ trợ</th>}
+                  {tab === "da_nhan" && <th>Tiến độ hỗ trợ</th>}
                   {tab === "hoan_tat" && <th>Ngày hoàn tất</th>}
                   <th></th>
                 </tr>
@@ -426,7 +426,7 @@ export default function LichTaiGppTab() {
                     </td>
                     {tab !== "hoan_tat" && <td><NgayDenLich r={r} homNay={homNay} /></td>}
                     {tab !== "moi" && <td><strong>{r.nguoi_nhan}</strong></td>}
-                    {tab !== "moi" && (
+                    {tab === "da_nhan" && (
                       <td className="gpp-cot-tien-do">
                         {r.tien_do ? <><span className="gpp-tien-do">{r.tien_do}</span><small>{r.tien_do_boi} · {r.tien_do_luc}</small></> : "—"}
                       </td>
@@ -454,7 +454,7 @@ export default function LichTaiGppTab() {
                   <span>{ngayHien(r)}</span>
                   {tab === "hoan_tat" ? <span className="gpp-con gpp-qua">✓ {xongLuc(r)}</span> : <NgayDenLich r={r} homNay={homNay} />}
                 </div>
-                {tab !== "moi" && r.tien_do && (
+                {tab === "da_nhan" && r.tien_do && (
                   <div className="gpp-the-tien-do">
                     <span className="gpp-tien-do"><strong>Tiến độ:</strong> {r.tien_do}</span>
                     <small>{r.tien_do_boi} · {r.tien_do_luc}</small>
