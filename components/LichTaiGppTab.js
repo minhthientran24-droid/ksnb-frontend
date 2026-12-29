@@ -255,7 +255,7 @@ export default function LichTaiGppTab() {
   return (
     <div className="card">
       <div className="card-head gpp-dau">
-        <h3>Theo dõi lịch tái GPP</h3>
+        <h3>Lịch tái GPP</h3>
         <div className="gpp-dau-nut">
           {kho.duocTai && (
             <button type="button" className="gpp-nut gpp-phu" onClick={xuatExcel} disabled={dangXuat}>{dangXuat ? "Đang tải..." : "⬇ Tải Excel"}</button>

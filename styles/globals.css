@@ -838,3 +838,5 @@ textarea.gpp-o{resize:vertical; line-height:1.45;}
 .rsa-cam .rsa-bao{position:absolute; top:calc(12px + env(safe-area-inset-top)); left:16px; right:16px;}
 .rsa-cam-chu{position:relative; color:#fff; font-size:14px; text-align:center; text-shadow:0 1px 3px #000;}
 .rsa-trang .rsa-cam button{position:relative; width:100%; max-width:420px; min-height:50px; border:0; border-radius:12px; background:#fff; color:var(--navy-900); font-weight:800;}
+/* Hỗ Trợ GPP: 3 nút chọn mục nằm vừa 1 hàng trên điện thoại */
+@media (max-width:480px){ .month-tabs.gpp-muc{flex-wrap:nowrap; gap:6px;} .month-tabs.gpp-muc .month-tab{flex:1 1 auto; padding-left:6px; padding-right:6px; justify-content:center; text-align:center; white-space:nowrap; font-size:12.5px;} }
