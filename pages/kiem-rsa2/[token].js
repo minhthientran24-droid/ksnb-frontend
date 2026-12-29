@@ -15,6 +15,21 @@ const TRONG = { soLuong: "", so: {}, soLo: "", hanDung: "" }; // so: số đã g
 const homNayVn = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
 const HET_DATE = "Hàng đã hết date, không nhập được.";
 
+const docSo = (v) => Number(String(v || "").trim().replace(",", "."));
+
+// Ô số lượng có nút − / + : ô đang trống bấm + ra 1, không phải mở bàn phím; bấm − về tới 0 thì để trống lại
+function OSoLuong({ value, onChange, inputRef, ten }) {
+  const so = docSo(value) || 0;
+  const buoc = (d) => { const moi = Math.round((so + d) * 1000) / 1000; onChange(moi > 0 ? String(moi).replace(".", ",") : ""); };
+  return (
+    <div className="rsa-tang-giam">
+      <button type="button" onClick={() => buoc(-1)} disabled={so <= 0} aria-label={`Giảm ${ten}`}>−</button>
+      <input ref={inputRef} value={value} onChange={(e) => onChange(e.target.value)} inputMode="decimal" autoComplete="off" aria-label={`Số lượng ${ten}`} />
+      <button type="button" onClick={() => buoc(1)} aria-label={`Tăng ${ten}`}>+</button>
+    </div>
+  );
+}
+
 export default function KiemRsa2Page() {
   const router = useRouter();
   const token = typeof router.query.token === "string" ? router.query.token : null;
@@ -40,6 +55,9 @@ export default function KiemRsa2Page() {
 
   const lamMoi = () => { lanTim.current += 1; setSp(null); setChonNgay(false); setDsChon([]); setF(TRONG); setGo(""); setLoi(""); setDangTra(false); };
 
+  // Chỉ máy tính mới tự đưa con trỏ vào ô số lượng; điện thoại mà tự vào ô là bàn phím bật lên che nút +
+  const vaoOSoLuong = () => { if (window.matchMedia("(pointer:fine)").matches) oSoLuong.current?.focus(); };
+
   const chonSp = (x, them) => {
     lanTim.current += 1;
     setSp(x);
@@ -47,7 +65,8 @@ export default function KiemRsa2Page() {
     setGo("");
     setLoi("");
     setF({ ...TRONG, soLo: them.soLo || "", hanDung: them.hanDung || "" });
-    setTimeout(() => oSoLuong.current?.focus(), 80);
+    document.activeElement?.blur(); // đang gõ ở ô tìm thì đóng bàn phím
+    setTimeout(vaoOSoLuong, 80);
   };
 
   async function tra(chuoi) {
@@ -109,7 +128,6 @@ export default function KiemRsa2Page() {
   // Sản phẩm có quy cách thì mỗi quy cách 1 ô; quét trúng barcode của đơn vị nào thì con trỏ vào sẵn ô đó
   const quy = sp?.quy_cach || [];
   const oUuTien = quy.find((q) => q.dvt.toLowerCase() === (sp.dvt || "").toLowerCase()) || quy[0];
-  const docSo = (v) => Number(String(v || "").trim().replace(",", "."));
   const tongQuyDoi = Math.round(quy.reduce((t, q) => t + (docSo(f.so[q.dvt]) || 0) * q.ty_le, 0) * 1000) / 1000;
 
   async function luu(e) {
@@ -125,11 +143,11 @@ export default function KiemRsa2Page() {
         if (!Number.isFinite(n) || n < 0) { setLoi(`Số lượng ${q.dvt} không hợp lệ.`); return; }
         if (n > 0) chiTiet.push({ dvt: q.dvt, so_luong: n });
       }
-      if (!chiTiet.length) { setLoi("Nhập số lượng cho ít nhất 1 quy cách."); oSoLuong.current?.focus(); return; }
+      if (!chiTiet.length) { setLoi("Nhập số lượng cho ít nhất 1 quy cách."); vaoOSoLuong(); return; }
       nhap.chi_tiet = chiTiet;
     } else {
       const so = docSo(f.soLuong);
-      if (!Number.isFinite(so) || so <= 0) { setLoi("Nhập số lượng lớn hơn 0."); oSoLuong.current?.focus(); return; }
+      if (!Number.isFinite(so) || so <= 0) { setLoi("Nhập số lượng lớn hơn 0."); vaoOSoLuong(); return; }
       nhap.so_luong = so;
     }
     setDangLuu(true);
@@ -207,18 +225,19 @@ export default function KiemRsa2Page() {
                     <div className="rsa-o">Số lượng
                       <div className="rsa-quy">
                         {quy.map((q) => (
-                          <label key={`${sp.ma_sp}-${q.dvt}`}>
+                          // rsa-uu: tô đơn vị của đúng barcode vừa quét
+                          <div key={`${sp.ma_sp}-${q.dvt}`} className={quy.length > 1 && sp.barcode && q === oUuTien ? "rsa-quy-dong rsa-uu" : "rsa-quy-dong"}>
                             <span>{q.dvt}{q.ty_le !== 1 && <small>= {soVn(q.ty_le)} {q.dvt_goc}</small>}</span>
-                            <input ref={q === oUuTien ? oSoLuong : null} value={f.so[q.dvt] || ""} onChange={(e) => { const v = e.target.value; setF((x) => ({ ...x, so: { ...x.so, [q.dvt]: v } })); }} inputMode="decimal" autoComplete="off" />
-                          </label>
+                            <OSoLuong ten={q.dvt} inputRef={q === oUuTien ? oSoLuong : null} value={f.so[q.dvt] || ""} onChange={(v) => setF((x) => ({ ...x, so: { ...x.so, [q.dvt]: v } }))} />
+                          </div>
                         ))}
                       </div>
                       {quy.length > 1 && <div className="rsa-tong" aria-live="polite">Tổng: <b>{soVn(tongQuyDoi)}</b> {quy[0].dvt_goc}</div>}
                     </div>
                   ) : (
-                    <label>Số lượng
-                      <input ref={oSoLuong} value={f.soLuong} onChange={doi("soLuong")} inputMode="decimal" autoComplete="off" />
-                    </label>
+                    <div className="rsa-o">Số lượng
+                      <OSoLuong ten={sp.dvt || ""} inputRef={oSoLuong} value={f.soLuong} onChange={(v) => setF((x) => ({ ...x, soLuong: v }))} />
+                    </div>
                   )}
                   <label>Số lô
                     <input value={f.soLo} onChange={doi("soLo")} autoCapitalize="characters" autoComplete="off" maxLength={50} />
