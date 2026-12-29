@@ -10,6 +10,9 @@ import { tachMa } from "../../lib/gs1";
 // Trang kiểm kê RSA2 trên điện thoại (chốt 28/12) — KHÔNG cần đăng nhập, xác thực bằng token trong link (backend/app/routers/rsa2.py).
 // Quét (hoặc gõ barcode / mã SP / tên sản phẩm) -> "Mã SP - Tên SP" -> nhập số lượng, số lô, hạn dùng -> Lưu / Huỷ. Lưu xong tự mở camera quét tiếp.
 const TRONG = { soLuong: "", soLo: "", hanDung: "" };
+// Hạn dùng trước hôm nay (giờ Việt Nam) là hết date: không cho nhập (chốt 29/12). Đúng hôm nay vẫn nhập được.
+const homNayVn = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
+const HET_DATE = "Hàng đã hết date, không nhập được.";
 
 export default function KiemRsa2Page() {
   const router = useRouter();
@@ -99,10 +102,14 @@ export default function KiemRsa2Page() {
     return () => clearTimeout(hen);
   }, [go, token]);
 
+  const homNay = homNayVn();
+  const hetDate = !!f.hanDung && f.hanDung < homNay; // QR trên hộp có thể điền sẵn hạn đã qua
+
   async function luu(e) {
     e.preventDefault();
     moAmThanh(); // lưu xong camera tự mở, cần mở âm thanh ngay lúc chạm
     if (!sp || dangLuu) return;
+    if (hetDate) { setLoi(HET_DATE); return; }
     const so = Number(String(f.soLuong).replace(",", "."));
     if (!Number.isFinite(so) || so <= 0) { setLoi("Nhập số lượng lớn hơn 0."); oSoLuong.current?.focus(); return; }
     setDangLuu(true);
@@ -187,9 +194,10 @@ export default function KiemRsa2Page() {
                       {f.hanDung ? fmtDate(f.hanDung) : "Chọn date"}
                     </button>
                   </div>
+                  {hetDate && <div className="rsa-loi" role="alert">{HET_DATE}</div>}
                   <div className="rsa-nut">
                     <button type="button" className="rsa-huy" onClick={lamMoi}>Huỷ</button>
-                    <button type="submit" className="rsa-luu" disabled={dangLuu}>{dangLuu ? "Đang lưu..." : "Lưu"}</button>
+                    <button type="submit" className="rsa-luu" disabled={dangLuu || hetDate}>{dangLuu ? "Đang lưu..." : "Lưu"}</button>
                   </div>
                 </form>
               )}
@@ -212,7 +220,7 @@ export default function KiemRsa2Page() {
           </section>
         </>
       )}
-      {chonNgay && <DateSheet value={f.hanDung} onClose={() => setChonNgay(false)} onPick={(v) => { setF((x) => ({ ...x, hanDung: v })); setChonNgay(false); }} />}
+      {chonNgay && <DateSheet value={f.hanDung} min={homNay} onClose={() => setChonNgay(false)} onPick={(v) => { setF((x) => ({ ...x, hanDung: v })); setChonNgay(false); }} />}
       {quet && (
         <QuetMaCamera
           bao={bao} boQua={maVuaQuet.current}

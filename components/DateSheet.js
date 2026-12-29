@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 // Bảng chọn date (HSD) dùng chung cho Kiểm kê LAB và Kiểm kê RSA2. value / onPick: "yyyy-mm-dd" hoặc "".
+// min (không bắt buộc): ngày trước mốc này thì không bấm "Xong" được (RSA2 chặn hàng đã hết date).
 
 // Chốt 26/11 — chọn date bằng 3 "bánh xe" cuộn kiểu iPhone (Ngày / Tháng / Năm): nền chọn xanh dương rất nhạt, chữ mờ dần + nghiêng dần
 // theo khoảng cách tới dòng giữa; Ngày và Tháng cuộn vòng (31 -> 1, tháng 12 -> tháng 1), Năm cuộn thẳng.
@@ -59,17 +60,19 @@ function Wheel({ items, index, onIndex, loop }) {
     </div>
   );
 }
-export default function DateSheet({ value, onPick, onClose }) {
+export default function DateSheet({ value, min, onPick, onClose }) {
   const now = new Date();
   const m0 = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || "");
   const [y, setY] = useState(m0 ? +m0[1] : now.getFullYear());
   const [m, setM] = useState(m0 ? +m0[2] : now.getMonth() + 1);
   const [d, setD] = useState(m0 ? +m0[3] : now.getDate());
-  const yFrom = Math.min(2021, y); // chốt 27/11: chọn được từ năm 2021
+  const yFrom = Math.min(min ? +min.slice(0, 4) : 2021, y); // chốt 27/11: chọn được từ năm 2021 (có min thì từ năm của min)
   const years = Array.from({ length: Math.max(now.getFullYear() + 12, y) - yFrom + 1 }, (_, i) => yFrom + i);
   const dim = new Date(y, m, 0).getDate();
   const dd = Math.min(d, dim);
   const z = (n) => String(n).padStart(2, "0");
+  const chon = `${y}-${z(m)}-${z(dd)}`;
+  const quaHan = !!min && chon < min;
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(8,16,32,0.4)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, boxSizing: "border-box" }} onClick={onClose}>
       <style>{".kkl-wheel::-webkit-scrollbar{display:none}"}</style>
@@ -83,9 +86,10 @@ export default function DateSheet({ value, onPick, onClose }) {
           <Wheel loop items={Array.from({ length: 12 }, (_, i) => `tháng ${i + 1}`)} index={m - 1} onIndex={(i) => setM(i + 1)} />
           <Wheel items={years} index={years.indexOf(y)} onIndex={(i) => setY(years[i])} />
         </div>
+        {quaHan && <div role="alert" style={{ textAlign: "center", marginTop: 8, fontSize: 13, fontWeight: 600, color: "#C0392B" }}>Date đã hết hạn, không chọn được.</div>}
         <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
           <button type="button" style={{ ...btnGhost, flex: 1, padding: "9px 4px", fontSize: 13, color: "#C0392B", borderColor: "#F0C4C0" }} onClick={() => onPick("")}>Xoá date</button>
-          <button type="button" style={{ ...btnPrimary, flex: 2, padding: "9px 4px", fontSize: 14 }} onClick={() => onPick(`${y}-${z(m)}-${z(dd)}`)}>✓ Xong</button>
+          <button type="button" disabled={quaHan} style={{ ...btnPrimary, flex: 2, padding: "9px 4px", fontSize: 14, ...(quaHan ? { opacity: 0.4, cursor: "not-allowed" } : null) }} onClick={() => onPick(chon)}>✓ Xong</button>
         </div>
       </div>
     </div>
