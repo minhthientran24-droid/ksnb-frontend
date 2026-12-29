@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getDvtSanPham, getUser, uploadDvtSanPham } from "../lib/api";
+import { downloadDvtSanPham, getDvtSanPham, getUser, uploadDvtSanPham } from "../lib/api";
 
 const so = (n) => (n || 0).toLocaleString("vi-VN");
 
@@ -11,6 +11,7 @@ export default function DvtSanPhamCard() {
   const [msg, setMsg] = useState(null); // { ok, text }
   const [stat, setStat] = useState(null);
   const inputRef = useRef(null);
+  const [dangTai, setDangTai] = useState(false);
 
   function reload() {
     getDvtSanPham().then(setStat).catch(() => {});
@@ -22,6 +23,17 @@ export default function DvtSanPhamCard() {
   }, []);
 
   if (!laSuperAdmin) return null;
+
+  async function taiVe() {
+    setDangTai(true);
+    try {
+      await downloadDvtSanPham();
+    } catch (err) {
+      setMsg({ ok: false, text: `❌ ${err.message || "Tải về thất bại"}` });
+    } finally {
+      setDangTai(false);
+    }
+  }
 
   async function onPick(e) {
     const files = Array.from(e.target.files || []);
@@ -72,6 +84,9 @@ export default function DvtSanPhamCard() {
         <input ref={inputRef} type="file" accept=".xlsx,.csv" multiple onChange={onPick} disabled={busy} style={{ display: "none" }} />
         <button type="button" className="upload-btn" disabled={busy} onClick={() => inputRef.current?.click()}>
           📤 {busy ? "Đang xử lý..." : "Cập nhật đơn vị tính"}
+        </button>
+        <button type="button" className="upload-btn" style={{ marginLeft: 10 }} disabled={busy || dangTai || !stat?.tong_dong} onClick={taiVe}>
+          📥 {dangTai ? "Đang tải..." : "Tải dữ liệu tổng hợp"}
         </button>
         {msg && (
           <div style={{ marginTop: 14, borderRadius: 8, padding: "12px 16px", fontSize: 13, background: msg.ok ? "#EAF6E5" : "#FDEAEA", color: msg.ok ? "#33691E" : "var(--danger)" }}>
