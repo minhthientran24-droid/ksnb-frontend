@@ -6,10 +6,11 @@ import DateSheet from "../../components/DateSheet";
 import { fmtDate } from "../../components/TruyThuCards";
 import { rsa2MoPhieu, rsa2TraMa, rsa2Luu, rsa2XoaDong } from "../../lib/api";
 import { tachMa } from "../../lib/gs1";
+import { soVn, chuSoLuong } from "../../lib/quyCach";
 
 // Trang kiểm kê RSA2 trên điện thoại (chốt 28/12) — KHÔNG cần đăng nhập, xác thực bằng token trong link (backend/app/routers/rsa2.py).
 // Quét (hoặc gõ barcode / mã SP / tên sản phẩm) -> "Mã SP - Tên SP" -> nhập số lượng, số lô, hạn dùng -> Lưu / Huỷ. Lưu xong tự mở camera quét tiếp.
-const TRONG = { soLuong: "", soLo: "", hanDung: "" };
+const TRONG = { soLuong: "", so: {}, soLo: "", hanDung: "" }; // so: số đã gõ theo từng quy cách { Hộp: "2", ... }
 // Hạn dùng trước hôm nay (giờ Việt Nam) là hết date: không cho nhập (chốt 29/12). Đúng hôm nay vẫn nhập được.
 const homNayVn = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
 const HET_DATE = "Hàng đã hết date, không nhập được.";
@@ -105,18 +106,37 @@ export default function KiemRsa2Page() {
   const homNay = homNayVn();
   const hetDate = !!f.hanDung && f.hanDung < homNay; // QR trên hộp có thể điền sẵn hạn đã qua
 
+  // Sản phẩm có quy cách thì mỗi quy cách 1 ô; quét trúng barcode của đơn vị nào thì con trỏ vào sẵn ô đó
+  const quy = sp?.quy_cach || [];
+  const oUuTien = quy.find((q) => q.dvt.toLowerCase() === (sp.dvt || "").toLowerCase()) || quy[0];
+  const docSo = (v) => Number(String(v || "").trim().replace(",", "."));
+  const tongQuyDoi = Math.round(quy.reduce((t, q) => t + (docSo(f.so[q.dvt]) || 0) * q.ty_le, 0) * 1000) / 1000;
+
   async function luu(e) {
     e.preventDefault();
     moAmThanh(); // lưu xong camera tự mở, cần mở âm thanh ngay lúc chạm
     if (!sp || dangLuu) return;
     if (hetDate) { setLoi(HET_DATE); return; }
-    const so = Number(String(f.soLuong).replace(",", "."));
-    if (!Number.isFinite(so) || so <= 0) { setLoi("Nhập số lượng lớn hơn 0."); oSoLuong.current?.focus(); return; }
+    const nhap = {};
+    if (quy.length) {
+      const chiTiet = [];
+      for (const q of quy) {
+        const n = docSo(f.so[q.dvt]);
+        if (!Number.isFinite(n) || n < 0) { setLoi(`Số lượng ${q.dvt} không hợp lệ.`); return; }
+        if (n > 0) chiTiet.push({ dvt: q.dvt, so_luong: n });
+      }
+      if (!chiTiet.length) { setLoi("Nhập số lượng cho ít nhất 1 quy cách."); oSoLuong.current?.focus(); return; }
+      nhap.chi_tiet = chiTiet;
+    } else {
+      const so = docSo(f.soLuong);
+      if (!Number.isFinite(so) || so <= 0) { setLoi("Nhập số lượng lớn hơn 0."); oSoLuong.current?.focus(); return; }
+      nhap.so_luong = so;
+    }
     setDangLuu(true);
     setLoi("");
     try {
-      await rsa2Luu(token, { ma_sp: sp.ma_sp, barcode: sp.barcode, so_luong: so, so_lo: f.soLo, han_dung: f.hanDung || null });
-      setBao(`Đã lưu: ${sp.ma_sp} - ${sp.ten} · SL ${String(so).replace(".", ",")}`);
+      const d = await rsa2Luu(token, { ma_sp: sp.ma_sp, barcode: sp.barcode, ...nhap, so_lo: f.soLo, han_dung: f.hanDung || null });
+      setBao(`Đã lưu: ${sp.ma_sp} - ${sp.ten} · SL ${chuSoLuong(d)}`);
       lamMoi();
       tai();
       setQuet(true); // quét sản phẩm tiếp theo luôn
@@ -127,7 +147,7 @@ export default function KiemRsa2Page() {
   }
 
   async function xoa(d) {
-    if (!window.confirm(`Xoá dòng này?\n${d.ma_sp} - ${d.ten}\nSố lượng ${d.so_luong}`)) return;
+    if (!window.confirm(`Xoá dòng này?\n${d.ma_sp} - ${d.ten}\nSố lượng ${chuSoLuong(d)}`)) return;
     try { await rsa2XoaDong(token, d.id); } catch (e) { setLoi(e.message || "Không xoá được"); }
     tai();
   }
@@ -181,11 +201,25 @@ export default function KiemRsa2Page() {
                 <form className="rsa-khoi rsa-form" onSubmit={luu}>
                   <div className="rsa-sp">
                     <strong>{sp.ma_sp} - {sp.ten}</strong>
-                    <small>{[sp.barcode && `Barcode ${sp.barcode}`, sp.dvt && `ĐVT: ${sp.dvt}`].filter(Boolean).join(" · ")}</small>
+                    <small>{[sp.barcode && `Barcode ${sp.barcode}`, !quy.length && sp.dvt && `ĐVT: ${sp.dvt}`].filter(Boolean).join(" · ")}</small>
                   </div>
-                  <label>Số lượng
-                    <input ref={oSoLuong} value={f.soLuong} onChange={doi("soLuong")} inputMode="decimal" autoComplete="off" />
-                  </label>
+                  {quy.length ? (
+                    <div className="rsa-o">Số lượng
+                      <div className="rsa-quy">
+                        {quy.map((q) => (
+                          <label key={`${sp.ma_sp}-${q.dvt}`}>
+                            <span>{q.dvt}{q.ty_le !== 1 && <small>= {soVn(q.ty_le)} {q.dvt_goc}</small>}</span>
+                            <input ref={q === oUuTien ? oSoLuong : null} value={f.so[q.dvt] || ""} onChange={(e) => { const v = e.target.value; setF((x) => ({ ...x, so: { ...x.so, [q.dvt]: v } })); }} inputMode="decimal" autoComplete="off" />
+                          </label>
+                        ))}
+                      </div>
+                      {quy.length > 1 && <div className="rsa-tong" aria-live="polite">Tổng: <b>{soVn(tongQuyDoi)}</b> {quy[0].dvt_goc}</div>}
+                    </div>
+                  ) : (
+                    <label>Số lượng
+                      <input ref={oSoLuong} value={f.soLuong} onChange={doi("soLuong")} inputMode="decimal" autoComplete="off" />
+                    </label>
+                  )}
                   <label>Số lô
                     <input value={f.soLo} onChange={doi("soLo")} autoCapitalize="characters" autoComplete="off" maxLength={50} />
                   </label>
@@ -211,7 +245,7 @@ export default function KiemRsa2Page() {
               <article key={d.id}>
                 <div>
                   <strong>{d.ma_sp} - {d.ten}</strong>
-                  <span>SL: <b>{String(d.so_luong).replace(".", ",")}</b> {d.dvt}{d.so_lo ? ` · Lô ${d.so_lo}` : ""}{d.han_dung ? ` · HSD ${fmtDate(d.han_dung)}` : ""}</span>
+                  <span>SL: <b>{chuSoLuong(d)}</b>{d.so_lo ? ` · Lô ${d.so_lo}` : ""}{d.han_dung ? ` · HSD ${fmtDate(d.han_dung)}` : ""}</span>
                   <small>{d.luc}</small>
                 </div>
                 {!phieu.khoa && <button type="button" onClick={() => xoa(d)}>Xoá</button>}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getShopGpp, getPhieuRsa2, taoPhieuRsa2, khoaPhieuRsa2, xoaPhieuRsa2, getDongRsa2, taiExcelRsa2 } from "../lib/api";
 import { fmtDate } from "./TruyThuCards";
+import { chuSoLuong } from "../lib/quyCach";
 
 // "Hỗ Trợ GPP" > "Kiểm kê - RSA2" (chốt 28/12): tạo phiếu theo shop -> gửi link cho người kiểm (không cần đăng nhập) -> xem / tải số liệu.
 const linkCua = (p) => `${window.location.origin}/kiem-rsa2/${p.token}`;
@@ -146,7 +147,7 @@ export default function KiemKeRsa2Tab() {
                     {xem.rows.map((d) => (
                       <tr key={d.id}>
                         <td style={{ textAlign: "left" }}>{d.ma_sp} - {d.ten}</td>
-                        <td><strong>{String(d.so_luong).replace(".", ",")}</strong> {d.dvt}</td>
+                        <td><strong>{chuSoLuong(d)}</strong></td>
                         <td>{d.so_lo || "-"}</td>
                         <td>{d.han_dung ? fmtDate(d.han_dung) : "-"}</td>
                         <td>{d.luc}</td>
