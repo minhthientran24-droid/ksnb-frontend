@@ -836,10 +836,11 @@ textarea.gpp-o{resize:vertical; line-height:1.45;}
 .rsa-quy-dong small{display:block; font-size:11.5px; font-weight:500; color:var(--text-600);}
 .rsa-quy-dong.rsa-uu > span{color:#1F6FD6;}
 .rsa-quy-dong.rsa-uu input{border-color:#1F6FD6;}
-.rsa-tang-giam{display:flex; gap:6px;}
-.rsa-trang .rsa-tang-giam input{flex:1; text-align:center; font-weight:700;}
-.rsa-trang .rsa-quy .rsa-tang-giam input{flex:none; width:76px; padding:0 4px;}
-.rsa-trang .rsa-tang-giam button{flex:0 0 52px; height:48px; border:1px solid #C5D5F0; border-radius:10px; background:#EAF1FD; color:var(--navy-900); font-size:24px; font-weight:700; line-height:1; cursor:pointer; user-select:none; -webkit-user-select:none;}
+/* Chia cột cố định (không dùng flex-basis): Safari iPhone tính thiếu bề rộng làm nút + tràn ra ngoài khung */
+.rsa-tang-giam{display:grid; grid-template-columns:52px minmax(0,1fr) 52px; gap:6px;}
+.rsa-quy .rsa-tang-giam{flex:none; grid-template-columns:48px 68px 48px;}
+.rsa-trang .rsa-tang-giam input{text-align:center; font-weight:700; padding:0 4px;}
+.rsa-trang .rsa-tang-giam button{padding:0; height:48px; border:1px solid #C5D5F0; border-radius:10px; background:#EAF1FD; color:var(--navy-900); font-size:24px; font-weight:700; line-height:1; cursor:pointer; user-select:none; -webkit-user-select:none;}
 .rsa-trang .rsa-tang-giam button:disabled{opacity:.4; cursor:default;}
 .rsa-tong{font-size:14px; font-weight:500; color:var(--navy-900);}
 .rsa-form label, .rsa-o{display:flex; flex-direction:column; gap:5px; font-size:13px; font-weight:700; color:var(--text-600);}
