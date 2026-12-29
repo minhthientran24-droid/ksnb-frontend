@@ -4,6 +4,7 @@ import ThongTinNhanVienCard from "../components/ThongTinNhanVienCard";
 import TonKhoVxCard from "../components/TonKhoVxCard";
 import BarcodeSanPhamCard from "../components/BarcodeSanPhamCard";
 import DvtSanPhamCard from "../components/DvtSanPhamCard";
+import DuLieuGppCard from "../components/DuLieuGppCard";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -282,6 +283,8 @@ export default function TaiLenDuLieuPage() {
       {can("/tai-len-du-lieu::barcode-san-pham") && <BarcodeSanPhamCard />}
 
       <DvtSanPhamCard />{/* tự ẩn nếu không phải super admin */}
+
+      {can("/tai-len-du-lieu::du-lieu-gpp") && <DuLieuGppCard />}
 
       {/* ---- Dữ liệu tham chiếu — gộp cả 4 nhóm (Kiểm kê Thanh Lý/Gửi mail
           BCKS/Cắt liều/VX) thành 1 lưới duy nhất, bỏ hết tiêu đề/ghi chú
