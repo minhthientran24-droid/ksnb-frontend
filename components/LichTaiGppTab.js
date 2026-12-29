@@ -48,14 +48,14 @@ function DiaChiCopy({ diaChi }) {
   useEffect(() => () => clearTimeout(hen.current), []);
   async function onClick() {
     const ok = await chep(diaChi);
-    setBao(ok ? "✓ Đã copy" : "Không copy được");
+    setBao(ok ? "✓" : "✕");
     clearTimeout(hen.current);
     hen.current = setTimeout(() => setBao(""), 1500);
   }
   return (
     <button type="button" className="gpp-dia-chi" onClick={onClick} title="Chạm để copy địa chỉ">
+      <span className="gpp-dia-chi-bieu" aria-live="polite">{bao || "⧉"}</span>
       <span>{diaChi}</span>
-      <span className="gpp-dia-chi-bao" aria-live="polite">{bao || "⧉ Chạm để copy"}</span>
     </button>
   );
 }
