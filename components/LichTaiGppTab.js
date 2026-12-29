@@ -1,11 +1,11 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { getShopGpp, getLichGpp, themLichGpp, suaLichGpp, xoaLichGpp, nhanLichGpp, hoanTatLichGpp, getLienHeGpp, taiExcelLichGpp, capNhatTienDoGpp } from "../lib/api";
+import { getShopGpp, getLichGpp, themLichGpp, suaLichGpp, xoaLichGpp, nhanLichGpp, hoanTatLichGpp, getLienHeGpp, taiExcelLichGpp, capNhatTienDoGpp, getNguoiXuLyGpp } from "../lib/api";
 import { fmtDate } from "./TruyThuCards";
 import { chep, EmailCopy } from "./TraCuuVer2";
 
 // Tab "Theo dõi lịch tái GPP" (chốt 28/12). Máy chủ: backend/app/routers/ho_tro_gpp.py.
 const LOAI = ["Tái GPP", "Kiểm Tra Đột Xuất", "Khác"];
-const TRONG = { ma: "", loai: LOAI[0], khoang: false, ngayTu: "", ngayDen: "" };
+const TRONG = { ma: "", loai: LOAI[0], khoang: false, ngayTu: "", ngayDen: "", nguoiId: null, nguoiChu: "" };
 // Trạng thái: Lịch mới (chưa ai nhận) -> Đã nhận -> Hoàn tất. Mọi user đều xem được mọi lịch.
 const TRANG_THAI = [
   { key: "moi", ten: "Lịch mới", trong: "Chưa có lịch mới nào." },
@@ -60,6 +60,69 @@ function DiaChiCopy({ diaChi }) {
   );
 }
 
+const khongDau = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().trim();
+
+// Ô "KSNB xử lý": gõ để tìm, CHỈ nhận tên chọn từ danh sách user của web (chữ gõ chưa khớp ai thì id = null, không lưu được).
+function ChonNguoiXuLy({ ds, loiDs, chu, id, onDoi }) {
+  const [mo, setMo] = useState(false);
+  const [vt, setVt] = useState(0); // gợi ý đang trỏ tới bằng phím ↑ ↓
+  const khung = useRef(null);
+  const daChon = id ? ds?.find((p) => p.id === id) : null;
+  const tu = khongDau(chu);
+  const goiY = !ds ? [] : !tu || daChon?.ten === chu ? ds : ds.filter((p) => ` ${khongDau(p.ten)}`.includes(` ${tu}`) || khongDau(p.ma).startsWith(tu)); // khớp từ đầu chữ
+  const chon = (p) => { onDoi(p.id, p.ten); setMo(false); };
+  const go = (v) => {
+    const k = khongDau(v);
+    const khop = (ds || []).filter((p) => khongDau(p.ten) === k || khongDau(p.ma) === k);
+    onDoi(khop.length === 1 ? khop[0].id : null, v);
+    setMo(true);
+    setVt(0);
+  };
+  const phim = (e) => {
+    if (e.key === "Escape" && mo) { e.stopPropagation(); setMo(false); return; } // Esc: đóng gợi ý, chưa đóng popup
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      setMo(true);
+      setVt((x) => Math.max(0, Math.min(goiY.length - 1, x + (e.key === "ArrowDown" ? 1 : -1))));
+    } else if (e.key === "Enter" && mo && goiY[vt] && !id) {
+      e.preventDefault();
+      chon(goiY[vt]);
+    }
+  };
+  useEffect(() => { khung.current?.querySelector(".gpp-goi-y .active")?.scrollIntoView({ block: "nearest" }); }, [vt]);
+  const vaoO = () => {
+    setMo(true);
+    setVt(0);
+    // Điện thoại: đẩy ô lên đầu khung để bàn phím không che danh sách gợi ý
+    if (window.matchMedia("(max-width:640px)").matches) setTimeout(() => khung.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 300);
+  };
+  const roiO = () => { setMo(false); if (daChon) onDoi(daChon.id, daChon.ten); };
+
+  return (
+    <div className="gpp-nhan" ref={khung}>
+      <span>KSNB xử lý <small>(không bắt buộc)</small></span>
+      <div className="gpp-chon">
+        <input type="text" className="gpp-o" value={chu} onChange={(e) => go(e.target.value)} onFocus={vaoO} onClick={() => setMo(true)} onBlur={roiO} onKeyDown={phim}
+          placeholder="Gõ tên để chọn" autoComplete="off" autoCorrect="off" spellCheck={false} aria-label="KSNB xử lý" />
+        {chu && <button type="button" className="gpp-chon-xoa" onMouseDown={(e) => e.preventDefault()} onClick={() => go("")} aria-label="Bỏ người xử lý" title="Bỏ người xử lý">✕</button>}
+      </div>
+      {mo && ds && (
+        <ul className="gpp-goi-y" onMouseDown={(e) => e.preventDefault()}>
+          {goiY.map((p, i) => (
+            <li key={p.id}>
+              <button type="button" tabIndex={-1} className={p.id === id || (!id && i === vt) ? "active" : ""} onClick={() => chon(p)}>
+                <span>{p.ten}</span><small>{[p.ma !== p.ten && p.ma, p.vp].filter(Boolean).join(" · ")}</small>
+              </button>
+            </li>
+          ))}
+          {!goiY.length && <li className="gpp-goi-y-trong">Không có user nào tên này.</li>}
+        </ul>
+      )}
+      {loiDs ? <span className="gpp-loi">{loiDs}</span> : !mo && chu.trim() && !id && <span className="gpp-loi">Chọn 1 tên trong danh sách gợi ý, hoặc xoá trống.</span>}
+    </div>
+  );
+}
+
 export default function LichTaiGppTab() {
   const [rows, setRows] = useState(null);
   const [loi, setLoi] = useState("");
@@ -75,9 +138,11 @@ export default function LichTaiGppTab() {
   const [dangGui, setDangGui] = useState(null); // id dòng đang bấm Nhận / Hoàn tất
   const [lh, setLh] = useState(null); // popup liên hệ: { id, data, loi }
   const [td, setTd] = useState(null); // popup tiến độ: { r, noiDung, loi, dangLuu }
+  const [dsNguoi, setDsNguoi] = useState(null); // user KSNB để gợi ý ô "KSNB xử lý"
+  const [loiNguoi, setLoiNguoi] = useState("");
 
   // Tab Hoàn tất chỉ tải 10 ngày gần nhất; kéo xuống cuối thì xin thêm (server trả ngay_tiep = số ngày của lần sau).
-  const [kho, setKho] = useState({ tong: 0, ngayTiep: null, ngay: 10, duocTai: false });
+  const [kho, setKho] = useState({ tong: 0, ngayTiep: null, ngay: 10, duocTai: false, duocGan: false });
   const [dangTaiThem, setDangTaiThem] = useState(false);
   const [dangXuat, setDangXuat] = useState(false);
   const ngayXem = useRef(10);
@@ -91,7 +156,7 @@ export default function LichTaiGppTab() {
     return getLichGpp(ngay).then((r) => {
       if (lan !== lanTai.current) return; // đã có lần tải mới hơn
       setRows(r.rows); setChuaCoVp(r.chua_co_vp); setLoi("");
-      setKho({ tong: r.tong_hoan_tat, ngayTiep: r.ngay_tiep, ngay, duocTai: r.duoc_tai });
+      setKho({ tong: r.tong_hoan_tat, ngayTiep: r.ngay_tiep, ngay, duocTai: r.duoc_tai, duocGan: r.duoc_gan });
     }).catch((e) => { if (lan === lanTai.current) setLoi(e.message || "Không tải được danh sách"); });
   };
   useEffect(() => { tai(); }, []);
@@ -136,13 +201,21 @@ export default function LichTaiGppTab() {
   }, [ma, sua]);
 
   const doi = (k, v) => { setF((x) => ({ ...x, [k]: v })); setLoiLuu(""); };
-  const duDieuKien = shop && f.ngayTu && (!f.khoang || f.ngayDen);
+  const hienNguoi = kho.duocGan && sua?.trang_thai !== "hoan_tat";
+  const nguoiHopLe = !hienNguoi || !f.nguoiChu.trim() || !!f.nguoiId;
+  const duDieuKien = shop && f.ngayTu && (!f.khoang || f.ngayDen) && nguoiHopLe;
+  const chonChinhMinh = !!dsNguoi?.find((p) => p.id === f.nguoiId)?.toi;
+  useEffect(() => { // mỗi lần mở popup thì tải lại danh sách (user mới tạo / vừa khoá được cập nhật)
+    if (!mo || !kho.duocGan) return;
+    setLoiNguoi("");
+    getNguoiXuLyGpp().then(setDsNguoi).catch((e) => setLoiNguoi(e.message || "Không tải được danh sách người xử lý"));
+  }, [mo, kho.duocGan]);
 
   // Popup "Thêm / Sửa lịch GPP": thêm mới thì form trống, sửa thì điền sẵn; đóng bằng ✕, Huỷ hoặc phím Esc (bấm ra ngoài không đóng để khỏi mất chữ đang gõ).
   const moPopup = () => { setSua(null); setF(TRONG); setLoiLuu(""); setMo(true); };
   const moSua = (r) => {
     setSua(r);
-    setF({ ma: r.ma_shop, loai: r.loai, khoang: !!r.ngay_den, ngayTu: r.ngay_tu, ngayDen: r.ngay_den || "" });
+    setF({ ma: r.ma_shop, loai: r.loai, khoang: !!r.ngay_den, ngayTu: r.ngay_tu, ngayDen: r.ngay_den || "", nguoiId: r.nguoi_nhan_id || null, nguoiChu: r.nguoi_nhan || "" });
     setLoiLuu("");
     setMo(true);
   };
@@ -170,9 +243,11 @@ export default function LichTaiGppTab() {
     setLoiLuu("");
     try {
       const body = { ma_shop: shop.ma_shop, loai: f.loai, ngay_tu: f.ngayTu, ngay_den: f.khoang ? f.ngayDen : null };
-      await (sua ? suaLichGpp(sua.id, body) : themLichGpp(body));
+      // Người xử lý: chỉ gửi khi có đổi, để sửa ngày không vô tình ghi đè người vừa bấm "Nhận"
+      if (hienNguoi && f.nguoiId !== (sua?.nguoi_nhan_id || null)) body.nguoi_xu_ly = f.nguoiId;
+      const kq = await (sua ? suaLichGpp(sua.id, body) : themLichGpp(body));
       await tai();
-      if (!sua) setTab("moi"); // lịch vừa thêm nằm ở tab Lịch mới
+      setTab(kq.trang_thai); // có gán người thì lịch nằm ở tab Đã nhận, chưa gán thì Lịch mới
       dong();
     } catch (err) {
       setLoiLuu(err.message || "Không lưu được");
@@ -290,7 +365,7 @@ export default function LichTaiGppTab() {
                   ))
                 )}
               </div>
-              {shop?.vp_khac && (
+              {shop?.vp_khac && !chonChinhMinh && (
                 <div className="gpp-luu-y">Shop này do <strong>{shop.vp_khac}</strong> hỗ trợ: lưu xong sẽ không hiện trong danh sách của bạn.</div>
               )}
 
@@ -322,6 +397,8 @@ export default function LichTaiGppTab() {
                   <input type="date" className="gpp-o" value={f.ngayTu} onChange={(e) => doi("ngayTu", e.target.value)} aria-label="Ngày dự kiến" />
                 )}
               </div>
+
+              {hienNguoi && <ChonNguoiXuLy ds={dsNguoi} loiDs={loiNguoi} chu={f.nguoiChu} id={f.nguoiId} onDoi={(nguoiId, nguoiChu) => { setF((x) => ({ ...x, nguoiId, nguoiChu })); setLoiLuu(""); }} />}
 
               {loiLuu && <span className="gpp-loi">{loiLuu}</span>}
             </div>
