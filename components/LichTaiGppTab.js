@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { getShopGpp, getLichGpp, themLichGpp, suaLichGpp, xoaLichGpp, nhanLichGpp, hoanTatLichGpp, getLienHeGpp, taiExcelLichGpp, capNhatTienDoGpp } from "../lib/api";
 import { fmtDate } from "./TruyThuCards";
-import { EmailCopy } from "./TraCuuVer2";
+import { chep, EmailCopy } from "./TraCuuVer2";
 
 // Tab "Theo dõi lịch tái GPP" (chốt 28/12). Máy chủ: backend/app/routers/ho_tro_gpp.py.
 const LOAI = ["Tái GPP", "Kiểm Tra Đột Xuất", "Khác"];
@@ -38,6 +38,25 @@ function NguoiLienHe({ p }) {
       {p.email && <EmailCopy email={p.email} />}
       {p.sdt && <a className="ttv2-lien-he" href={`tel:${String(p.sdt).replace(/[^\d+]/g, "")}`}>📞 {p.sdt}</a>}
     </div>
+  );
+}
+
+// Địa chỉ GPP của shop (file tải ở "Dữ Liệu hỗ trợ GPP") — chạm để copy nguyên văn.
+function DiaChiCopy({ diaChi }) {
+  const [bao, setBao] = useState("");
+  const hen = useRef(null);
+  useEffect(() => () => clearTimeout(hen.current), []);
+  async function onClick() {
+    const ok = await chep(diaChi);
+    setBao(ok ? "✓ Đã copy" : "Không copy được");
+    clearTimeout(hen.current);
+    hen.current = setTimeout(() => setBao(""), 1500);
+  }
+  return (
+    <button type="button" className="gpp-dia-chi" onClick={onClick} title="Chạm để copy địa chỉ">
+      <span>{diaChi}</span>
+      <span className="gpp-dia-chi-bao" aria-live="polite">{bao || "⧉ Chạm để copy"}</span>
+    </button>
   );
 }
 
@@ -362,6 +381,10 @@ export default function LichTaiGppTab() {
                 <>
                   <div className="gpp-lh-shop"><strong>{lh.data.ma_shop}</strong> - {lh.data.ten_shop}</div>
                   {!lh.data.co_du_lieu && <span className="gpp-loi">Shop không còn trong dữ liệu Thông tin nhân viên.</span>}
+                  <section>
+                    <h4>Địa chỉ GPP</h4>
+                    {lh.data.dia_chi_gpp ? <DiaChiCopy key={lh.id} diaChi={lh.data.dia_chi_gpp} /> : <p>Chưa có địa chỉ GPP của shop này trong dữ liệu.</p>}
+                  </section>
                   <section>
                     <h4>ASM</h4>
                     <NguoiLienHe p={lh.data.asm} />

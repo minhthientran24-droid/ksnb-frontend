@@ -15,7 +15,7 @@ function Goi({ sdt }) {
 }
 
 // Chép vào bộ nhớ tạm; cách 2 dành cho trình duyệt cũ / không cho dùng clipboard API.
-async function chep(text) {
+export async function chep(text) {
   try {
     await navigator.clipboard.writeText(text);
     return true;
