@@ -4,7 +4,7 @@ import { launchEhoAgent } from "../lib/ehoAgentLaunch";
 import { agentCuHon } from "../lib/ehoChiTiet";
 import { getScanMeDaCo, dongBoScanMe } from "../lib/api";
 
-// Nút "Đồng bộ Scan Me" (tab Khiếu Nại - Scan Me, chốt 30/12): EHO Agent trên PC này mở SSC, đọc các ticket quy trình
+// Nút "Đồng bộ Scan Me" (trong popup "Đồng bộ dữ liệu EHO" ở Trang chủ, chốt 30/12): EHO Agent trên PC này mở SSC, đọc các ticket quy trình
 // "Ticket xử lý Scan me-Tách" đang Chờ phản hồi (chỉ đọc), web đăng ticket mới vào tab. Admin tự đăng nhập SSC.
 const MIN_AGENT = "2.9";
 const AGENT_ZIP = "/downloads/EHO-Agent-Setup-2.9.zip";
@@ -15,11 +15,12 @@ const PHASE = {
   doc_danh_sach: "Đang đọc danh sách ticket...",
 };
 
-export default function DongBoScanMe({ onDone }) {
+export default function DongBoScanMe({ onBusy }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // {type: "info" | "ok" | "err", text, agent?}
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useEffect(() => { onBusy?.(busy); }, [busy]);
 
   async function run() {
     setBusy(true);
@@ -60,7 +61,6 @@ export default function DongBoScanMe({ onDone }) {
         const kq = p.tickets?.length ? await dongBoScanMe(p.tickets) : { them_moi: 0 };
         const loi = p.failed ? ` ${p.failed} ticket chưa đọc được, bấm đồng bộ lần nữa để lấy.` : "";
         bao(p.failed ? "err" : "ok", `SSC đang có ${p.cho_phan_hoi} ticket chờ phản hồi: thêm mới ${kq.them_moi}, đã có ${p.da_co}.${loi}`);
-        onDone && onDone();
         return;
       }
     } catch (e) {

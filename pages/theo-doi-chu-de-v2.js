@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import StaffAlertModal, { hasStaffAlertContent } from "../components/StaffAlertModal";
 import Layout from "../components/Layout";
-import DongBoScanMe from "../components/DongBoScanMe";
 import ColumnMultiFilter from "../components/ColumnMultiFilter";
 import {
   getUser, listChuDeJobsV2, createChuDeJobV2, updateChuDeJobV2, deleteChuDeJobV2,
@@ -1339,10 +1338,6 @@ export default function TheoDoiChuDeV2Page() {
           )}
         </div>
       </div>
-
-      {activeTab === TAB_KHIEU_NAI && ADMIN_ROLES.includes(me?.role) && (
-        <DongBoScanMe onDone={() => { load(); loadTopics(); getChuDeJobV2Months().then(setMonths).catch(() => {}); }} />
-      )}
 
       {(activeTab === "Chưa nhận" || activeTab === TAB_KHIEU_NAI) && (
         <div style={{ fontSize: 12.5, color: "var(--text-600)", margin: "-4px 0 10px" }}>

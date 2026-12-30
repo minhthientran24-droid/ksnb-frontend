@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getEhoStatus, ehoIngest, ehoAllshopIngest, ehoCodIngest, ehoCodPendingPush, ehoCodPushResult, xknkEhoIngest, xknkEhoFinalize, xknkEhoSourceTypes, ehoPricePending, ehoPriceIngest } from "../lib/api";
 import { launchEhoAgent } from "../lib/ehoAgentLaunch";
 import { dongBoChiTiet, CHI_TIET_MIN_AGENT, KHO_THANH_LY } from "../lib/ehoChiTiet";
+import DongBoScanMe from "./DongBoScanMe";
 
 // Popup "Đồng bộ dữ liệu EHO" (chốt 26/10; gộp cả "Xuất Khác - Nhập Khác EHO" 27/10) — chỉ admin/super_admin. Làm việc với EHO Agent chạy
 // trên chính PC của admin (xem ksnb-backend/tools/eho_agent): agent mở Chrome riêng để admin TỰ đăng nhập EHO. 1 lần bấm "Đồng bộ" chạy lần lượt:
@@ -19,7 +20,7 @@ const COD_MIN_AGENT = "2.4"; // bản agent có /cod/fetch (đồng bộ Đơn H
 const ALLSHOP_MIN_AGENT = "2.5"; // bản agent có /allshop/fetch (đồng bộ phiếu Kiểm kê All shop cho tab "Theo dõi Kiểm kê All shop")
 const ALLSHOP_FROM = "2026-12-01"; // chỉ đồng bộ phiếu All shop từ ngày này trở đi (chốt 10/12); mỗi lần quét lại từ đây để cập nhật trạng thái phiếu
 const PRICE_MIN_AGENT = "2.6"; // bản agent có /allshop/prices (đơn giá từ chi tiết phiếu All shop)
-const AGENT_LATEST = "2.8"; // bản mới nhất trong AGENT_ZIP — máy chạy bản cũ hơn đều được mời tải
+const AGENT_LATEST = "2.9"; // bản mới nhất trong AGENT_ZIP — máy chạy bản cũ hơn đều được mời tải
 const AGENT_ZIP = "/downloads/EHO-Agent-Setup-2.9.zip";
 // Chạy thử đẩy kết quả (chỉ đọc EHO, không ghi): localStorage.codPushDryRun = "1"
 const codPushDry = () => { try { return localStorage.getItem("codPushDryRun") === "1"; } catch (e) { return false; } };
@@ -84,6 +85,7 @@ const vn = (n) => Number(n || 0).toLocaleString("vi-VN");
 const LOGIN_EXPIRED = "Phiên đăng nhập EHO đã hết hạn — bấm \"Mở EHO & đăng nhập\" để đăng nhập lại.";
 
 export default function EhoSyncModal({ onClose }) {
+  const [scanBusy, setScanBusy] = useState(false); // đang đồng bộ ticket Scan Me -> không cho đóng popup giữa chừng
   const [agent, setAgent] = useState("checking"); // checking | ok | missing
   const [agentVer, setAgentVer] = useState("");
   const [login, setLogin] = useState({ driver: false, logged_in: false });
@@ -400,7 +402,7 @@ export default function EhoSyncModal({ onClose }) {
     <span style={{ display: "inline-block", width: 22, height: 22, borderRadius: "50%", textAlign: "center", lineHeight: "22px", fontSize: 12, fontWeight: 700, marginRight: 8, background: ok ? "#4C9A2A" : "var(--navy-800)", color: "#fff" }}>{ok ? "✓" : n}</span>
   );
   const syncing = busy === "sync";
-  const close = () => { if (!syncing) onClose(); };
+  const close = () => { if (!syncing && !scanBusy) onClose(); };
 
   return (
     <div style={overlay} onClick={close}>
@@ -483,7 +485,7 @@ export default function EhoSyncModal({ onClose }) {
 
         {agent === "ok" && verLt(agentVer, AGENT_LATEST) && (
           <div style={{ ...note, marginTop: 4, marginBottom: 12, borderColor: "var(--danger)", color: "var(--danger)", background: "#FFF6F5" }}>
-            <b>⚠️ EHO Agent trên máy này là bản {agentVer || "cũ"} — cần bản {AGENT_LATEST} để lấy Mã giao dịch của Xuất khác - Nhập khác (và đủ các phần đồng bộ mới).</b> Phần Xuất khác - Nhập khác sẽ không chạy cho tới khi cập nhật. Tải file cài, giải nén, bấm đúp <code>Cai-dat-EHO-Agent.bat</code> (cài đè, giữ nguyên đăng nhập EHO).
+            <b>⚠️ EHO Agent trên máy này là bản {agentVer || "cũ"} — cần bản {AGENT_LATEST}{verLt(agentVer, XKNK_REF_MIN_AGENT) ? " để lấy Mã giao dịch của Xuất khác - Nhập khác (và đủ các phần đồng bộ mới)." : " để đồng bộ ticket SSC Scan Me."}</b>{verLt(agentVer, XKNK_REF_MIN_AGENT) && " Phần Xuất khác - Nhập khác sẽ không chạy cho tới khi cập nhật."} Tải file cài, giải nén, bấm đúp <code>Cai-dat-EHO-Agent.bat</code> (cài đè, giữ nguyên đăng nhập EHO).
             <div style={{ marginTop: 8 }}>
               <a className="login-btn" href={AGENT_ZIP} download style={{ display: "inline-block", width: "auto", padding: "8px 18px", textDecoration: "none", textAlign: "center" }}>⬇️ Tải file cài EHO Agent {AGENT_LATEST}</a>
             </div>
@@ -504,14 +506,19 @@ export default function EhoSyncModal({ onClose }) {
           return <div key={i} style={{ ...note, marginTop: i ? 8 : 12, borderColor: c[0], color: c[1] }}>{c[2]} {m.text}</div>;
         })}
 
-        <div style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid var(--border)", fontSize: 12.5, color: "var(--text-600)", lineHeight: 1.7 }}>
+        <div style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
+          <div style={{ fontSize: 13.5, fontWeight: 800, color: "var(--navy-900)", marginBottom: 8 }}>Ticket SSC "Scan me" → tab Khiếu Nại (Theo dõi chủ đề)</div>
+          <DongBoScanMe onBusy={setScanBusy} />
+        </div>
+
+        <div style={{ marginTop: 6, paddingTop: 12, borderTop: "1px solid var(--border)", fontSize: 12.5, color: "var(--text-600)", lineHeight: 1.7 }}>
           {info && info.so_phieu > 0 ? (
             <>Dữ liệu kiểm kê đã đồng bộ: <b>{vn(info.so_phieu)}</b> phiếu của <b>{vn(info.so_shop)}</b> shop · Ngày duyệt mới nhất: <b>{fmtDateTime(info.ngay_duyet_moi_nhat)}</b> · Đồng bộ lần cuối: <b>{fmtDateTime(info.dong_bo_lan_cuoi)}</b>{info.dong_bo_boi && <> · Người đồng bộ: <b>{info.dong_bo_boi}</b></>}</>
           ) : <>Chưa có dữ liệu EHO nào được đồng bộ.</>}
         </div>
 
         <div style={{ marginTop: 14, textAlign: "right" }}>
-          <button className="fbtn" onClick={close} disabled={syncing} title={syncing ? "Đang đồng bộ — chờ xong hoặc bấm Dừng" : undefined}>Đóng</button>
+          <button className="fbtn" onClick={close} disabled={syncing || scanBusy} title={syncing ? "Đang đồng bộ — chờ xong hoặc bấm Dừng" : undefined}>Đóng</button>
         </div>
       </div>
     </div>
