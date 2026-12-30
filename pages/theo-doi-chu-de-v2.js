@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import StaffAlertModal, { hasStaffAlertContent } from "../components/StaffAlertModal";
 import Layout from "../components/Layout";
+import DongBoScanMe from "../components/DongBoScanMe";
 import ColumnMultiFilter from "../components/ColumnMultiFilter";
 import {
   getUser, listChuDeJobsV2, createChuDeJobV2, updateChuDeJobV2, deleteChuDeJobV2,
@@ -932,13 +933,28 @@ function BulkUploadCard({ onDone, onOpenForm, thang, setThang, months, exporting
   );
 }
 
-// Chốt 30/12 — tab "Khiếu Nại - Scam Me": task đồng bộ từ web (nguon = "khieu_nai") chưa ai nhận. Không phải trạng thái
+// Chốt 30/12 — tab "Khiếu Nại - Scan Me": task đồng bộ từ web (nguon = "khieu_nai") chưa ai nhận. Không phải trạng thái
 // riêng: Nhận / Trả lại / Hoàn tất y hệt "Chủ đề mới"; đăng tay và đăng file không bao giờ vào tab này.
 const TAB_KHIEU_NAI = "Khiếu nại";
 const tabCuaJob = (job) => (job.trang_thai === "Chưa nhận" && job.nguon === "khieu_nai" ? TAB_KHIEU_NAI : job.trang_thai);
 
+// Nội dung khiếu nại từ SSC thường rất dài: thu gọn 4 dòng, bấm "Xem thêm"; kèm link mở ticket gốc.
+function NoiDungKhieuNai({ text, url }) {
+  const [mo, setMo] = useState(false);
+  const dai = (text || "").length > 180;
+  return (
+    <div style={{ minWidth: 260 }}>
+      <div style={{ whiteSpace: "pre-line", ...(mo || !dai ? {} : { display: "-webkit-box", WebkitLineClamp: 5, WebkitBoxOrient: "vertical", overflow: "hidden" }) }}>{text || "-"}</div>
+      <div style={{ display: "flex", gap: 12, marginTop: 4, fontSize: 11.5 }}>
+        {dai && <a role="button" style={{ cursor: "pointer" }} onClick={() => setMo(!mo)}>{mo ? "Thu gọn" : "Xem thêm"}</a>}
+        {url && <a href={url} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700 }}>Mở ticket SSC {url.split("/").pop()}</a>}
+      </div>
+    </div>
+  );
+}
+
 const CHU_DE_TABS = [
-  { key: TAB_KHIEU_NAI, label: "Khiếu Nại - Scam Me", color: "#D92D20", bg: "#FDECEA" },
+  { key: TAB_KHIEU_NAI, label: "Khiếu Nại - Scan Me", color: "#D92D20", bg: "#FDECEA" },
   { key: "Chưa nhận", label: "Chủ Đề Mới - Chưa nhận", color: "var(--orange)", bg: "#FFF1E1" },
   { key: "Đang xử lý", label: "Đang xử lý", color: "var(--blue-accent)", bg: "#E8EFFC" },
   { key: "Hoàn tất", label: "Hoàn tất", color: "#4C9A2A", bg: "#EAF6E5" },
@@ -1324,6 +1340,10 @@ export default function TheoDoiChuDeV2Page() {
         </div>
       </div>
 
+      {activeTab === TAB_KHIEU_NAI && ADMIN_ROLES.includes(me?.role) && (
+        <DongBoScanMe onDone={() => { load(); loadTopics(); getChuDeJobV2Months().then(setMonths).catch(() => {}); }} />
+      )}
+
       {(activeTab === "Chưa nhận" || activeTab === TAB_KHIEU_NAI) && (
         <div style={{ fontSize: 12.5, color: "var(--text-600)", margin: "-4px 0 10px" }}>
           Tab “{CHU_DE_TABS.find((t) => t.key === activeTab).label}” hiển thị <b>tất cả các tháng</b> (không phụ thuộc bộ lọc tháng) để không bỏ sót chủ đề chưa ai nhận.
@@ -1387,7 +1407,9 @@ export default function TheoDoiChuDeV2Page() {
                           ? [job.ma_shop, job.ten_shop].filter(Boolean).join(" - ")
                           : "-"}
                       </td>
-                      <td style={codGiaTriCao(job) ? { textAlign: "left", color: "#D92D20", fontWeight: 600 } : { textAlign: "left" }}>{job.noi_dung_vi_pham || "-"}</td>
+                      <td style={codGiaTriCao(job) ? { textAlign: "left", color: "#D92D20", fontWeight: 600 } : { textAlign: "left" }}>
+                        {job.ticket_url ? <NoiDungKhieuNai text={job.noi_dung_vi_pham} url={job.ticket_url} /> : job.noi_dung_vi_pham || "-"}
+                      </td>
                       <td style={{ textAlign: "left" }}>
                         {job.nhan_vien_phu_trach || "-"}
                         {supporters.length > 0 && (

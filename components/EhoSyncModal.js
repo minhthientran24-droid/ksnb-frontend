@@ -20,7 +20,7 @@ const ALLSHOP_MIN_AGENT = "2.5"; // bản agent có /allshop/fetch (đồng bộ
 const ALLSHOP_FROM = "2026-12-01"; // chỉ đồng bộ phiếu All shop từ ngày này trở đi (chốt 10/12); mỗi lần quét lại từ đây để cập nhật trạng thái phiếu
 const PRICE_MIN_AGENT = "2.6"; // bản agent có /allshop/prices (đơn giá từ chi tiết phiếu All shop)
 const AGENT_LATEST = "2.8"; // bản mới nhất trong AGENT_ZIP — máy chạy bản cũ hơn đều được mời tải
-const AGENT_ZIP = "/downloads/EHO-Agent-Setup-2.8.zip";
+const AGENT_ZIP = "/downloads/EHO-Agent-Setup-2.9.zip";
 // Chạy thử đẩy kết quả (chỉ đọc EHO, không ghi): localStorage.codPushDryRun = "1"
 const codPushDry = () => { try { return localStorage.getItem("codPushDryRun") === "1"; } catch (e) { return false; } };
 const verLt = (a, b) => { const x = String(a || "0").split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0; } return false; };
