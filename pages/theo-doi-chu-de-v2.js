@@ -552,12 +552,13 @@ function TopicPickerModal({ stats, loading, thang, setThang, months, selectedTop
   const visibleStats = sortTopics(stats.filter((s) => s.total > 0));
   const grandTotal = stats.reduce(
     (acc, s) => ({
+      "Khiếu nại": acc["Khiếu nại"] + (s["Khiếu nại"] || 0),
       "Chưa nhận": acc["Chưa nhận"] + s["Chưa nhận"],
       "Đang xử lý": acc["Đang xử lý"] + s["Đang xử lý"],
       "Hoàn tất": acc["Hoàn tất"] + s["Hoàn tất"],
       total: acc.total + s.total,
     }),
-    { "Chưa nhận": 0, "Đang xử lý": 0, "Hoàn tất": 0, total: 0 }
+    { "Khiếu nại": 0, "Chưa nhận": 0, "Đang xử lý": 0, "Hoàn tất": 0, total: 0 }
   );
 
   return (
@@ -576,6 +577,7 @@ function TopicPickerModal({ stats, loading, thang, setThang, months, selectedTop
               <thead>
                 <tr>
                   <th style={{ textAlign: "left" }}>Tên chủ đề</th>
+                  <th>Khiếu nại</th>
                   <th>Chưa nhận</th>
                   <th>Đang xử lý</th>
                   <th>Hoàn tất</th>
@@ -589,6 +591,7 @@ function TopicPickerModal({ stats, loading, thang, setThang, months, selectedTop
                   style={{ fontWeight: 700, background: !selectedTopic ? "#E8EFFC" : undefined }}
                 >
                   <td style={{ textAlign: "left" }}>Tất cả chủ đề</td>
+                  <td>{grandTotal["Khiếu nại"]}</td>
                   <td>{grandTotal["Chưa nhận"]}</td>
                   <td>{grandTotal["Đang xử lý"]}</td>
                   <td>{grandTotal["Hoàn tất"]}</td>
@@ -602,6 +605,7 @@ function TopicPickerModal({ stats, loading, thang, setThang, months, selectedTop
                     style={{ background: selectedTopic === s.ten_chu_de ? "#E8EFFC" : undefined }}
                   >
                     <td style={{ textAlign: "left" }}>{s.ten_chu_de}</td>
+                    <td>{s["Khiếu nại"] || 0}</td>
                     <td>{s["Chưa nhận"]}</td>
                     <td>{s["Đang xử lý"]}</td>
                     <td>{s["Hoàn tất"]}</td>
@@ -610,7 +614,7 @@ function TopicPickerModal({ stats, loading, thang, setThang, months, selectedTop
                 ))}
                 {visibleStats.length === 0 && (
                   <tr>
-                    <td colSpan={5} style={{ textAlign: "center", color: "var(--text-400)", padding: 16 }}>
+                    <td colSpan={6} style={{ textAlign: "center", color: "var(--text-400)", padding: 16 }}>
                       {stats.length === 0 ? "Chưa có Tên chủ đề nào trong danh sách." : "Chưa có chủ đề nào có case trong tháng này."}
                     </td>
                   </tr>
@@ -928,7 +932,13 @@ function BulkUploadCard({ onDone, onOpenForm, thang, setThang, months, exporting
   );
 }
 
+// Chốt 30/12 — tab "Khiếu Nại - Scam Me": task đồng bộ từ web (nguon = "khieu_nai") chưa ai nhận. Không phải trạng thái
+// riêng: Nhận / Trả lại / Hoàn tất y hệt "Chủ đề mới"; đăng tay và đăng file không bao giờ vào tab này.
+const TAB_KHIEU_NAI = "Khiếu nại";
+const tabCuaJob = (job) => (job.trang_thai === "Chưa nhận" && job.nguon === "khieu_nai" ? TAB_KHIEU_NAI : job.trang_thai);
+
 const CHU_DE_TABS = [
+  { key: TAB_KHIEU_NAI, label: "Khiếu Nại - Scam Me", color: "#D92D20", bg: "#FDECEA" },
   { key: "Chưa nhận", label: "Chủ Đề Mới - Chưa nhận", color: "var(--orange)", bg: "#FFF1E1" },
   { key: "Đang xử lý", label: "Đang xử lý", color: "var(--blue-accent)", bg: "#E8EFFC" },
   { key: "Hoàn tất", label: "Hoàn tất", color: "#4C9A2A", bg: "#EAF6E5" },
@@ -1072,7 +1082,7 @@ export default function TheoDoiChuDeV2Page() {
   // (ai cũng cần thấy job Chưa nhận để còn nhận job mới).
   const canViewAllDangXuLy = ADMIN_ROLES.includes(me?.role);
   function jobMatchesTab(job, tabKey) {
-    if (job.trang_thai !== tabKey) return false;
+    if (tabCuaJob(job) !== tabKey) return false;
     if (tabKey === "Đang xử lý" && !canViewAllDangXuLy) {
       const mine = me && job.claimed_by_user_id === me.id;
       const isSupporter = me && (job.supporters || []).some((s) => s.user_id === me.id);
@@ -1170,7 +1180,8 @@ export default function TheoDoiChuDeV2Page() {
   }
 
   async function handleUnclaim(job) {
-    if (!confirm(`Trả task "${job.ten_chu_de}" về trạng thái "Chưa nhận"? Người hỗ trợ (nếu có) cũng sẽ bị gỡ.`)) return;
+    const tabVe = CHU_DE_TABS.find((t) => t.key === tabCuaJob({ ...job, trang_thai: "Chưa nhận" })).label;
+    if (!confirm(`Trả task "${job.ten_chu_de}" về tab "${tabVe}"? Người hỗ trợ (nếu có) cũng sẽ bị gỡ.`)) return;
     setBusyId(job.id);
     try {
       await unclaimChuDeJobV2(job.id);
@@ -1313,9 +1324,9 @@ export default function TheoDoiChuDeV2Page() {
         </div>
       </div>
 
-      {activeTab === "Chưa nhận" && (
+      {(activeTab === "Chưa nhận" || activeTab === TAB_KHIEU_NAI) && (
         <div style={{ fontSize: 12.5, color: "var(--text-600)", margin: "-4px 0 10px" }}>
-          Tab “Chủ Đề Mới - Chưa nhận” hiển thị <b>tất cả các tháng</b> (không phụ thuộc bộ lọc tháng) để không bỏ sót chủ đề chưa ai nhận.
+          Tab “{CHU_DE_TABS.find((t) => t.key === activeTab).label}” hiển thị <b>tất cả các tháng</b> (không phụ thuộc bộ lọc tháng) để không bỏ sót chủ đề chưa ai nhận.
         </div>
       )}
 
