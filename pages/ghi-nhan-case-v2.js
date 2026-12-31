@@ -6,6 +6,7 @@ import {
   listViPhamCasesV2, createViPhamCaseV2, updateViPhamCaseV2, deleteViPhamCaseV2,
   downloadViPhamCaseV2File, deleteViPhamCaseV2File, downloadViPhamCasesV2Excel,
 } from "../lib/api";
+import NhanVienViPham, { nhanNhanVien, rowsTuCase } from "../components/NhanVienViPham";
 
 // "Ghi nhận case vi phạm" (chốt 06/09) — menu THỬ NGHIỆM, chỉ
 // admin/super_admin xem được, dùng để thiết kế/thử tính năng mới trước
@@ -101,7 +102,7 @@ function parseMoneyInput(displayValue) {
 
 const EMPTY_FORM = {
   chu_de_vi_pham: "", loai_vi_pham: "", ma_shop: "", ten_shop: "", vung: "",
-  nhan_vien_vi_pham: "", dien_giai_vi_pham: "", gia_tri_vi_pham: "", sl_so_vi_pham: "",
+  nhan_vien_ds: [], dien_giai_vi_pham: "", gia_tri_vi_pham: "", sl_so_vi_pham: "",
   trang_thai: "dang_xu_ly", hinh_thuc_ky_luat: "", gia_tri_phat: "",
 };
 
@@ -184,11 +185,6 @@ function CaseForm({
             onChange={(e) => setForm({ ...form, vung: e.target.value })} />
         </div>
         <div>
-          <label style={labelStyle}>Nhân Viên Vi phạm</label>
-          <input className="finput" style={inputStyle} value={form.nhan_vien_vi_pham}
-            onChange={(e) => setForm({ ...form, nhan_vien_vi_pham: e.target.value })} />
-        </div>
-        <div>
           <label style={labelStyle}>Giá trị vi phạm (đồng)</label>
           <input type="text" inputMode="numeric" className="finput" style={inputStyle}
             value={formatMoneyInput(form.gia_tri_vi_pham)}
@@ -241,6 +237,7 @@ function CaseForm({
           </div>
         )}
       </div>
+      <NhanVienViPham rows={form.nhan_vien_ds} setForm={setForm} />
       <div style={{ marginTop: 12 }}>
         <label style={labelStyle}>Diễn giải vi phạm</label>
         <textarea className="finput" style={{ ...inputStyle, width: "100%" }} rows={3} value={form.dien_giai_vi_pham}
@@ -373,7 +370,7 @@ export default function GhiNhanCaseV2Page() {
       ma_shop: ma_shop || f.ma_shop,
       ten_shop: ten_shop || f.ten_shop,
       vung: vung || f.vung,
-      nhan_vien_vi_pham: nhan_vien_vi_pham || f.nhan_vien_vi_pham,
+      nhan_vien_ds: nhan_vien_vi_pham ? rowsTuCase({ nhan_vien_vi_pham }) : f.nhan_vien_ds,
     }));
   }, [router.isReady]);
 
@@ -414,7 +411,7 @@ export default function GhiNhanCaseV2Page() {
     setEditForm({
       chu_de_vi_pham: c.chu_de_vi_pham, loai_vi_pham: c.loai_vi_pham || "",
       ma_shop: c.ma_shop || "", ten_shop: c.ten_shop || "", vung: c.vung || "",
-      nhan_vien_vi_pham: c.nhan_vien_vi_pham || "", dien_giai_vi_pham: c.dien_giai_vi_pham || "",
+      nhan_vien_ds: rowsTuCase(c), dien_giai_vi_pham: c.dien_giai_vi_pham || "",
       gia_tri_vi_pham: c.gia_tri_vi_pham ?? "", sl_so_vi_pham: c.sl_so_vi_pham ?? "",
       trang_thai: c.trang_thai, hinh_thuc_ky_luat: c.hinh_thuc_ky_luat || "",
       gia_tri_phat: c.gia_tri_phat ?? "",
@@ -551,7 +548,7 @@ export default function GhiNhanCaseV2Page() {
                     <div style={{ fontSize: 12, color: "var(--text-600)", marginTop: 4 }}>
                       {(c.ma_shop || c.ten_shop) && <>Shop: <strong>{[c.ma_shop, c.ten_shop].filter(Boolean).join(" - ")}</strong> · </>}
                       {c.vung && <>Vùng: {c.vung} · </>}
-                      {c.nhan_vien_vi_pham && <>NV vi phạm: <strong>{c.nhan_vien_vi_pham}</strong> · </>}
+                      {c.nhan_vien_vi_pham && !(c.nhan_vien_ds || []).length && <>NV vi phạm: <strong>{c.nhan_vien_vi_pham}</strong> · </>}
                       Giá trị: <strong>{fmtMoney(c.gia_tri_vi_pham)}</strong>
                       {c.sl_so_vi_pham !== null && c.sl_so_vi_pham !== undefined && <> · SL SO: {c.sl_so_vi_pham}</>}
                       {c.hinh_thuc_ky_luat && <> · Hình thức KL: <strong>{hinhThucKyLuatLabel(c.hinh_thuc_ky_luat)}</strong></>}
@@ -559,6 +556,17 @@ export default function GhiNhanCaseV2Page() {
                         <> · Giá trị Phạt: <strong>{formatGiaTriPhat(c.hinh_thuc_ky_luat, c.gia_tri_phat)}</strong></>
                       )}
                     </div>
+                    {(c.nhan_vien_ds || []).length > 0 && (
+                      <div style={{ fontSize: 12, color: "var(--text-600)", marginTop: 4 }}>
+                        NV vi phạm:
+                        {c.nhan_vien_ds.map((p, i) => (
+                          <div key={i} style={{ paddingLeft: 12 }}>
+                            <strong>{nhanNhanVien(p)}</strong>
+                            {[p.chuc_danh, p.email].filter(Boolean).map((t) => ` · ${t}`).join("")}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <div style={{ display: "flex", gap: 6 }}>
                     <button onClick={() => startEdit(c)} className="fbtn">Sửa</button>
